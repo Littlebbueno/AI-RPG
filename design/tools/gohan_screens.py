@@ -80,7 +80,7 @@ def field(a, night=False, sun=(78, 92)):
     a.rect(0, FIELD_BOTTOM, W, 2, C["leafDark"])
 
 
-def speaker_bar(a, speaker, name, next_arrow=True):
+def speaker_bar(a, speaker, name, next_arrow=True, plate=False):
     """Dialogue bar (spec 006 layout) with the speaking character and a name tab."""
     a.rect(0, B.GROUND_Y, W, H - B.GROUND_Y, C["sand"])
     a.rect(0, B.GROUND_Y, W, 2, C["leaf"])
@@ -98,8 +98,15 @@ def speaker_bar(a, speaker, name, next_arrow=True):
     a.rect(bx - 5, by + 20, 5, 1, C["ink"])
     tw = B.text_width(name)
     tab = C["indigo"] if speaker.startswith("gohan") else C["teal"]
-    a.panel(bx + 3, by - 6, tw + 6, 11, tab, tab)
-    a.text(name, bx + 6, by - 4, C["cream"] if speaker.startswith("gohan") else C["ink"])
+    ink = C["cream"] if speaker.startswith("gohan") else C["ink"]
+    if plate:        # spec 013 scenes: buttons sit 6 art px above the bar, so the name becomes a plate on the portrait
+        pw = tw + 6
+        px = 19 - pw // 2
+        a.panel(px, B.GROUND_Y - 12, pw, 11, tab, tab)
+        a.text(name, px + 3, B.GROUND_Y - 10, ink)
+    else:            # story (012): nothing above the bar, the tab rides on the bubble edge
+        a.panel(bx + 3, by - 6, tw + 6, 11, tab, tab)
+        a.text(name, bx + 6, by - 4, ink)
     if next_arrow:
         a.panel(bx + bw - 14, by + bh - 14, 11, 10, C["teal"], C["tealDark"])
         for i in range(3):

@@ -412,3 +412,27 @@ References: `screens/12-story-1..7-<scene>.png` (one per line of `Story.opening`
 - `story.dialogue` + `story.portrait` live in the bottom bar (lower half). Name tab: GOHAN indigo/cream, WALLY teal/ink. Next arrow bottom right of the bubble, 44 pt hit area.
 - Every line fits the bubble with the arrow reserve (build asserts).
 - Title: Gohan (`gohan`, scale 2) left on the grass, Wally (scale 3) centre, `tomatoPlant` right; the basket and crate are gone. Logo, subtitle, START and footer unchanged from `01-title.png`.
+
+## Spec 013: Gohan and Wally share the dialogue
+
+References: `screens/13-dialogue-<scene>-<speaker>.png` for teach, train, test and wrap, one with Gohan and one with Wally each. Only the bar is new; the upper part repeats the latest scene reference (10-holes-*, 07-bubble-wrap-*) and is illustrative.
+
+- **Bar layout is exactly spec 006:** same bubble, same text start, same Next arrow, same 24 pt gap to the scene buttons. Nothing pokes out above the bubble.
+- **Name plate (`<s>.speaker`) sits on the portrait**, not on the bubble edge: a pixel panel 11 art px tall, centred on the portrait, bottom 1 art px above the grass. `GOHAN` indigo with cream text, `WALLY` teal with ink text, pixel text scale 4. It is pixel text, so Dynamic Type never touches it and it can never clip the bubble text.
+- Why not the 012 tab: in the story there is nothing above the bar, but in Teach/Train/Test/Wrap the buttons are only 6 art px above it, so a tab on the bubble edge would eat the gap. The story (012) keeps its edge tab.
+- **Portrait (`<s>.gohan` / `<s>.wally`):** Gohan uses `gohanPortrait<Mood>` at the spec 012 slot; Wally keeps his reactive faces (idle, happy, thinking…) exactly as before.
+
+Gohan's mood per line (everything else is Wally):
+
+| Line | Gohan sprite |
+|---|---|
+| Teach intro 2 (look at each tomato) | `gohanPortraitTalk` |
+| Teach intro 3 (good tomatoes are…) | `gohanPortraitHappy` |
+| Teach ask (Good or bad?) | `gohanPortraitTalk` |
+| Train start | `gohanPortraitTalk` |
+| Test bad data | `gohanPortraitThinking` |
+| Wrap 1 (you trained a real network) | `gohanPortraitHappy` |
+| Wrap 2 (varied examples matter) | `gohanPortraitTalk` |
+| Wrap 3 (chatbots) | `gohanPortraitThinking` |
+
+Every spec 013 line fits the 006 bubble with the arrow reserve (build asserts). `07-bubble-wrap-line1.png` now shows the 3-4-1 brain and "21 numbers: 16 weights + 5 biases".

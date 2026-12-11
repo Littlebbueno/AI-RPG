@@ -884,7 +884,7 @@ def build_wrap(state):
             a.line(q[0] + 4, q[1] + 4, out[0][0] + 4, out[0][1] + 4, C["tealDark"] if pos else C["coral"],
                    dashed=not pos, thick=2 if pos else 1)
         for i, p_ in enumerate(ins + hid + out):
-            a.sprite(art.SPRITES["neuronOff" if i == 4 else "neuronOn"], p_[0], p_[1])
+            a.sprite(art.SPRITES["neuronOff" if i in (2, 5) else "neuronOn"], p_[0], p_[1])
     if state == "end":
         pbutton(a, 17, 160, 71, "primary", label="PLAY AGAIN")
     ground(a)
@@ -898,7 +898,7 @@ def build_wrap(state):
         for k, (wd, pc) in enumerate(words):
             d.text((83 * EXPORT, (139 + k * 17 + 4) * EXPORT), f"{pc}%", fill=C["ink"], font=fn)
     if state == "line1":
-        centered(d, "17 numbers: 12 weights + 5 biases", 183, ImageFont.truetype(ROUNDED_REG, 36), C["dusk"])
+        centered(d, "21 numbers: 16 weights + 5 biases", 183, ImageFont.truetype(ROUNDED_REG, 36), C["dusk"])
     img.save(path)
 
 
@@ -1192,18 +1192,18 @@ def bubble_wrap(state):
     if state == "end":
         for (x, y) in ((22, 34), (76, 30), (32, 62), (66, 58), (49, 44)):
             a.sprite(art.SPRITES["heart"], x, y)
-    if state == "line1":   # Wally's real 2-4-1 brain floating in the sky: 17 numbers
+    if state == "line1":   # Wally's real 3-4-1 brain floating in the sky: 21 numbers (spec 011)
         a.panel(24, 22, 57, 58, C["night"], C["night"])
-        ins = [(34, 38), (34, 56)]
+        ins = [(34, 31), (34, 47), (34, 63)]
         hid = [(52, 27), (52, 40), (52, 53), (52, 66)]
         out = [(70, 47)]
-        sign = [1, -1, 1, 1, -1, 1, 1, -1, 1, -1, 1, 1]
+        sign = [1, -1, 1, 1, -1, 1, 1, -1, -1, -1, 1, -1, 1, -1, 1, 1]
         pairs = [(p, q) for p in ins for q in hid] + [(q, out[0]) for q in hid]
         for (p_, q), s in zip(pairs, sign):
             a.line(p_[0] + 4, p_[1] + 4, q[0] + 4, q[1] + 4, C["tealLight"] if s > 0 else C["coral"],
                    dashed=s < 0, thick=2 if s > 0 else 1)
         for i, p_ in enumerate(ins + hid + out):
-            a.sprite(art.SPRITES["neuronOff" if i == 4 else "neuronOn"], p_[0], p_[1])
+            a.sprite(art.SPRITES["neuronOff" if i in (2, 5) else "neuronOn"], p_[0], p_[1])
     words = [("big", 50), ("shiny", 25), ("sour", 25)]
     if state in ("words", "picked"):
         for k, (wd, pc) in enumerate(words):
@@ -1234,7 +1234,7 @@ def bubble_wrap(state):
         for k, (wd, pc) in enumerate(words):
             d.text((83 * EXPORT, (98 + k * 17 + 4) * EXPORT), f"{pc}%", fill=C["ink"], font=ImageFont.truetype(ROUNDED, 40))
     if state == "line1":
-        centered(d, "17 numbers: 12 weights + 5 biases", 100, ImageFont.truetype(ROUNDED_REG, 36), C["dusk"])
+        centered(d, "21 numbers: 16 weights + 5 biases", 100, ImageFont.truetype(ROUNDED_REG, 36), C["dusk"])
     img.save(path)
     return n
 
@@ -1643,6 +1643,8 @@ if __name__ == "__main__":
     holes_screens.build_all()
     import gohan_screens
     gohan_screens.build_all()
+    import dialogue_screens
+    dialogue_screens.build_all()
     build_swift_pixelart()
     build_swift_font()
     build_swift_palette()
