@@ -1,8 +1,13 @@
 import Foundation
 
-/// A help topic Pip can explain in the Train scene's bubble (spec 007; spec 008 adds `brain`).
+/// A help topic Pip can explain in the Train scene's bubble (spec 007 added `oops`, spec 008 adds `brain`).
 nonisolated enum HelpTopic: String, CaseIterable, Sendable {
-    case oops
+    case brain, oops
+}
+
+/// Part of the brain diagram that the view highlights while Pip says a line (spec 008).
+nonisolated enum BrainPart: String, CaseIterable, Sendable {
+    case inputs, hidden, output, connections
 }
 
 /// The exact lines Pip says when explaining Train's parts.
@@ -10,6 +15,15 @@ nonisolated enum TrainHelp {
     /// Exact lines Pip says for a topic, in order.
     static func lines(for topic: HelpTopic) -> [String] {
         switch topic {
+        case .brain:
+            return [
+                "This is my brain! Each dot is a neuron, a tiny part that holds a number.",
+                "Left dots: what I see in an apple, how red it is and how big it is.",
+                "Middle dots: my thinking. Each one mixes red and size in its own way.",
+                "Right dot: my answer. When it glows, I say ripe!",
+                "Lines are connections. Thicker means stronger. Solid pushes toward ripe, dashed toward not yet.",
+                "Training changes the lines a little at each step, until my answers match yours.",
+            ]
         case .oops:
             return [
                 "See the Oops meter? It shows how wrong my guesses are. Full means very wrong, empty means right!",
@@ -18,8 +32,8 @@ nonisolated enum TrainHelp {
         }
     }
 
-    /// Topics played, in order, the first time the Train scene opens. This spec: [.oops].
-    static let introTopics: [HelpTopic] = [.oops]
+    /// Topics played, in order, the first time the Train scene opens: brain first, then Oops.
+    static let introTopics: [HelpTopic] = [.brain, .oops]
 
     /// Index of the first line of each topic in `topics` played in order (Pip poses happy on these).
     static func lineStarts(for topics: [HelpTopic]) -> Set<Int> {
@@ -34,4 +48,18 @@ nonisolated enum TrainHelp {
 
     /// `introTopics.flatMap { lines(for:) }`.
     static var introLines: [String] { introTopics.flatMap { lines(for: $0) } }
+
+    /// The part highlighted while line `index` of `topic` shows; nil = no highlight.
+    /// For `.brain`: [nil, .inputs, .hidden, .output, .connections, .connections].
+    /// For `.oops`: always nil. Out-of-range index: nil.
+    static func focus(for topic: HelpTopic, line index: Int) -> BrainPart? {
+        switch topic {
+        case .brain:
+            let parts: [BrainPart?] = [nil, .inputs, .hidden, .output, .connections, .connections]
+            guard parts.indices.contains(index) else { return nil }
+            return parts[index]
+        case .oops:
+            return nil
+        }
+    }
 }
