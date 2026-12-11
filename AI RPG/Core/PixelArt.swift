@@ -30,6 +30,12 @@ nonisolated enum PixelArt {
         "b": PixelColor(hex: 0x5C3A2A),  // woodDark
         "G": PixelColor(hex: 0xB9B3C9),  // stone
         "w": PixelColor(hex: 0xFFFFFF),  // white
+        "k": PixelColor(hex: 0xEDC39C),  // skin
+        "h": PixelColor(hex: 0xC98F6B),  // skinShade
+        "I": PixelColor(hex: 0x4E5BA6),  // indigo
+        "i": PixelColor(hex: 0x343F7E),  // indigoDark
+        "n": PixelColor(hex: 0x7A3F4A),  // bruise
+        "m": PixelColor(hex: 0x9EA57E),  // mold
     ]
 
     static let wally = PixelSprite(rows: [
@@ -171,12 +177,12 @@ nonisolated enum PixelArt {
         "....KKK..KKK....",
     ], palette: palette)
     static let tomatoRed = PixelSprite(rows: [
-        "......KK....",
-        ".....KLLK...",
-        "..KKKKKLKK..",
-        ".KRRRRRRRRK.",
-        "KRRwwRRRRRRK",
-        "KRRwRRRRRRRK",
+        ".....KK.....",
+        "...K.Kl.K...",
+        "..KlKlLKlK..",
+        ".KRRlLLlRRK.",
+        "KRwRRlRRRRRK",
+        "KRwRRRRRRRRK",
         "KRRRRRRRRRrK",
         "KRRRRRRRRRrK",
         "KRRRRRRRRrrK",
@@ -185,12 +191,12 @@ nonisolated enum PixelArt {
         "....KKKK....",
     ], palette: palette)
     static let tomatoOrange = PixelSprite(rows: [
-        "......KK....",
-        ".....KLLK...",
-        "..KKKKKLKK..",
-        ".KOOOOOOOOK.",
-        "KOOwwOOOOOOK",
-        "KOOwOOOOOOOK",
+        ".....KK.....",
+        "...K.Kl.K...",
+        "..KlKlLKlK..",
+        ".KuulLLluuK.",
+        "KOwuOlOuOOOK",
+        "KOwOOuOOOOOK",
         "KOOOOOOOOOoK",
         "KOOOOOOOOOoK",
         "KOOOOOOOOooK",
@@ -199,15 +205,15 @@ nonisolated enum PixelArt {
         "....KKKK....",
     ], palette: palette)
     static let tomatoGreen = PixelSprite(rows: [
-        "......KK....",
-        ".....KLLK...",
-        "..KKKKKLKK..",
-        ".KuuuuuuuuK.",
-        "KuuuuuuuuuuK",
-        "KuuuuuuuuuuK",
-        "KuuuuuuuuuLK",
-        "KuuuuuuuuuLK",
-        "KuuuuuuuuLLK",
+        ".....KK.....",
+        "...K.Kl.K...",
+        "..KlKlLKlK..",
+        ".KuulLLluuK.",
+        "KuuuuluuuuuK",
+        "KuuyuuuyuuuK",
+        "KuuyuuuyuuLK",
+        "KuuyuuuyuuLK",
+        "KuuyuuuyuLLK",
         ".KuuuuuuLLK.",
         "..KKLLLLKK..",
         "....KKKK....",
