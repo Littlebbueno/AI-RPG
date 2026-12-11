@@ -4,7 +4,7 @@ import SwiftUI
 
 extension AIRPGTheme {
     /// The whole game palette. Never add colours outside this list.
-    enum Palette {
+    nonisolated enum Palette {
         /// #2B2140, sprite key 'K': Outlines, primary text
         static let ink = Color(red: 0.169, green: 0.129, blue: 0.251)
         /// #3D2E5C, sprite key 'S': Robot screen, dark panels
@@ -31,22 +31,24 @@ extension AIRPGTheme {
         static let glowLight = Color(red: 1.000, green: 0.953, blue: 0.690)
         /// #FF8C6B, sprite key 'C': Cheeks, negative weight, oops meter
         static let coral = Color(red: 1.000, green: 0.549, blue: 0.420)
-        /// #E8505B, sprite key 'R': Ripe fruit
-        static let berry = Color(red: 0.910, green: 0.314, blue: 0.357)
-        /// #B03049, sprite key 'r': Ripe fruit shade
-        static let berryShade = Color(red: 0.690, green: 0.188, blue: 0.286)
+        /// #E8505B, sprite key 'R': Red apple
+        static let appleRed = Color(red: 0.910, green: 0.314, blue: 0.357)
+        /// #B03049, sprite key 'r': Red apple shade
+        static let appleRedShade = Color(red: 0.690, green: 0.188, blue: 0.286)
+        /// #F7A541, sprite key 'O': Orange (half-ripe) apple
+        static let appleOrange = Color(red: 0.969, green: 0.647, blue: 0.255)
+        /// #C9702E, sprite key 'o': Orange apple shade
+        static let appleOrangeShade = Color(red: 0.788, green: 0.439, blue: 0.180)
         /// #5FBF77, sprite key 'L': Leaves, success
         static let leaf = Color(red: 0.373, green: 0.749, blue: 0.467)
         /// #2F7D5B, sprite key 'l': Leaf shade, success text
         static let leafDark = Color(red: 0.184, green: 0.490, blue: 0.357)
-        /// #B5DB6A, sprite key 'u': Unripe fruit
-        static let unripe = Color(red: 0.710, green: 0.859, blue: 0.416)
-        /// #8A5A3C, sprite key 'B': Rotten fruit
-        static let rotten = Color(red: 0.541, green: 0.353, blue: 0.235)
-        /// #5C3A2A, sprite key 'b': Rotten fruit shade
-        static let rottenDark = Color(red: 0.361, green: 0.227, blue: 0.165)
-        /// #C9C46A, sprite key 'M': Mold spots
-        static let mold = Color(red: 0.788, green: 0.769, blue: 0.416)
+        /// #B5DB6A, sprite key 'u': Green (unripe) apple
+        static let appleGreen = Color(red: 0.710, green: 0.859, blue: 0.416)
+        /// #8A5A3C, sprite key 'B': Basket and crate wood
+        static let wood = Color(red: 0.541, green: 0.353, blue: 0.235)
+        /// #5C3A2A, sprite key 'b': Wood shade
+        static let woodDark = Color(red: 0.361, green: 0.227, blue: 0.165)
         /// #B9B3C9, sprite key 'G': Robot feet, inactive neuron
         static let stone = Color(red: 0.725, green: 0.702, blue: 0.788)
         /// #FFFFFF, sprite key 'w': Shine pixels
