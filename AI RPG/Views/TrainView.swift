@@ -54,6 +54,8 @@ struct TrainView: View {
                                        ? session.examples[selected].input : [0, 0],
                                    minHeight: tight ? 120 : 168)
                             .frame(maxHeight: .infinity)
+                            // While Pip explains the Oops meter, the brain steps back (design §11).
+                            .opacity(helping ? 0.3 : 1)
                         appleRow(session: session, width: contentWidth, compact: compact)
                         oopsPanel(session: session, compact: compact || tight)
                     }
@@ -143,15 +145,26 @@ struct TrainView: View {
         }
         .pixelPanel(padding: AIRPGTheme.Spacing.s)
         .accessibilityElement(children: .contain)
+        // The four glow brackets mark the panel Pip is talking about during Oops help.
+        .overlay {
+            if helping {
+                GeometryReader { proxy in
+                    Brackets(rect: CGRect(origin: .zero, size: proxy.size)
+                        .insetBy(dx: AIRPGTheme.PixelScale.unit, dy: AIRPGTheme.PixelScale.unit))
+                }
+            }
+        }
     }
 
-    /// 44 pt pixel "?" key. Lavender while disabled.
+    /// 44 pt pixel "?" key. Disabled keys use the same lavender look as the disabled buttons.
     private func helpKey(label: String, identifier: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             PixelText("?", pixelSize: AIRPGTheme.PixelScale.icon)
                 .frame(width: AIRPGTheme.Layout.minTap, height: AIRPGTheme.Layout.minTap)
-                .background(PixelPanelBackground(fill: enabled ? AIRPGTheme.Colors.surface : AIRPGTheme.Colors.primaryHighlight,
-                                                 shade: enabled ? AIRPGTheme.Colors.surfaceShade : AIRPGTheme.Colors.primaryShade))
+                .background(enabled
+                    ? PixelPanelBackground(fill: AIRPGTheme.Colors.surface, shade: AIRPGTheme.Colors.surfaceShade)
+                    : PixelPanelBackground(fill: AIRPGTheme.Colors.disabled, shade: AIRPGTheme.Colors.disabled,
+                                           border: AIRPGTheme.Colors.disabledText))
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
@@ -416,4 +429,31 @@ private struct OopsChart: View {
 
 #Preview {
     TrainView(flow: GameFlow(stage: .train))
+}
+
+/// Four pixel corner brackets around a rectangle (glow), used to mark the panel Pip is explaining.
+private struct Brackets: View {
+    let rect: CGRect
+
+    var body: some View {
+        Canvas(rendersAsynchronously: false) { context, _ in
+            let u = AIRPGTheme.PixelScale.unit
+            let arm = u * 3
+            let color = AIRPGTheme.Palette.glow
+            let corners: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
+                (rect.minX, rect.minY, 1, 1), (rect.maxX, rect.minY, -1, 1),
+                (rect.minX, rect.maxY, 1, -1), (rect.maxX, rect.maxY, -1, -1),
+            ]
+            for (px, py, sx, sy) in corners {
+                let hx = sx > 0 ? px : px - arm
+                let hy = sy > 0 ? py : py - u
+                context.fill(Path(CGRect(x: hx, y: hy, width: arm, height: u)), with: .color(color))
+                let vx = sx > 0 ? px : px - u
+                let vy = sy > 0 ? py : py - arm
+                context.fill(Path(CGRect(x: vx, y: vy, width: u, height: arm)), with: .color(color))
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
 }
