@@ -300,6 +300,7 @@ final class TestSceneUITests: XCTestCase {
     @MainActor
     func testFullFlow() throws {
         let startTime = Date()
+        app.launchArguments = ["-skipIntros"] // spec 007: the Train help intro is tested in OopsHelpUITests
         app.launch()
 
         // Title
