@@ -34,7 +34,7 @@ Quality/feel references (looked at for **feel only**; no art, names, layout or s
 | `screens/06-wrap-line1.png`, `06-wrap-words.png`, `06-wrap-picked.png`, `06-wrap-end.png` | Wrap-up reference (spec 005). |
 | `screens/07-bubble-*.png` | **Spec 006 (current layout)**: Wally's dialogue bar at the bottom in Teach, Train, Test and Wrap-up (12 states). Supersedes the *layout* of 03–06; content and colours of 03–06 still apply. |
 | `screens/08-oops-*.png`, `09-brain-*.png` | **Specs 007 + 008 (current Train layout)**: labelled brain + legend + "?", Oops panel with caption + "?", the help sequences with highlights. Supersedes `07-bubble-train-*`. |
-| `icon/` | **App icon (spec 009)**: `sketch-1..3.png` + `previews.png` (60 px), the finals `AppIcon.png`, `AppIcon-Dark.png`, `AppIcon-Tinted.png` (1024) + `final-preview-60.png`. Drawn by `tools/icon.py`. |
+| `icon/` | **App icon (spec 014, tomato-brain; replaces the 009 apple)**: `sketch-1..3.png` + `previews.png` (60 px), the finals `AppIcon.png`, `AppIcon-Dark.png`, `AppIcon-Tinted.png` (1024, opaque RGB) + `final-preview-60.png`. Drawn by `tools/icon.py`. |
 | `screens/00-components.png` | Buttons (normal/pressed/disabled/secondary), dialogue panel, oops meter, weight legend, fruit, robot moods. |
 | `tokens/*.swift` | **Drop-in Swift for the Dev** (see section 4). |
 | `tools/art.py` | Source of truth: palette, sprite grids, 5x7 pixel font. |
@@ -436,3 +436,13 @@ Gohan's mood per line (everything else is Wally):
 | Wrap 3 (chatbots) | `gohanPortraitThinking` |
 
 Every spec 013 line fits the 006 bubble with the arrow reserve (build asserts). `07-bubble-wrap-line1.png` now shows the 3-4-1 brain and "21 numbers: 16 weights + 5 biases".
+
+## Spec 014: tomato-brain app icon
+
+`tools/icon.py` draws on a 32x32 grid, scaled x32 to 1024 (nearest-neighbour), all three files opaque RGB, no rounded corners.
+
+- **Sketches:** 1 = cut tomato with a 2-2-1 network (chosen), 2 = the same with 3-4-1 (too busy at 60 px: the 4 hidden neurons merge into a stripe), 3 = sketch 1 on the dark background.
+- **Why sketch 1:** at 60 px the silhouette is clearly a tomato (green five-point calyx star, wide flat round body), the pale coral flesh ring says "cut open", and the five glowing neurons with light links read as a brain. No apple stem or leaf anywhere.
+- **Default:** teal background (same family as the game), red skin with white shine, coral flesh ring, glowLight links, glow neurons with ink rings, a bigger lit answer neuron.
+- **Dark:** ink/night background, same tomato; neurons keep full contrast.
+- **Tinted:** black background, hand-picked greys: tomato light (190 to 255), network dark (24 to 70), calyx mid grey, so iOS tinting keeps the brain readable.
