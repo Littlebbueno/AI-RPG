@@ -32,6 +32,8 @@ struct TrainView: View {
     var body: some View {
         GeometryReader { proxy in
             let compact = proxy.size.height < 760
+            // Short phones (under 900 pt) also need room for the dialogue bar below the content.
+            let tight = proxy.size.height < 900
             let contentWidth = min(proxy.size.width, AIRPGTheme.Layout.maxContentWidth) - AIRPGTheme.Spacing.screen * 2
             VStack(spacing: 0) {
                 TopSkyBand()
@@ -40,11 +42,13 @@ struct TrainView: View {
                     if let session {
                         BrainPanel(network: session.network,
                                    input: session.examples.indices.contains(selected)
-                                       ? session.examples[selected].input : [0, 0])
+                                       ? session.examples[selected].input : [0, 0],
+                                   minHeight: tight ? 120 : 168)
                             .frame(maxHeight: .infinity)
                         appleRow(session: session, width: contentWidth, compact: compact)
                         oopsMeter(session: session)
-                        OopsChart(history: session.lossHistory, stepCount: session.stepCount, compact: compact)
+                        OopsChart(history: session.lossHistory, stepCount: session.stepCount,
+                                  compact: compact || tight)
                     }
                     actions
                 }
@@ -153,6 +157,7 @@ struct TrainView: View {
 private struct BrainPanel: View {
     let network: NeuralNetwork
     let input: [Double]
+    let minHeight: CGFloat
 
     private let neuronScale = AIRPGTheme.Network.neuronScale
     private var neuronSize: CGFloat { neuronScale * 8 }
@@ -188,7 +193,7 @@ private struct BrainPanel: View {
                 label("ripe?").position(x: layout.outputs[0].x + neuronSize + 8, y: layout.outputs[0].y)
             }
         }
-        .frame(minHeight: 168)
+        .frame(minHeight: minHeight)
         .padding(AIRPGTheme.Spacing.s)
         .background(PixelPanelBackground(fill: AIRPGTheme.Colors.brainBackground, shade: AIRPGTheme.Colors.brainBackground))
         .accessibilityElement(children: .ignore)
