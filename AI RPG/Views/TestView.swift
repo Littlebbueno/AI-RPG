@@ -35,21 +35,23 @@ struct TestView: View {
     var body: some View {
         GeometryReader { proxy in
             let compact = proxy.size.height < 760
+            // Bad-data state on phones: both card rows must fit without scrolling (design §8).
+            let dense = showBadData && proxy.size.height < 1000
             VStack(spacing: 0) {
                 SpeechHeader(face: pipFace, dialogue: dialogue,
-                             pipIdentifier: "test.pip", dialogueIdentifier: "test.dialogue", compact: compact)
+                             pipIdentifier: "test.pip", dialogueIdentifier: "test.dialogue", compact: compact || dense)
 
                 ScrollViewReader { scroller in
                     ScrollView {
-                        VStack(spacing: AIRPGTheme.Spacing.m) {
+                        VStack(spacing: showBadData ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.m) {
                             if revealed {
-                                cardGrid
+                                cardGrid(compact: dense)
                                 Text("Pip got \(score) of 6 right")
                                     .font(AIRPGTheme.Typography.headline)
                                     .foregroundStyle(AIRPGTheme.Colors.textPrimary)
                                     .accessibilityIdentifier("test.score")
                                 if showBadData {
-                                    badRow.id("bad")
+                                    badRow(dense: dense).id("bad")
                                 } else {
                                     badDataButton
                                 }
@@ -59,7 +61,7 @@ struct TestView: View {
                             }
                         }
                         .padding(.horizontal, AIRPGTheme.Spacing.screen)
-                        .padding(.vertical, AIRPGTheme.Spacing.m)
+                        .padding(.vertical, showBadData ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.m)
                         .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
                         .frame(maxWidth: .infinity)
                     }
@@ -92,30 +94,30 @@ struct TestView: View {
 
     // MARK: Cards
 
-    private var cardGrid: some View {
-        let columns = Array(repeating: GridItem(.flexible(), spacing: AIRPGTheme.Spacing.s), count: 3)
-        return LazyVGrid(columns: columns, spacing: AIRPGTheme.Spacing.s) {
+    private func cardGrid(compact: Bool) -> some View {
+        let gap = compact ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.s
+        let columns = Array(repeating: GridItem(.flexible(), spacing: gap), count: 3)
+        return LazyVGrid(columns: columns, spacing: gap) {
             ForEach(Array(guesses.enumerated()), id: \.offset) { index, guess in
-                GuessCard(guess: guess)
+                GuessCard(guess: guess, compact: compact)
                     .accessibilityIdentifier("test.card.\(index)")
             }
         }
     }
 
-    private var badRow: some View {
-        VStack(spacing: AIRPGTheme.Spacing.s) {
+    private func badRow(dense: Bool) -> some View {
+        VStack(spacing: AIRPGTheme.Spacing.xs) {
             Text("Unvaried Pip got \(Exam.score(badGuesses)) of 6 right")
                 .font(AIRPGTheme.Typography.callout)
                 .foregroundStyle(AIRPGTheme.Colors.textSecondary)
                 .accessibilityIdentifier("test.badScore")
-            HStack(spacing: AIRPGTheme.PixelScale.unit * 2) {
+            HStack(spacing: AIRPGTheme.Spacing.xxs) {
                 ForEach(Array(badGuesses.enumerated()), id: \.offset) { index, guess in
-                    MiniGuessCard(guess: guess)
+                    MiniGuessCard(guess: guess, dense: dense)
                         .accessibilityIdentifier("test.badCard.\(index)")
                 }
             }
         }
-        .padding(.top, AIRPGTheme.Spacing.s)
     }
 
     // MARK: Buttons
@@ -206,12 +208,14 @@ private func cardLabel(_ guess: PipGuess) -> String {
 /// One new apple: sprite (tint = redness, scale = size) above a sand divider, Pip's answer, confidence and ✓/✗ badge.
 private struct GuessCard: View {
     let guess: PipGuess
+    /// Shorter card (apple 3/4/5 pt per sprite px, about 128 pt tall) used when both rows must fit.
+    var compact = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AIRPGTheme.Spacing.xs) {
+        VStack(alignment: .leading, spacing: compact ? AIRPGTheme.Spacing.xxs : AIRPGTheme.Spacing.xs) {
             PixelSpriteView(sprite: PixelArt.apple(redness: guess.apple.redness),
-                            pixelSize: AIRPGTheme.AppleScale.forCard(guess.apple.size))
-                .frame(maxWidth: .infinity, minHeight: 76, alignment: .bottom)
+                            pixelSize: AIRPGTheme.AppleScale.forCard(guess.apple.size) - (compact ? 1 : 0))
+                .frame(maxWidth: .infinity, minHeight: compact ? 56 : 76, alignment: .bottom)
             AIRPGTheme.Colors.surfaceShade.frame(height: AIRPGTheme.PixelScale.unit)
             HStack(alignment: .center, spacing: AIRPGTheme.Spacing.xxs) {
                 VStack(alignment: .leading, spacing: AIRPGTheme.Spacing.xxs) {
@@ -237,17 +241,20 @@ private struct GuessCard: View {
 /// Narrow "Unvaried Pip" card: apple, answer and badge. The % is only in the VoiceOver label.
 private struct MiniGuessCard: View {
     let guess: PipGuess
+    /// On phones the cards are narrower than 56 pt, so the biggest apple is capped to stay inside the frame.
+    var dense = false
 
     var body: some View {
         VStack(spacing: AIRPGTheme.Spacing.xs) {
             PixelSpriteView(sprite: PixelArt.apple(redness: guess.apple.redness),
-                            pixelSize: AIRPGTheme.AppleScale.forMiniCard(guess.apple.size))
-                .frame(height: 48, alignment: .bottom)
+                            pixelSize: min(AIRPGTheme.AppleScale.forMiniCard(guess.apple.size), dense ? 3 : 4))
+                .frame(height: dense ? 36 : 48, alignment: .bottom)
             Text(guess.saysRipe ? "Ripe" : "Not yet")
-                .font(AIRPGTheme.Typography.caption)
+                .font(.system(.caption2, design: .rounded).weight(.semibold))
                 .foregroundStyle(AIRPGTheme.Colors.textPrimary)
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, AIRPGTheme.Spacing.xxs)
             PixelSpriteView(sprite: guess.isCorrect ? PixelArt.markYes : PixelArt.markNo, pixelSize: 4)
         }
         .frame(maxWidth: .infinity)
