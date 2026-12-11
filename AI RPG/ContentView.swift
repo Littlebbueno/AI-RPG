@@ -7,7 +7,10 @@ import SwiftUI
 
 /// Root view: owns the game flow and shows the screen for the current stage.
 struct ContentView: View {
-    @State private var flow = GameFlow(stage: GameStage.fromLaunchArguments(ProcessInfo.processInfo.arguments) ?? .title)
+    @State private var flow = GameFlow(
+        stage: GameStage.fromLaunchArguments(ProcessInfo.processInfo.arguments) ?? .title,
+        // UI tests of other features pass -skipIntros so Train's help intro does not block them.
+        hasSeenTrainIntro: ProcessInfo.processInfo.arguments.contains("-skipIntros"))
 
     var body: some View {
         Group {
