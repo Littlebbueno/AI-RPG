@@ -47,7 +47,7 @@ Quality/feel references (looked at for **feel only**; no art, names, layout or s
    Everything that is a sentence uses `AIRPGTheme.Typography` (SF Rounded, Dynamic Type).
 6. **Never colour alone** (VISION accessibility rule):
    - positive weight = **solid** line, negative = **dashed**, strength = **thickness**;
-   - apple redness = sprite colour (green / orange / red, same buckets as `spokenDescription`) **and** VoiceOver
+   - apple redness = sprite colour (green / orange / red, same buckets as `spokenDescription`) + green is matte (no shine), **and** VoiceOver
      words; apple size = integer sprite scale (`AIRPGTheme.AppleScale`);
    - oops meter = segments **+ a % number + label**;
    - "Ripe" = wicker **basket**, "Not yet" = wooden **crate** (shape + label tell, not only colour).

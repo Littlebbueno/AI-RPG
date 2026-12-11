@@ -182,7 +182,7 @@ SPRITES = {
     "pipBlink": _pip("blink"),
     "appleRed": _APPLE,
     "appleOrange": _recolor(_APPLE, {"R": "O", "r": "o"}),
-    "appleGreen": _recolor(_APPLE, {"R": "u", "r": "L"}),
+    "appleGreen": _recolor(_APPLE, {"R": "u", "r": "L", "w": "u"}),  # matte: no shine
     "neuronOn": _NEURON_ON,
     "neuronOff": _NEURON_OFF,
     "basket": _BASKET,
