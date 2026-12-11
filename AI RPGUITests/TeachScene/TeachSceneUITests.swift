@@ -119,11 +119,14 @@ final class TeachSceneUITests: XCTestCase {
 
     @MainActor
     func testStartFromTitleShowsTeachWithIntroLine1() throws {
-        app.launchArguments = ["-skipIntros"] // spec 012: without it the opening story comes first
+        // Spec 012/013: -skipIntros would also skip the Teach intro, so reach Teach through the story's Skip.
         app.launch()
         let start = button("title.start")
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         start.tap()
+        let skip = button("story.skip")
+        XCTAssertTrue(skip.waitForExistence(timeout: 5), "story.skip missing")
+        skip.tap()
         XCTAssertTrue(element("teach.screen").waitForExistence(timeout: 5), "teach.screen not shown after Start")
         XCTAssertTrue(waitForLabel(element("teach.dialogue"), intro[0]), "dialogue is not intro line 1")
     }

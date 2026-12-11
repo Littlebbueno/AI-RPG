@@ -311,12 +311,8 @@ final class TestSceneUITests: XCTestCase {
 
         // Teach: intro, then 6 tomatoes
         XCTAssertTrue(element("teach.screen").waitForExistence(timeout: 5), "teach.screen missing")
-        let introNext = button("teach.dialogueNext")
-        for _ in 0..<3 {
-            XCTAssertTrue(introNext.waitForExistence(timeout: 5), "teach.dialogueNext missing")
-            introNext.tap()
-        }
-        XCTAssertTrue(waitForDisappearance(introNext))
+        // Spec 013: -skipIntros starts Teach at the ask line, there is no intro to walk.
+        XCTAssertFalse(button("teach.dialogueNext").exists, "Teach intro shown despite -skipIntros")
         for _ in 0..<6 {
             let tomato = element("teach.tomato")
             XCTAssertTrue(tomato.waitForExistence(timeout: 5))

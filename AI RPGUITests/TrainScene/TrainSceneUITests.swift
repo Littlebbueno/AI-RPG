@@ -178,12 +178,7 @@ final class TrainSceneUITests: XCTestCase {
         app.launchArguments = ["-startStage", "teach", "-skipIntros"]
         app.launch()
         XCTAssertTrue(element("teach.screen").waitForExistence(timeout: 10))
-        let next = button("teach.dialogueNext")
-        for _ in 0..<3 {
-            XCTAssertTrue(next.waitForExistence(timeout: 5))
-            next.tap()
-        }
-        XCTAssertTrue(waitForDisappearance(next))
+        // Spec 013: -skipIntros starts Teach at the ask line, there is no intro to walk.
         let ripe = button("teach.ripe")
         for _ in 0..<7 {
             XCTAssertTrue(waitFor(ripe, "enabled == true"))
