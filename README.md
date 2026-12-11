@@ -1,5 +1,7 @@
 # Wally Learns: a test of OpenBot agent orchestration
 
+<img src="design/icon/AppIcon.png" alt="Wally Learns app icon: a cut tomato with a small neural network" width="128">
+
 **Wally Learns** is a short pixel-art game for iPhone and iPad. An old tomato
 farmer, **Gohan**, builds a little robot, **Wally**, and you teach him to pick
 good tomatoes (red, big, no holes). Wally's brain is a real, tiny neural network
@@ -10,6 +12,12 @@ spirit of a Swift Student Challenge entry: about 3 minutes long, offline, and
 made with Apple frameworks only. All art is original pixel art.
 
 ## The game
+<p>
+<img src="design/screens/12-title-start.png" alt="Title screen" width="260">
+<img src="design/screens/12-story-5-morning.png" alt="Gohan and Wally in the story" width="260">
+<img src="design/screens/10-holes-train.png" alt="Training Wally's brain" width="260">
+</p>
+
 Gohan has a farm full of tomatoes and a robot that knows nothing yet.
 
 1. **Story**: Gohan finishes building Wally and wakes him up.
