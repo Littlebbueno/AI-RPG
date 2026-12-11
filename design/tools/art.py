@@ -166,6 +166,30 @@ _STAR = [
     ".KyK.",
     "..K..",
 ]
+# taught-apple agreement badges (Train): shape carries the meaning, not colour
+_MARK_YES = [
+    ".KKKKKKK.",
+    "KtttttttK",
+    "KtttttKtK",
+    "KttttKKtK",
+    "KtKtKKttK",
+    "KtKKKtttK",
+    "KttKttttK",
+    "KtttttttK",
+    ".KKKKKKK.",
+]
+_MARK_NO = [
+    ".KKKKKKK.",
+    "KCCCCCCCK",
+    "KCKCCCKCK",
+    "KCCKCKCCK",
+    "KCCCKCCCK",
+    "KCCKCKCCK",
+    "KCKCCCKCK",
+    "KCCCCCCCK",
+    ".KKKKKKK.",
+]
+
 _SPROUT = [
     "LL...LL",
     "LlL.LlL",
@@ -190,6 +214,8 @@ SPRITES = {
     "heart": _HEART,
     "star": _STAR,
     "sprout": _SPROUT,
+    "markYes": _MARK_YES,
+    "markNo": _MARK_NO,
 }
 
 # ---------------------------------------------------------------- pixel font 5x7
