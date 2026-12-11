@@ -64,7 +64,7 @@ struct TeachView: View {
 
     private func header(compact: Bool) -> some View {
         HStack(alignment: .top, spacing: AIRPGTheme.Spacing.s) {
-            PipIdleView(pixelSize: compact ? AIRPGTheme.PixelScale.sprite + 2 : AIRPGTheme.PixelScale.large,
+            PipIdleView(pixelSize: compact ? AIRPGTheme.PixelScale.sprite : AIRPGTheme.PixelScale.large,
                         face: pipFace)
                 .accessibilityElement()
                 .accessibilityLabel("Pip, a tiny robot")
@@ -124,8 +124,8 @@ struct TeachView: View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
             if let apple = session.currentApple {
-                let scale = AIRPGTheme.AppleScale.forSize(apple.size) * (compact ? 0.8 : 1)
-                PixelSpriteView(sprite: PixelArt.apple(redness: apple.redness), pixelSize: scale.rounded(.down))
+                PixelSpriteView(sprite: PixelArt.apple(redness: apple.redness),
+                                pixelSize: AIRPGTheme.AppleScale.forSize(apple.size))
                     .accessibilityElement()
                     .accessibilityLabel(apple.spokenDescription)
                     .accessibilityAddTraits(.isImage)
@@ -217,20 +217,22 @@ private struct BasketButton: View {
     let compact: Bool
     let action: () -> Void
 
+    private var containerScale: CGFloat { compact ? AIRPGTheme.PixelScale.sprite : AIRPGTheme.PixelScale.sprite + AIRPGTheme.PixelScale.unit }
+
     var body: some View {
         Button(action: action) {
             VStack(spacing: AIRPGTheme.Spacing.xs) {
                 ZStack(alignment: .bottom) {
-                    PixelSpriteView(sprite: container, pixelSize: compact ? AIRPGTheme.PixelScale.sprite : AIRPGTheme.PixelScale.sprite + 2)
+                    PixelSpriteView(sprite: container, pixelSize: containerScale)
                     HStack(spacing: -AIRPGTheme.PixelScale.unit * 2) {
                         ForEach(sorted.suffix(3)) { apple in
                             PixelSpriteView(sprite: PixelArt.apple(redness: apple.redness),
                                             pixelSize: AIRPGTheme.PixelScale.icon)
                         }
                     }
-                    .offset(y: -AIRPGTheme.PixelScale.sprite * 6)
+                    .offset(y: -containerScale * 5)
                 }
-                .frame(height: compact ? 72 : 96, alignment: .bottom)
+                .frame(height: compact ? 72 : 104, alignment: .bottom)
                 PixelText(title, pixelSize: AIRPGTheme.PixelScale.icon)
             }
             .padding(.vertical, compact ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.s)
