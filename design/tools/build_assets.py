@@ -411,89 +411,212 @@ def build_teach(state):
 
 
 
-# ------------------------------------------------------------ train scene draft (spec 004, from VISION)
-def build_train():
+# ------------------------------------------------------------ train scene reference (spec 004)
+TRAIN_APPLES = [  # (redness, size) for 6 taught examples, labelled truthfully
+    (0.90, 0.80), (0.15, 0.30), (0.70, 0.55), (0.40, 0.35), (0.55, 0.75), (0.10, 0.70),
+]
+
+
+def _sig(z):
     import math
+    return 1 / (1 + math.exp(-z))
+
+
+class TinyNet:
+    """Python mirror of the 2-4-1 sigmoid net so the reference shows real weights/oops."""
+
+    def __init__(self, seed=7):
+        import random
+        r = random.Random(seed)
+        self.w1 = [[r.uniform(-1, 1) for _ in range(4)] for _ in range(2)]
+        self.b1 = [r.uniform(-1, 1) for _ in range(4)]
+        self.w2 = [r.uniform(-1, 1) for _ in range(4)]
+        self.b2 = r.uniform(-1, 1)
+
+    def forward(self, x):
+        h = [_sig(x[0] * self.w1[0][j] + x[1] * self.w1[1][j] + self.b1[j]) for j in range(4)]
+        o = _sig(sum(h[j] * self.w2[j] for j in range(4)) + self.b2)
+        return h, o
+
+    def loss(self, data):
+        return sum((self.forward(x)[1] - t) ** 2 for x, t in data) / len(data)
+
+    def step(self, data, lr):
+        n = len(data)
+        g1 = [[0.0] * 4 for _ in range(2)]; gb1 = [0.0] * 4; g2 = [0.0] * 4; gb2 = 0.0
+        for x, t in data:
+            h, o = self.forward(x)
+            do = 2 * (o - t) / n * o * (1 - o)
+            gb2 += do
+            for j in range(4):
+                g2[j] += do * h[j]
+                dh = do * self.w2[j] * h[j] * (1 - h[j])
+                gb1[j] += dh
+                for i in range(2):
+                    g1[i][j] += dh * x[i]
+        for j in range(4):
+            self.w2[j] -= lr * g2[j]; self.b1[j] -= lr * gb1[j]
+            for i in range(2):
+                self.w1[i][j] -= lr * g1[i][j]
+        self.b2 -= lr * gb2
+
+
+def train_states():
+    import copy
+    data = [((r, s), 1.0 if r + s > 1.0 else 0.0) for r, s in TRAIN_APPLES]
+    net = TinyNet()
+    hist = [net.loss(data)]
+    states = {"start": (copy.deepcopy(net), 0, list(hist))}
+    for tick in range(1, 31):
+        for _ in range(10):
+            net.step(data, 2.0)
+        hist.append(net.loss(data))
+        if tick == 8:
+            states["running"] = (copy.deepcopy(net), tick * 10, list(hist))
+    states["trained"] = (net, 300, hist)
+    return data, states
+
+
+def build_train(state):
+    """state: 'start' (Steps 0), 'running' (mid-round, buttons disabled), 'trained' (round done)."""
+    data, states = train_states()
+    net, steps, hist = states[state]
+    oops = round(min(1, net.loss(data) / 0.25) * 100)
+    agree = [(net.forward(x)[1] >= 0.5) == (t >= 0.5) for x, t in data]
+    acc1 = all(agree)
+    selected = 3 if state == "trained" else 0
+    running = state == "running"
+
     a = Art(W, H, bg=C["cream"])
-    a.rect(0, 0, W, 50, C["lavender"])
-    for y in range(46, 50):
+    # sky + grass line (same family as Teach)
+    a.rect(0, 0, W, 44, C["lavender"])
+    for y in range(40, 44):
         for x in range(W):
             if (x + y) % 2 == 0:
                 a.put(x, y, C["cream"])
-    a.rect(0, 50, W, 3, C["leaf"])
+    a.rect(0, 44, W, 2, C["leaf"])
     for x in range(0, W, 2):
-        a.put(x, 53, C["leafDark"])
-    a.sprite(art.SPRITES["pipThinking"], 6, 6, scale=2)
-    bx, by, bw, bh = 42, 6, 57, 28
+        a.put(x, 46, C["leafDark"])
+    pip = "pipThinking" if running else ("pipHappy" if acc1 and steps > 0 else "pip")
+    a.sprite(art.SPRITES[pip], 6, 2, scale=2)  # feet on the grass line (y 44)
+    bx, by, bw, bh = 42, 4, 57, 33
     a.panel(bx, by, bw, bh, C["paper"], C["sand"])
-    a.rect(bx - 4, by + 14, 5, 1, C["ink"])
-    # brain panel (night) with 2-4-1 network
-    px, py, pw, ph = 6, 60, 93, 70
+    for i in range(4):  # tail towards Pip
+        a.rect(bx - 1 - i, by + 12 + i, 1 + i, 1, C["paper"])
+        a.put(bx - 2 - i, by + 12 + i, C["ink"])
+    a.rect(bx - 5, by + 16, 5, 1, C["ink"])
+
+    # brain panel (train.brain)
+    px, py, pw, ph = 6, 50, 93, 62
     a.panel(px, py, pw, ph, C["night"], C["night"])
-    ins = [(14, 76), (14, 106)]
-    hid = [(48, 66), (48, 82), (48, 98), (48, 114)]
-    out = [(82, 91)]
-    w1 = [[0.9, -0.6, 0.3, 0.8], [0.7, 0.2, -0.9, 0.5]]
-    w2 = [0.9, -0.5, -0.8, 0.6]
-    c = lambda p: (p[0] + 4, p[1] + 4)
+    ins = [(22, 63), (22, 89)]
+    hid = [(50, 54), (50, 67), (50, 80), (50, 93)]
+    out = [(78, 76)]
+    cen = lambda p: (p[0] + 4, p[1] + 4)
+
     def wline(p, q, w):
-        (ax, ay), (bx2, by2) = c(p), c(q)
-        strong = abs(w)
-        th = 1 if strong < 0.4 else (2 if strong < 0.75 else 3)
-        if w >= 0:
-            col = C["tealLight"] if strong >= 0.4 else C["stone"]
+        (ax, ay), (bx2, by2) = cen(p), cen(q)
+        aw = abs(w)
+        th = 1 if aw < 0.5 else (2 if aw < 2.0 else 3)      # BrainVisual.thickness
+        if w >= 0:                                          # BrainVisual.isPositive
+            col = C["stone"] if th == 1 else C["tealLight"]
             a.line(ax, ay - th // 2, bx2, by2 - th // 2, col, thick=th)
         else:
-            a.line(ax, ay - th // 2, bx2, by2 - th // 2, C["coral"], dashed=True, thick=th)
+            col = C["stone"] if th == 1 else C["coral"]
+            a.line(ax, ay - th // 2, bx2, by2 - th // 2, col, dashed=True, thick=th)
+
     for i, p in enumerate(ins):
         for j, q in enumerate(hid):
-            wline(p, q, w1[i][j])
+            wline(p, q, net.w1[i][j])
     for j, q in enumerate(hid):
-        wline(q, out[0], w2[j])
-    for k, p in enumerate(ins + hid + out):
-        on = k not in (3, 4)
-        a.sprite(art.SPRITES["neuronOn" if on else "neuronOff"], p[0], p[1])
-    # oops meter
-    oy = 138
+        wline(q, out[0], net.w2[j])
+    x_sel = data[selected][0]
+    h, o = net.forward(x_sel)
+    acts = list(x_sel) + h + [o]
+    for p, v in zip(ins + hid + out, acts):
+        if v >= 0.5:
+            for (dx, dy) in ((-1, 2), (8, 2), (2, -1), (2, 8), (-1, 5), (8, 5), (5, -1), (5, 8)):
+                a.put(p[0] + dx, p[1] + dy, C["glow"])   # halo = strongly lit
+        a.sprite(art.SPRITES["neuronOn" if v >= 0.35 else "neuronOff"], p[0], p[1])
+
+    # taught-apple row (train.example.<i>): apple on top, agreement badge under it
+    ry = 115
+    cw, gap, chh = 14, 2, 26
+    x0 = (W - (6 * cw + 5 * gap)) // 2
+    for i, ((r, s_), t) in enumerate(data):
+        cx = x0 + i * (cw + gap)
+        lift = 1 if i == selected else 0
+        if i == selected:   # selected: raised tealLight card (plus thicker look via lift)
+            a.panel(cx, ry - 1, cw, chh + 1, C["tealLight"], C["teal"])
+        else:
+            a.panel(cx, ry, cw, chh, C["paper"], C["sand"])
+        a.sprite(art.SPRITES["appleGreen" if r < 1/3 else ("appleOrange" if r < 2/3 else "appleRed")],
+                 cx + 1, ry + 1 - lift)
+        a.sprite(art.SPRITES["markYes" if agree[i] else "markNo"], cx + 2, ry + 14 - lift)
+
+    # oops meter (train.oops)
+    oy = 145
     a.text("OOPS", 6, oy + 2, C["ink"])
     a.panel(32, oy, 50, 11, C["paper"], C["paper"])
+    lit = round(oops / 100 * 8)
     for i in range(8):
-        a.rect(34 + i * 6, oy + 2, 5, 6, C["coral"] if i < 3 else C["sand"])
-    # oops history sparkline (loss going down)
-    gx, gy, gw, gh = 6, 154, 93, 30
-    a.panel(gx, gy, gw, gh, C["paper"], C["paper"])
-    prev = None
-    for x in range(gw - 6):
-        t = x / (gw - 7)
-        v = 0.08 + 0.85 * math.exp(-4.0 * t) + 0.03 * math.sin(x * 1.3)
-        yy = gy + 3 + int((1 - v) * (gh - 9))
-        if prev is not None:
-            a.line(gx + 2 + x - 1, prev, gx + 2 + x, yy, C["coral"], thick=2)
-        prev = yy
-    # buttons
+        a.rect(34 + i * 6, oy + 2, 5, 6, C["coral"] if i < lit else C["sand"])
+
+    # oops-over-time chart (train.chart) + steps text (train.steps)
+    gx, gy, gw, gh = 6, 160, 93, 28
+    a.panel(gx, gy, gw, gh, C["paper"], C["sand"])
+    a.line(gx + 3, gy + gh - 6, gx + gw - 4, gy + gh - 6, C["sand"])   # baseline 0
+    pts = []
+    n = max(len(hist) - 1, 1)
+    for k, v in enumerate(hist):
+        xx = gx + 3 + int(k / 30 * (gw - 8))                            # x axis = one round
+        yy = gy + 9 + int((1 - min(1, v / 0.25)) * (gh - 16))
+        pts.append((xx, yy))
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+        a.line(x1, y1, x2, y2, C["coral"], thick=2)
+    a.rect(pts[-1][0] - 1, pts[-1][1] - 1, 3, 4, C["ink"])
+    a.put(pts[-1][0], pts[-1][1], C["coral"]); a.put(pts[-1][0], pts[-1][1] + 1, C["coral"])
+
+    # buttons (train.train / train.test)
     uy = 192
-    a.panel(6, uy, 45, 17, C["teal"], C["tealDark"]); a.rect(8, uy + 1, 41, 1, C["tealLight"])
-    a.text("TRAIN", 6 + (45 - text_width("TRAIN")) // 2, uy + 4, C["ink"])
-    a.panel(54, uy, 45, 17, C["paper"], C["sand"])
-    a.text("TEST", 54 + (45 - text_width("TEST")) // 2, uy + 4, C["ink"])
+    def button(x, w, label, kind, enabled):
+        if not enabled:
+            a.panel(x, uy, w, 17, C["lavender"], C["lavender"], border=C["dusk"])
+            col = C["dusk"]
+        elif kind == "primary":
+            a.panel(x, uy, w, 17, C["teal"], C["tealDark"]); a.rect(x + 2, uy + 1, w - 4, 1, C["tealLight"])
+            col = C["ink"]
+        else:
+            a.panel(x, uy, w, 17, C["paper"], C["sand"])
+            col = C["ink"]
+        a.text(label, x + (w - text_width(label)) // 2, uy + 4, col)
+    button(6, 40, "TRAIN", "primary", not running)
+    button(49, 50, "TEST PIP", "secondary", steps > 0 and not running)
     a.rect(0, 214, W, H - 214, C["sand"])
     a.rect(0, 214, W, 2, C["leaf"])
-    path = os.path.join(OUT_SCREENS, "04-train-draft.png")
+
+    path = os.path.join(OUT_SCREENS, f"04-train-{state}.png")
     a.export(path, EXPORT)
     img = Image.open(path)
     d = ImageDraw.Draw(img)
     f = ImageFont.truetype(ROUNDED, 44)
+    line = {"start": "Press Train and watch my brain learn!",
+            "running": "Thinking… nudging my connections!"}.get(
+        state, "I agree with all your examples now!" if acc1 else "I still mix some up. Train me again?")
     ty = (by + 4) * EXPORT
-    for ln in wrap(d, "Guess, check, nudge, repeat... I'm getting better!", f, (bw - 8) * EXPORT):
+    for ln in wrap(d, line, f, (bw - 8) * EXPORT):
         d.text(((bx + 4) * EXPORT, ty), ln, fill=C["ink"], font=f)
         ty += 54
     fs = ImageFont.truetype(ROUNDED, 36)
-    for (txt, x, y) in (("red", 8, 86), ("size", 8, 116), ("ripe?", 80, 101)):
+    for (txt, x, y) in (("red", 9, 64), ("size", 9, 90), ("ripe?", 87, 77)):
         d.text((x * EXPORT, y * EXPORT), txt, fill=C["cream"], font=fs)
-    d.text((86 * EXPORT, (oy + 1) * EXPORT), "30%", fill=C["ink"], font=ImageFont.truetype(ROUNDED, 40))
-    d.text(((gx + 3) * EXPORT, (gy + gh - 9) * EXPORT), "oops over time", fill=C["dusk"], font=fs)
-    d.text(((gx + 3) * EXPORT, (gy + 2) * EXPORT), "step 240", fill=C["dusk"], font=fs)
+    fn = ImageFont.truetype(ROUNDED, 40)
+    d.text((85 * EXPORT, (oy + 1) * EXPORT), f"{oops}%", fill=C["ink"], font=fn)
+    d.text(((gx + 3) * EXPORT, (gy + 2) * EXPORT), "Oops over time", fill=C["dusk"], font=fs)
+    st = f"Steps: {steps}"
+    d.text(((gx + gw - 3) * EXPORT - d.textlength(st, font=fs), (gy + 2) * EXPORT), st, fill=C["ink"], font=fs)
     img.save(path)
+    return oops, agree
 
 
 # ------------------------------------------------------------ Swift generation
@@ -658,7 +781,8 @@ if __name__ == "__main__":
     build_components()
     build_teach("intro")
     build_teach("sorting")
-    build_train()
+    for st in ("start", "running", "trained"):
+        print(st, build_train(st))
     build_swift_pixelart()
     build_swift_font()
     build_swift_palette()

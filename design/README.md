@@ -29,7 +29,7 @@ Quality/feel references (looked at for **feel only**; no art, names, layout or s
 | `sprites/*.png` | Each sprite at 8x. `_sheet.png` = all sprites. |
 | `screens/01-title.png` | **Reference for spec 002, title screen** (iPhone Air, 420x912 pt, exported at 3x). |
 | `screens/03-teach-intro.png`, `03-teach-sorting.png` | **Reference for spec 003, Teach scene**: intro (baskets disabled, Next) and sorting (7 of 12, Train enabled). |
-| `screens/04-train-draft.png` | **Draft** for the Train scene (spec 004 not written yet; will be adjusted to its contract). |
+| `screens/04-train-start.png`, `04-train-running.png`, `04-train-trained.png` | Train scene reference (spec 004): before a round, mid-round, round done. |
 | `screens/00-components.png` | Buttons (normal/pressed/disabled/secondary), dialogue panel, oops meter, weight legend, fruit, robot moods. |
 | `tokens/*.swift` | **Drop-in Swift for the Dev** (see section 4). |
 | `tools/art.py` | Source of truth: palette, sprite grids, 5x7 pixel font. |
@@ -110,12 +110,32 @@ When the art changes, Design re-runs `build_assets.py` and pushes; the Dev re-co
 - Bottom row: `teach.undo` (secondary, small) + `teach.train` "Train Pip" (primary, wide). Disabled look as above.
 - Ground strip at the very bottom (grass + sand).
 
-## 7. Train scene draft (`screens/04-train-draft.png`), pending spec 004
+## 7. Train scene (spec 004): `screens/04-train-start.png`, `04-train-running.png`, `04-train-trained.png`
 
-- Pip (`pipThinking`) + bubble at the top, like Teach.
-- **Brain panel**: dark `Colors.brainBackground` pixel panel with the real 2-4-1 network. Inputs labelled "red" and
-  "size", output "ripe?" (`Typography.caption`, `Colors.brainLabel`). Each weight: thickness = |w| (3 steps),
-  positive = solid `weightPositiveOnDark`, negative = dashed `weightNegative`, weak = thin `weightWeak`.
-  Neurons light up (`neuronOn`) with their activation, dim (`neuronOff`) when low.
-- `OopsMeter` + a small "oops over time" line chart (coral, 2 pt steps) with the step count.
-- Bottom: **Train** (primary) and **Test** (secondary).
+The three references show a real 2-4-1 net trained in Python with the spec numbers (10 steps per tick, 30 ticks,
+lr 2.0), so the thicknesses, marks, oops % and chart are honest examples, not a mock-up. Start = Steps 0;
+running = mid-round; trained = round done, with the 4th apple (index 3) selected to show a dim output for a "not yet" apple.
+
+Top to bottom, on the same 4 pt grid as Teach:
+- **Sky + Pip** (scale 2, feet on the grass line) with a paper speech bubble (`train.dialogue`). Pose:
+  `pipThinking` while a round runs, `pipHappy` when accuracy is 1, `pip` otherwise.
+- **Brain panel** (`train.brain`): `Colors.brainBackground` pixel panel. Inputs labelled "red" and "size" on the left,
+  output "ripe?" on the right (`Typography.caption`, `Colors.brainLabel`). Each connection uses
+  `BrainVisual.thickness` → 1 / 2 / 3 art px (`Network.lineWidth(forThickness:)` 4 / 8 / 12 pt). Sign by **style**: solid = positive,
+  dashed (`Network.negativeDash`) = negative. Colour only supports it: thickness 1 → `weightWeak` (stone) for both
+  signs; thicker positive → `weightPositiveOnDark`; thicker negative → `weightNegative`. Neurons show the
+  **selected** apple's activations: `neuronOn` at ≥ 0.35, `neuronOff` below, plus a 1 px `glow` halo at ≥ 0.5.
+- **Apple row** (`train.example.<i>`): 6+ cards, 14×26 art px (56×104 pt) with a 2 art px (8 pt) gap, in example
+  order. The apple sprite (colour bucket from redness) sits on top, with the agreement badge under it:
+  `PixelArt.markYes` (✓ on tealLight) or `PixelArt.markNo` (✗ on coral). Shape carries the meaning.
+  Normal card = paper/sand panel; **selected** = tealLight/teal panel lifted 1 art px. With more than 6 examples,
+  the row scrolls horizontally with the same card size. Never shrink the cards below 44 pt wide.
+- **Oops meter** (`train.oops`): `OopsMeter`, 8 segments, coral lit = `round(oopsPercent / 12.5)`, percent on the right.
+- **Chart** (`train.chart`): paper panel. Caption "Oops over time" on the top left (`Typography.caption`,
+  `textSecondary`) and `Steps: N` on the top right (`train.steps`, `textPrimary`). Coral 2 art px stepped line of
+  `lossHistory` (y = min(1, loss / 0.25), the same scale as the meter; x = ticks, one round = full width; after more rounds,
+  compress to fit), a sand baseline at 0, and an ink-outlined dot on the latest value.
+- **Buttons**: "Train" (`PixelButtonStyle(.primary)`, 40 art px) and "Test Pip" (`.secondary`, 50 art px). While a round
+  runs, both use the disabled lavender/dusk look; Test is disabled until Steps > 0.
+- Motion: the round animates tick by tick (~100 ms). Lines change thickness/style in steps (no tweening between
+  styles), and the meter and chart update on each tick. With Reduce Motion on, jump to the end state.

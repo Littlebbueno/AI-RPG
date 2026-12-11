@@ -279,6 +279,28 @@ nonisolated enum PixelArt {
         "...l...",
         "...l...",
     ], palette: palette)
+    static let markYes = PixelSprite(rows: [
+        ".KKKKKKK.",
+        "KtttttttK",
+        "KtttttKtK",
+        "KttttKKtK",
+        "KtKtKKttK",
+        "KtKKKtttK",
+        "KttKttttK",
+        "KtttttttK",
+        ".KKKKKKK.",
+    ], palette: palette)
+    static let markNo = PixelSprite(rows: [
+        ".KKKKKKK.",
+        "KCCCCCCCK",
+        "KCKCCCKCK",
+        "KCCKCKCCK",
+        "KCCCKCCCK",
+        "KCCKCKCCK",
+        "KCKCCCKCK",
+        "KCCCCCCCK",
+        ".KKKKKKK.",
+    ], palette: palette)
 
     /// Every sprite with its name (previews, design gallery).
     static let all: [(name: String, sprite: PixelSprite)] = [
@@ -298,6 +320,8 @@ nonisolated enum PixelArt {
         ("heart", heart),
         ("star", star),
         ("sprout", sprout),
+        ("markYes", markYes),
+        ("markNo", markNo),
     ]
 
     /// Apple sprite for a redness value, same buckets as Apple.spokenDescription.
