@@ -8,6 +8,8 @@ enum PixelFont {
     static let glyphWidth = 5
     static let glyphHeight = 7
     static let advance = 6
+    static let spaceAdvance = 4
+    static func advance(for ch: Character) -> Int { ch == " " ? spaceAdvance : advance }
     static let glyphs: [Character: [String]] = [
         "A": [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
         "B": ["####.", "#...#", "#...#", "####.", "#...#", "#...#", "####."],
@@ -57,7 +59,7 @@ enum PixelFont {
     ]
 
     static func width(of text: String) -> Int {
-        max(0, text.count * advance - 1)
+        max(0, text.reduce(0) { $0 + advance(for: $1) } - 1)
     }
 }
 
@@ -65,6 +67,7 @@ enum PixelFont {
 /// the plain string as its accessibility label.
 struct PixelText: View {
     let text: String
+    private let label: String
     var color: Color = AIRPGTheme.Palette.ink
     var shadow: Color? = nil
     @ScaledMetric(relativeTo: .title) private var scaledPixel: CGFloat = 1
@@ -73,6 +76,7 @@ struct PixelText: View {
     init(_ text: String, color: Color = AIRPGTheme.Palette.ink, shadow: Color? = nil,
          pixelSize: CGFloat = AIRPGTheme.PixelScale.text) {
         self.text = text.uppercased()
+        self.label = text
         self.color = color
         self.shadow = shadow
         self.pixelSize = pixelSize
@@ -89,9 +93,11 @@ struct PixelText: View {
             if let shadow { passes.append((shadow, offset)) }
             passes.append((color, 0))
             for (fill, shift) in passes {
-                for (i, ch) in text.enumerated() {
+                var cursor = 0
+                for ch in text {
+                    defer { cursor += PixelFont.advance(for: ch) }
                     guard let rows = PixelFont.glyphs[ch] ?? PixelFont.glyphs["?"] else { continue }
-                    let originX = CGFloat(i * PixelFont.advance) * p + shift
+                    let originX = CGFloat(cursor) * p + shift
                     for (y, row) in rows.enumerated() {
                         for (x, bit) in row.enumerated() where bit == "#" {
                             let r = CGRect(x: originX + CGFloat(x) * p, y: CGFloat(y) * p + shift,
@@ -104,8 +110,8 @@ struct PixelText: View {
         }
         .frame(width: CGFloat(PixelFont.width(of: text)) * p + offset,
                height: CGFloat(PixelFont.glyphHeight) * p + offset)
-        .accessibilityElement()
-        .accessibilityLabel(text.capitalized)
+        // Seen by VoiceOver and UI tests as a plain Text with the original string.
+        .accessibilityRepresentation { Text(label) }
     }
 }
 
@@ -115,7 +121,7 @@ private extension CGFloat {
 
 #Preview("Pixel font") {
     VStack(spacing: 16) {
-        PixelText("Tiny Brain", color: AIRPGTheme.Palette.glow, shadow: AIRPGTheme.Palette.ink,
+        PixelText("Pip Learns", color: AIRPGTheme.Palette.glow, shadow: AIRPGTheme.Palette.ink,
                   pixelSize: AIRPGTheme.PixelScale.logo)
         PixelText("ABCDEFGHIJKLMNOPQRSTUVWXYZ", pixelSize: 2)
         PixelText("0123456789 !?.,'-:%", pixelSize: 2)
