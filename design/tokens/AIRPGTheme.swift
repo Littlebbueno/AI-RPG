@@ -153,5 +153,13 @@ nonisolated enum AIRPGTheme {
         static func forSize(_ size: Double) -> CGFloat {
             size < 1.0 / 3.0 ? small : (size < 2.0 / 3.0 ? medium : big)
         }
+        /// Test scene cards (spec 005): 48 / 60 / 72 pt apples on 116 pt cards.
+        static func forCard(_ size: Double) -> CGFloat {
+            size < 1.0 / 3.0 ? 4 : (size < 2.0 / 3.0 ? 5 : 6)
+        }
+        /// Small "Unvaried Pip" cards: 24 / 36 / 48 pt apples on 56 pt cards.
+        static func forMiniCard(_ size: Double) -> CGFloat {
+            size < 1.0 / 3.0 ? 2 : (size < 2.0 / 3.0 ? 3 : 4)
+        }
     }
 }

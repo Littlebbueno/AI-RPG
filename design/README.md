@@ -30,6 +30,8 @@ Quality/feel references (looked at for **feel only**; no art, names, layout or s
 | `screens/01-title.png` | **Reference for spec 002, title screen** (iPhone Air, 420x912 pt, exported at 3x). |
 | `screens/03-teach-intro.png`, `03-teach-sorting.png` | **Reference for spec 003, Teach scene**: intro (baskets disabled, Next) and sorting (7 of 12, Train enabled). |
 | `screens/04-train-start.png`, `04-train-running.png`, `04-train-trained.png` | Train scene reference (spec 004): before a round, mid-round, round done. |
+| `screens/05-test-start.png`, `05-test-revealed.png`, `05-test-baddata.png` | Test scene reference (spec 005). |
+| `screens/06-wrap-line1.png`, `06-wrap-words.png`, `06-wrap-picked.png`, `06-wrap-end.png` | Wrap-up reference (spec 005). |
 | `screens/00-components.png` | Buttons (normal/pressed/disabled/secondary), dialogue panel, oops meter, weight legend, fruit, robot moods. |
 | `tokens/*.swift` | **Drop-in Swift for the Dev** (see section 4). |
 | `tools/art.py` | Source of truth: palette, sprite grids, 5x7 pixel font. |
@@ -139,3 +141,44 @@ Top to bottom, on the same 4 pt grid as Teach:
   runs, both use the disabled lavender/dusk look; Test is disabled until Steps > 0.
 - Motion: the round animates tick by tick (~100 ms). Lines change thickness/style in steps (no tweening between
   styles), and the meter and chart update on each tick. With Reduce Motion on, jump to the end state.
+
+## 8. Test scene (spec 005): `screens/05-test-start.png`, `05-test-revealed.png`, `05-test-baddata.png`
+
+The guesses and percentages come from the same Python mirror net (the trained Pip from §7, plus an "Unvaried Pip"
+trained on `Exam.unvariedExamples`). The pattern matches the spec (6 of 6; Unvaried Pip 3 of 6, wrong on 101, 102 and 105).
+The exact % in the app will differ a little.
+
+- **Top**: same sky, Pip and bubble as Train (`test.dialogue`). Pose: `pip` at start; `pipHappy` after a 6-of-6 reveal
+  (`pip` if the score is below 6); `pipThinking` during the bad-data demo.
+- **Start**: a crate with three lavender "?" tiles in the empty stage, and a full-width primary **"Show new apples"**
+  button (`test.reveal`). Labels longer than ~12 characters use `Typography.headline` (SF Rounded), not the pixel font.
+- **Cards** (`test.card.<i>`): a 3×2 grid, 29×37 art px (116×148 pt) each, with a 3 art px (12 pt) gap, starting under
+  the grass line. Paper/sand panel. Apple stage on top: the sprite is bottom-aligned on a sand divider, its colour bucket
+  comes from redness, and its scale is `AppleScale.forCard(size)` (4 / 5 / 6 pt per sprite px). Under the divider:
+  "Ripe" / "Not yet" (`Typography.headline`, ink), "<n>% sure" (`Typography.caption`, `textSecondary`) and the
+  `markYes` / `markNo` badge on the bottom right. Right and wrong cards use the same panel: the badge shape
+  and the words carry the meaning.
+- **Score** (`test.score`): "Pip got N of 6 right", `Typography.headline`, centred under the grid.
+- **"What if my examples were bad?"** (`test.badData`): full-width secondary button. After tapping it, it is replaced by:
+  "Unvaried Pip got N of 6 right" (`test.badScore`, `Typography.callout`, `textSecondary`) and a row of 6 small cards
+  (`test.badCard.<i>`), 14×33 art px (56×132 pt) with a 2 art px gap. Each small card has the apple at
+  `AppleScale.forMiniCard(size)`, "Ripe"/"Not yet" in `Typography.caption`, and the badge. The % stays in the
+  VoiceOver label only, because the card is too narrow for it.
+- **Next** (`test.next`): primary, 45 art px, centred at the bottom, after the reveal.
+
+## 9. Wrap-up (spec 005): `screens/06-wrap-line1.png`, `06-wrap-words.png`, `06-wrap-picked.png`, `06-wrap-end.png`
+
+- **Layout**: a tall lavender sky with 4 stars, the grass line at 133 art px, and Pip at scale 3 (hero) standing on it.
+  A full-width bubble above Pip (`wrap.dialogue`, `Typography.body`, ink) **hugs its text**; its bottom edge
+  stays fixed above Pip's bulb, with a tail pointing down to Pip. The cream area below holds the interaction.
+- **Pip poses**: line 1 `pipHappy`, line 2 `pipConfused`, line 3 `pipThinking`, line 4 `pipThinking` before a tap,
+  `pipHappy` after the tap and on line 5.
+- **Line 1**: Pip's real 2-4-1 brain (12 lines, solid/dashed) with the caption "17 numbers: 12 weights + 5 biases"
+  (`Typography.caption`). It's a decoration, not interactive. Lines 2–3 show only the bubble and Next.
+- **Line 4 words** (`wrap.word.<word>`, `wrap.bar.<word>`): three full-width paper buttons, 15 art px (60 pt) tall
+  with a 2 art px gap. Word in the pixel font on the left; a bar in the middle (ink frame, sand track, `glow` fill with
+  a `glowLight` top line, width = percent); the percent on the right (`Typography.number`). The bars show before the
+  tap. After a tap, the tapped word turns tealLight/teal and a small `star` sprite appears next to the top word ("big").
+  `wrap.next` appears only then.
+- **Line 5**: hearts around Pip, and **Play again** (`wrap.playAgain`, primary, 71 art px) in the cream area.
+- **Next** (`wrap.next`): the same primary button as Test, centred at the bottom.
