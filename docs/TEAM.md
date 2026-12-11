@@ -27,10 +27,12 @@ Extra labels: `design-ok`, `code-ok` (review results on the PR), `bloqueada` (pa
 Whoever moves the work changes the label (`gh issue edit N --add-label X --remove-label Y`)
 **and** sends a message to the next owner. A label change alone wakes nobody.
 
-## Only QA runs tests (owner's rule, overrides anything else here)
+## Only QA runs the full test suite (owner's rule, overrides anything else here)
 Full test suites running in parallel made development slow.
-- **Only QA runs `xcodebuild test`.** QA is the single source of test results.
-- **Dev** never runs `xcodebuild test`. Before `em-teste`, only make sure it compiles
+- **Only QA runs the full suite.** QA is the single source of test results.
+- **Dev** may run **targeted tests** at any time, related to what they are working on
+  (`xcodebuild test ... -only-testing:"AI RPGTests/SomeTests"`, or a single UI test),
+  but **never the full suite**. Before `em-teste`, make sure it compiles
   (`xcodebuild build`, or `build-for-testing` if you changed something the tests use)
   and check visually in the simulator if needed. Dev never edits files in
   `AI RPGTests` / `AI RPGUITests` (tests are QA's, written blind).
@@ -47,7 +49,7 @@ Full test suites running in parallel made development slow.
    messages **Dev, QA and Design** at once. Then starts the next spec. Never batch.
 2. **Dev and QA (in parallel).** Dev implements on `feature/N-slug`. QA writes tests on
    `tests/N-slug`, from the spec only.
-3. **Delivery.** Dev checks that it compiles (no tests), pushes, labels `em-teste`, messages QA with branch + short note +
+3. **Delivery.** Dev checks that it compiles (no full suite), pushes, labels `em-teste`, messages QA with branch + short note +
    simulator screenshots, then **immediately picks the next work** (see priorities).
 4. **QA verdict.** QA merges the feature branch into a local copy of its test branch and
    runs the full suite once, then records the result (commit, passed/failed counts) in a
@@ -107,10 +109,10 @@ Dev asks Produto, who amends the spec and notifies Dev and QA.
 | Design and Revisor | iPhone Air `A4A05E43-9D1E-433A-A8A0-288B55F34B5A` | `/tmp/airpg-dd-<role>` |
 
 ```sh
-# Everyone except QA: compile only
+# Dev, Design, Revisor: compile
 xcodebuild build -project "AI RPG.xcodeproj" -scheme "AI RPG" \
   -destination "id=<UDID>" -derivedDataPath /tmp/airpg-dd-<role>
-# QA only: full test suite
+# Full test suite: QA only (Dev may add -only-testing:"<target>/<test>" for targeted runs)
 xcodebuild test -project "AI RPG.xcodeproj" -scheme "AI RPG" \
   -destination "id=<UDID>" -derivedDataPath /tmp/airpg-dd-<role> \
   -parallel-testing-enabled NO
