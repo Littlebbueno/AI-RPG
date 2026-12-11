@@ -17,9 +17,9 @@ struct WallyTomatoRenameTests {
 
     @Test("AC2: Tomato spoken description and ripeness")
     func tomatoDescription() {
-        #expect(Tomato(id: 0, redness: 0.9, size: 0.9).spokenDescription == "Tomato: red, big")
-        #expect(Tomato(id: 0, redness: 0.1, size: 0.1).spokenDescription == "Tomato: green, small")
-        #expect(Tomato(id: 0, redness: 0.5, size: 0.5).spokenDescription == "Tomato: orange, medium")
+        #expect(Tomato(id: 0, redness: 0.9, size: 0.9).spokenDescription == "Tomato: red, big, no holes")
+        #expect(Tomato(id: 0, redness: 0.1, size: 0.1).spokenDescription == "Tomato: green, small, no holes")
+        #expect(Tomato(id: 0, redness: 0.5, size: 0.5).spokenDescription == "Tomato: orange, medium, no holes")
     }
 
     @Test("AC2: isRipe is redness + size > 1.0")
@@ -58,7 +58,9 @@ struct WallyTomatoRenameTests {
     func spriteNames() {
         let names = PixelArt.all.map(\.name)
         for expected in ["wally", "wallyHappy", "wallyThinking", "wallyConfused", "wallySleeping", "wallyBlink",
-                         "tomatoRed", "tomatoOrange", "tomatoGreen"] {
+                         "tomatoRed", "tomatoOrange", "tomatoGreen",
+                         "tomatoRedFew", "tomatoOrangeFew", "tomatoGreenFew",
+                         "tomatoRedMany", "tomatoOrangeMany", "tomatoGreenMany", "holesIcon"] {
             #expect(names.contains(expected), "PixelArt.all misses \(expected)")
         }
         for name in names {
@@ -66,5 +68,55 @@ struct WallyTomatoRenameTests {
             #expect(!name.lowercased().contains("apple"), "old name left in PixelArt.all: \(name)")
         }
         #expect(Set(names).count == names.count, "duplicate names in PixelArt.all")
+    }
+
+    // MARK: Spec 011 AC10
+
+    private var allNine: [PixelSprite] {
+        [PixelArt.tomatoRed, PixelArt.tomatoOrange, PixelArt.tomatoGreen,
+         PixelArt.tomatoRedFew, PixelArt.tomatoOrangeFew, PixelArt.tomatoGreenFew,
+         PixelArt.tomatoRedMany, PixelArt.tomatoOrangeMany, PixelArt.tomatoGreenMany]
+    }
+
+    @Test("Spec 011 AC10: holes 0, 0.5 and 0.9 give three different sprites per colour")
+    func holesSpritesPerColour() {
+        for redness in [0.1, 0.5, 0.9] {
+            let clean = PixelArt.tomato(redness: redness, holes: 0)
+            let few = PixelArt.tomato(redness: redness, holes: 0.5)
+            let many = PixelArt.tomato(redness: redness, holes: 0.9)
+            #expect(clean != few)
+            #expect(few != many)
+            #expect(clean != many)
+        }
+        #expect(PixelArt.tomato(redness: 0.9, holes: 0.5) == PixelArt.tomatoRedFew)
+        #expect(PixelArt.tomato(redness: 0.5, holes: 0.5) == PixelArt.tomatoOrangeFew)
+        #expect(PixelArt.tomato(redness: 0.1, holes: 0.5) == PixelArt.tomatoGreenFew)
+        #expect(PixelArt.tomato(redness: 0.9, holes: 0.9) == PixelArt.tomatoRedMany)
+        #expect(PixelArt.tomato(redness: 0.5, holes: 0.9) == PixelArt.tomatoOrangeMany)
+        #expect(PixelArt.tomato(redness: 0.1, holes: 0.9) == PixelArt.tomatoGreenMany)
+    }
+
+    @Test("Spec 011 AC10: holes below 1/3 return the clean sprite, same as tomato(redness:)")
+    func holesBelowLimitIsClean() {
+        for redness in [0.1, 0.5, 0.9] {
+            for holes in [0.0, 0.2, 0.32] {
+                #expect(PixelArt.tomato(redness: redness, holes: holes) == PixelArt.tomato(redness: redness))
+            }
+        }
+        #expect(PixelArt.tomato(redness: 0.9) == PixelArt.tomatoRed)
+    }
+
+    @Test("Spec 011 AC10: the nine tomato sprites share a size and all differ")
+    func nineSprites() {
+        let sprites = allNine
+        for sprite in sprites {
+            #expect(sprite.width == sprites[0].width)
+            #expect(sprite.height == sprites[0].height)
+        }
+        for i in sprites.indices {
+            for j in sprites.indices where j > i {
+                #expect(sprites[i] != sprites[j], "sprites \(i) and \(j) are equal")
+            }
+        }
     }
 }

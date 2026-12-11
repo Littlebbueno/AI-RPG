@@ -89,4 +89,28 @@ final class WallyRenameUITests: XCTestCase {
         assertWally("wrap")
         assertNoOldNames("wrap")
     }
+
+    // MARK: Spec 011 AC14: Ripe / Not yet are gone from every visible string
+
+    /// Labels only; identifiers such as teach.ripe / teach.notYet stay.
+    @MainActor
+    private func assertNoRipeWords(_ scene: String) {
+        let old = #"(?i).*\b(ripe|not yet)\b.*"#
+        let byLabel = app.descendants(matching: .any).matching(NSPredicate(format: "label MATCHES %@", old))
+        let labels = byLabel.allElementsBoundByIndex.map { "label=\($0.label)" }
+        XCTAssertTrue(labels.isEmpty, "\(scene): old Ripe / Not yet words left: \(labels)")
+    }
+
+    @MainActor
+    func testNoRipeWordsInAnyScene() {
+        for (stage, screen) in [("teach", "teach.screen"), ("train", "train.screen"),
+                                ("test", "test.screen"), ("wrapUp", "wrap.screen")] {
+            app.terminate()
+            launch(stage: stage, screen: screen)
+            assertNoRipeWords(stage)
+        }
+        app.terminate()
+        launch(stage: nil, screen: "title.screen")
+        assertNoRipeWords("title")
+    }
 }
