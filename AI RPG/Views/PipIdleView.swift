@@ -9,13 +9,19 @@ struct PipIdleView: View {
     static let blinkInterval: Double = 3
     static let blinkDuration: Double = 0.15
 
+    /// The leg row of Pip's sprites (second-to-last row, above the feet).
+    static func legRow(of sprite: PixelSprite) -> Int { max(sprite.height - 2, 0) }
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var blinking = false
     @State private var bobUp = false
 
     var body: some View {
-        PixelSpriteView(sprite: blinking && !reduceMotion ? PixelArt.pipBlink : face, pixelSize: pixelSize)
-            .offset(y: bobUp && !reduceMotion ? -pixelSize : 0)
+        let sprite = blinking && !reduceMotion ? PixelArt.pipBlink : face
+        // Bob = legs stretch one art pixel: the feet stay on the ground, the body rises.
+        let shown = bobUp && !reduceMotion ? sprite.repeatingRow(Self.legRow(of: sprite)) : sprite
+        PixelSpriteView(sprite: shown, pixelSize: pixelSize)
+            .frame(height: CGFloat(sprite.height + 1) * pixelSize, alignment: .bottom)
             .task(id: reduceMotion) {
                 blinking = false
                 guard !reduceMotion else { return }

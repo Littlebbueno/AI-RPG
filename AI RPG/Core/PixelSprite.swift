@@ -51,6 +51,21 @@ nonisolated struct PixelSprite: Equatable, Sendable {
         self.pixels = pixels
     }
 
+    private init(width: Int, height: Int, pixels: [PixelColor?]) {
+        self.width = width
+        self.height = height
+        self.pixels = pixels
+    }
+
+    /// A copy one pixel taller with row `y` drawn twice (used to stretch Pip's legs while idling).
+    func repeatingRow(_ y: Int) -> PixelSprite {
+        precondition(y >= 0 && y < height, "Row out of bounds")
+        let row = Array(pixels[(y * width)..<((y + 1) * width)])
+        var copy = pixels
+        copy.insert(contentsOf: row, at: y * width)
+        return PixelSprite(width: width, height: height + 1, pixels: copy)
+    }
+
     /// nil for transparent pixels. (0, 0) is the top-left pixel.
     func color(x: Int, y: Int) -> PixelColor? {
         guard x >= 0, y >= 0, x < width, y < height else { return nil }
