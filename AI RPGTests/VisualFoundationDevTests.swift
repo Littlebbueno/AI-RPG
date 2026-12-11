@@ -43,3 +43,19 @@ struct VisualFoundationDevTests {
         #expect(GameFlow(stage: .train).stage == .train)
     }
 }
+
+struct PipBobDevTests {
+    @Test func repeatingRowStretchesLegsKeepingFeet() {
+        let s = PixelArt.pip
+        let row = PipIdleView.legRow(of: s)
+        let t = s.repeatingRow(row)
+        #expect(t.height == s.height + 1)
+        #expect(t.width == s.width)
+        for x in 0..<s.width {
+            #expect(t.color(x: x, y: t.height - 1) == s.color(x: x, y: s.height - 1))
+            #expect(t.color(x: x, y: row) == s.color(x: x, y: row))
+            #expect(t.color(x: x, y: row + 1) == s.color(x: x, y: row))
+            #expect(t.color(x: x, y: 0) == s.color(x: x, y: 0))
+        }
+    }
+}
