@@ -45,25 +45,28 @@ struct WrapUpView: View {
         GeometryReader { proxy in
             let roomy = proxy.size.height >= 800
             VStack(spacing: 0) {
-                sky(pipScale: roomy ? AIRPGTheme.PixelScale.hero : AIRPGTheme.PixelScale.large)
+                // The sky takes up to its full height first; the cream area keeps at least its content.
+                sky
+                    .frame(maxWidth: .infinity, minHeight: 96, maxHeight: roomy ? 300 : 220)
+                    .background(AIRPGTheme.Colors.skyMiddle.ignoresSafeArea(edges: .top))
+                    .layoutPriority(1)
                 DitherRow(top: AIRPGTheme.Colors.skyMiddle, bottom: AIRPGTheme.Colors.grass)
                 GroundStrip().frame(height: AIRPGTheme.PixelScale.unit * 3).clipped()
 
                 VStack(spacing: AIRPGTheme.Spacing.m) {
                     middle
-                        .frame(maxHeight: .infinity)
+                        .frame(maxHeight: .infinity, alignment: .top)
                     actions
                 }
                 .padding(.horizontal, AIRPGTheme.Spacing.screen)
-                .padding(.vertical, AIRPGTheme.Spacing.m)
+                .padding(.top, AIRPGTheme.Spacing.m)
+                .padding(.bottom, DialogueLayout.buttonGap)
                 .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
                 .frame(maxWidth: .infinity)
-                .frame(minHeight: onWordLine ? 300 : 0)
-                .layoutPriority(1)
 
-                GroundStrip()
-                    .frame(height: AIRPGTheme.PixelScale.unit * 4)
-                    .ignoresSafeArea(edges: .bottom)
+                DialogueBar(face: pipFace, dialogue: dialogue,
+                            pipIdentifier: "wrap.pip", dialogueIdentifier: "wrap.dialogue",
+                            pipScale: DialogueLayout.pipScale(proxy.size))
             }
         }
         .background(AIRPGTheme.Colors.background.ignoresSafeArea())
@@ -71,65 +74,57 @@ struct WrapUpView: View {
         .accessibilityIdentifier("wrap.screen")
     }
 
-    // MARK: Sky: bubble above Pip, stars (hearts on the last line)
+    // MARK: Sky: stars (hearts on the last line), the brain on line 1, basket + crate props on the grass
 
-    private func sky(pipScale: CGFloat) -> some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: AIRPGTheme.Spacing.s)
-            Text(dialogue)
-                .font(AIRPGTheme.Typography.body)
-                .foregroundStyle(AIRPGTheme.Colors.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("wrap.dialogue")
-                .id(dialogue)
-                .transition(.opacity)
-                .pixelPanel(padding: AIRPGTheme.Spacing.m)
-                .overlay(alignment: .bottom) { DownTail().offset(y: AIRPGTheme.PixelScale.unit * 4 - AIRPGTheme.Shape.border) }
-                .animation(reduceMotion ? nil : .linear(duration: AIRPGTheme.Motion.tap), value: dialogue)
-                .padding(.horizontal, AIRPGTheme.Spacing.screen)
-                .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
-                .padding(.bottom, AIRPGTheme.Spacing.l)
-
-            PipIdleView(pixelSize: pipScale, face: pipFace)
-                .accessibilityElement()
-                .accessibilityLabel("Pip, a tiny robot")
-                .accessibilityAddTraits(.isImage)
-                .accessibilityIdentifier("wrap.pip")
-        }
-        .frame(maxWidth: .infinity)
-        .background {
+    private var sky: some View {
+        ZStack(alignment: .bottom) {
             GeometryReader { box in
                 let sprite = isLastLine ? PixelArt.heart : PixelArt.star
-                let spots: [(CGFloat, CGFloat)] = [(0.06, 0.58), (0.92, 0.64), (0.12, 0.84), (0.88, 0.9)]
+                let spots: [(CGFloat, CGFloat)] = [(0.08, 0.14), (0.9, 0.2), (0.07, 0.5), (0.93, 0.56)]
                 ZStack(alignment: .topLeading) {
-                    AIRPGTheme.Colors.skyMiddle
                     ForEach(0..<spots.count, id: \.self) { i in
                         PixelSpriteView(sprite: sprite, pixelSize: AIRPGTheme.PixelScale.sprite)
                             .position(x: (box.size.width * spots[i].0 / 4).rounded() * 4,
                                       y: (box.size.height * spots[i].1 / 4).rounded() * 4)
                     }
                 }
-                .accessibilityHidden(true)
             }
-            .ignoresSafeArea(edges: .top)
+            .accessibilityHidden(true)
+
+            HStack(alignment: .bottom) {
+                Prop(container: PixelArt.basket, redness: 0.95)
+                Spacer(minLength: 0)
+                Prop(container: PixelArt.crate, redness: 0.1)
+            }
+            .padding(.horizontal, AIRPGTheme.Spacing.m)
+            .accessibilityHidden(true)
+
+            if lineIndex == 0 {
+                WrapBrain(network: flow.brain)
+                    .frame(maxWidth: 180, maxHeight: 136)
+                    .padding(AIRPGTheme.Spacing.m)
+                    .background(PixelPanelBackground(fill: AIRPGTheme.Colors.brainBackground,
+                                                     shade: AIRPGTheme.Colors.brainBackground))
+                    .padding(.vertical, AIRPGTheme.Spacing.m)
+                    .frame(maxHeight: .infinity)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Pip's brain: 2 inputs, 4 hidden neurons, 1 output, 17 numbers: 12 weights + 5 biases")
+                    .accessibilityIdentifier("wrap.brain")
+                    .transition(.opacity)
+            }
         }
+        .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
     }
 
-    // MARK: Cream area: picture for each line
+    // MARK: Cream area: caption or word choices for the line
 
     @ViewBuilder private var middle: some View {
         switch lineIndex {
         case 0:
-            VStack(spacing: AIRPGTheme.Spacing.s) {
-                WrapBrain(network: flow.brain)
-                    .frame(width: 200, height: 136)
-                Text("17 numbers: 12 weights + 5 biases")
-                    .font(AIRPGTheme.Typography.caption)
-                    .foregroundStyle(AIRPGTheme.Colors.textSecondary)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("wrap.brain")
+            Text("17 numbers: 12 weights + 5 biases")
+                .font(AIRPGTheme.Typography.caption)
+                .foregroundStyle(AIRPGTheme.Colors.textSecondary)
+                .accessibilityHidden(true)
         case Self.wordLineIndex:
             wordChoices
         default:
@@ -210,24 +205,16 @@ struct WrapUpView: View {
 
 // MARK: - Parts
 
-/// Bubble tail pointing down to Pip (5 art px wide, 4 tall).
-private struct DownTail: View {
+/// Basket or crate standing on the sky's grass line with one apple on top.
+private struct Prop: View {
+    let container: PixelSprite
+    let redness: Double
+
     var body: some View {
-        Canvas(rendersAsynchronously: false) { context, size in
-            let u = AIRPGTheme.PixelScale.unit
-            let ink = AIRPGTheme.Colors.outline, fill = AIRPGTheme.Colors.surfaceShade
-            // rows: "KsssK" ".KsK." "..K.." in art px, plus a top row of fill over the panel border.
-            let rows = ["sssss", "KsssK", ".KsK.", "..K.."]
-            for (y, row) in rows.enumerated() {
-                for (x, ch) in row.enumerated() where ch != "." {
-                    context.fill(Path(CGRect(x: CGFloat(x) * u, y: CGFloat(y) * u, width: u, height: u)),
-                                 with: .color(ch == "K" ? ink : fill))
-                }
-            }
-            _ = size
+        VStack(spacing: -AIRPGTheme.PixelScale.unit * 2) {
+            PixelSpriteView(sprite: PixelArt.apple(redness: redness), pixelSize: AIRPGTheme.PixelScale.icon)
+            PixelSpriteView(sprite: container, pixelSize: AIRPGTheme.PixelScale.icon)
         }
-        .frame(width: AIRPGTheme.PixelScale.unit * 5, height: AIRPGTheme.PixelScale.unit * 4)
-        .accessibilityHidden(true)
     }
 }
 

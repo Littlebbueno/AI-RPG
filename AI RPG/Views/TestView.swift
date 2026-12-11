@@ -38,53 +38,45 @@ struct TestView: View {
             // Bad-data state on phones: both card rows must fit without scrolling (design §8).
             let dense = showBadData && proxy.size.height < 1000
             VStack(spacing: 0) {
-                SpeechHeader(face: pipFace, dialogue: dialogue,
-                             pipIdentifier: "test.pip", dialogueIdentifier: "test.dialogue", compact: compact || dense)
+                TopSkyBand()
 
-                ScrollViewReader { scroller in
-                    ScrollView {
-                        VStack(spacing: showBadData ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.m) {
-                            if revealed {
-                                cardGrid(compact: dense)
-                                Text("Pip got \(score) of 6 right")
-                                    .font(AIRPGTheme.Typography.headline)
-                                    .foregroundStyle(AIRPGTheme.Colors.textPrimary)
-                                    .accessibilityIdentifier("test.score")
-                                if showBadData {
-                                    badRow(dense: dense).id("bad")
-                                } else {
-                                    badDataButton
-                                }
-                            } else {
-                                MysteryCrate()
-                                    .frame(maxWidth: .infinity, minHeight: compact ? 200 : 320)
-                            }
-                        }
-                        .padding(.horizontal, AIRPGTheme.Spacing.screen)
-                        .padding(.vertical, showBadData ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.m)
-                        .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
-                        .frame(maxWidth: .infinity)
-                    }
-                    .onChange(of: showBadData) { _, shown in
-                        guard shown else { return }
-                        // Wait one layout pass so the new row has its final size before scrolling to it.
-                        Task { @MainActor in
-                            try? await Task.sleep(for: .milliseconds(80))
-                            if reduceMotion { scroller.scrollTo("bad", anchor: .bottom) }
-                            else { withAnimation(AIRPGTheme.Motion.snappy) { scroller.scrollTo("bad", anchor: .bottom) } }
+                // Cards start under the band and stay put between states (design README §10).
+                ScrollView {
+                    VStack(spacing: showBadData ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.m) {
+                        if revealed {
+                            cardGrid(compact: dense)
+                            Text("Pip got \(score) of 6 right")
+                                .font(AIRPGTheme.Typography.headline)
+                                .foregroundStyle(AIRPGTheme.Colors.textPrimary)
+                                .accessibilityIdentifier("test.score")
+                        } else {
+                            MysteryCrate()
+                                .frame(maxWidth: .infinity, minHeight: compact ? 200 : 320)
                         }
                     }
-                }
-
-                bottomButton
                     .padding(.horizontal, AIRPGTheme.Spacing.screen)
-                    .padding(.vertical, AIRPGTheme.Spacing.s)
+                    .padding(.vertical, showBadData ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.m)
                     .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
                     .frame(maxWidth: .infinity)
+                }
+                .scrollBounceBehavior(.basedOnSize)
 
-                GroundStrip()
-                    .frame(height: AIRPGTheme.PixelScale.unit * 4)
-                    .ignoresSafeArea(edges: .bottom)
+                // Right above the button row: "What if…?", replaced by the Unvaried row in bad data.
+                VStack(spacing: showBadData ? AIRPGTheme.Spacing.s : DialogueLayout.buttonGap) {
+                    if revealed {
+                        if showBadData { badRow(dense: dense) } else { badDataButton }
+                    }
+                    bottomButton
+                }
+                .padding(.horizontal, AIRPGTheme.Spacing.screen)
+                .padding(.top, AIRPGTheme.Spacing.xs)
+                .padding(.bottom, DialogueLayout.buttonGap)
+                .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
+                .frame(maxWidth: .infinity)
+
+                DialogueBar(face: pipFace, dialogue: dialogue,
+                            pipIdentifier: "test.pip", dialogueIdentifier: "test.dialogue",
+                            pipScale: DialogueLayout.pipScale(proxy.size))
             }
         }
         .background(AIRPGTheme.Colors.background.ignoresSafeArea())
@@ -132,7 +124,6 @@ struct TestView: View {
         .buttonStyle(PixelButtonStyle(kind: .secondary))
         .accessibilityLabel("What if my examples were bad?")
         .accessibilityIdentifier("test.badData")
-        .padding(.top, AIRPGTheme.Spacing.xs)
     }
 
     @ViewBuilder private var bottomButton: some View {
