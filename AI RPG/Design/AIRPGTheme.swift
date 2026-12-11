@@ -124,8 +124,8 @@ nonisolated enum AIRPGTheme {
         static let oops = Palette.coral
         static let oopsEmpty = Palette.sand
         static let success = Palette.leafDark
-        static let ripe = Palette.appleRed
-        static let notYet = Palette.appleGreen
+        static let ripe = Palette.tomatoRed
+        static let notYet = Palette.tomatoGreen
     }
 
     // MARK: Network drawing
@@ -143,21 +143,21 @@ nonisolated enum AIRPGTheme {
         static let neuronScale: CGFloat = 4
     }
 
-    // MARK: Apples
-    /// Apple size is shown by integer sprite scale (12 px apple), same buckets as
-    /// Apple.spokenDescription: small < 1/3, medium < 2/3, else big.
-    enum AppleScale {
+    // MARK: Tomatoes
+    /// Tomato size is shown by integer sprite scale (12 px tomato), same buckets as
+    /// Tomato.spokenDescription: small < 1/3, medium < 2/3, else big.
+    enum TomatoScale {
         static let small: CGFloat = 6    // 72 pt
         static let medium: CGFloat = 8   // 96 pt
         static let big: CGFloat = 10     // 120 pt
         static func forSize(_ size: Double) -> CGFloat {
             size < 1.0 / 3.0 ? small : (size < 2.0 / 3.0 ? medium : big)
         }
-        /// Test scene cards (spec 005): 48 / 60 / 72 pt apples on 116 pt cards.
+        /// Test scene cards (spec 005): 48 / 60 / 72 pt tomatoes on 116 pt cards.
         static func forCard(_ size: Double) -> CGFloat {
             size < 1.0 / 3.0 ? 4 : (size < 2.0 / 3.0 ? 5 : 6)
         }
-        /// Small "Unvaried Pip" cards: 24 / 36 / 48 pt apples on 56 pt cards.
+        /// Small "Unvaried Wally" cards: 24 / 36 / 48 pt tomatoes on 56 pt cards.
         static func forMiniCard(_ size: Double) -> CGFloat {
             size < 1.0 / 3.0 ? 2 : (size < 2.0 / 3.0 ? 3 : 4)
         }

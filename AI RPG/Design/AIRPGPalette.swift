@@ -31,20 +31,20 @@ extension AIRPGTheme {
         static let glowLight = Color(red: 1.000, green: 0.953, blue: 0.690)
         /// #FF8C6B, sprite key 'C': Cheeks, negative weight, oops meter
         static let coral = Color(red: 1.000, green: 0.549, blue: 0.420)
-        /// #E8505B, sprite key 'R': Red apple
-        static let appleRed = Color(red: 0.910, green: 0.314, blue: 0.357)
-        /// #B03049, sprite key 'r': Red apple shade
-        static let appleRedShade = Color(red: 0.690, green: 0.188, blue: 0.286)
-        /// #F7A541, sprite key 'O': Orange (half-ripe) apple
-        static let appleOrange = Color(red: 0.969, green: 0.647, blue: 0.255)
-        /// #C9702E, sprite key 'o': Orange apple shade
-        static let appleOrangeShade = Color(red: 0.788, green: 0.439, blue: 0.180)
+        /// #E8505B, sprite key 'R': Red tomato
+        static let tomatoRed = Color(red: 0.910, green: 0.314, blue: 0.357)
+        /// #B03049, sprite key 'r': Red tomato shade
+        static let tomatoRedShade = Color(red: 0.690, green: 0.188, blue: 0.286)
+        /// #F7A541, sprite key 'O': Orange (half-ripe) tomato
+        static let tomatoOrange = Color(red: 0.969, green: 0.647, blue: 0.255)
+        /// #C9702E, sprite key 'o': Orange tomato shade
+        static let tomatoOrangeShade = Color(red: 0.788, green: 0.439, blue: 0.180)
         /// #5FBF77, sprite key 'L': Leaves, success
         static let leaf = Color(red: 0.373, green: 0.749, blue: 0.467)
         /// #2F7D5B, sprite key 'l': Leaf shade, success text
         static let leafDark = Color(red: 0.184, green: 0.490, blue: 0.357)
-        /// #B5DB6A, sprite key 'u': Green (unripe) apple
-        static let appleGreen = Color(red: 0.710, green: 0.859, blue: 0.416)
+        /// #B5DB6A, sprite key 'u': Green (unripe) tomato
+        static let tomatoGreen = Color(red: 0.710, green: 0.859, blue: 0.416)
         /// #8A5A3C, sprite key 'B': Basket and crate wood
         static let wood = Color(red: 0.541, green: 0.353, blue: 0.235)
         /// #5C3A2A, sprite key 'b': Wood shade

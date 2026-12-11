@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Train scene: each press of Train runs a round of real gradient descent and the player watches
-/// the connections change, the oops meter drop and Pip's guesses come to agree with the examples.
+/// the connections change, the oops meter drop and Wally's guesses come to agree with the examples.
 struct TrainView: View {
     @Bindable var flow: GameFlow
 
@@ -43,10 +43,10 @@ struct TrainView: View {
         return accuracy == 1 ? Self.agreeLine : Self.mixedLine
     }
 
-    private var pipFace: PixelSprite {
-        if let helpStep { return helpStep.line == 0 ? PixelArt.pipHappy : PixelArt.pip }
-        if running { return PixelArt.pipThinking }
-        return accuracy == 1 ? PixelArt.pipHappy : PixelArt.pip
+    private var wallyFace: PixelSprite {
+        if let helpStep { return helpStep.line == 0 ? PixelArt.wallyHappy : PixelArt.wally }
+        if running { return PixelArt.wallyThinking }
+        return accuracy == 1 ? PixelArt.wallyHappy : PixelArt.wally
     }
 
     var body: some View {
@@ -62,9 +62,9 @@ struct TrainView: View {
                     if let session {
                         brainPanel(session: session, minHeight: tight ? 100 : 150)
                             .frame(maxHeight: .infinity)
-                            // While Pip explains the Oops meter, the brain steps back (design §11; brain tour unchanged).
+                            // While Wally explains the Oops meter, the brain steps back (design §11; brain tour unchanged).
                             .opacity(helpStep?.topic == .oops ? 0.3 : 1)
-                        appleRow(session: session, width: contentWidth, compact: compact)
+                        tomatoRow(session: session, width: contentWidth, compact: compact)
                         oopsPanel(session: session, compact: compact || tight)
                     }
                     actions
@@ -75,9 +75,9 @@ struct TrainView: View {
                 .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
                 .frame(maxWidth: .infinity)
 
-                DialogueBar(face: pipFace, dialogue: dialogue,
-                            pipIdentifier: "train.pip", dialogueIdentifier: "train.dialogue",
-                            pipScale: DialogueLayout.pipScale(proxy.size),
+                DialogueBar(face: wallyFace, dialogue: dialogue,
+                            wallyIdentifier: "train.wally", dialogueIdentifier: "train.dialogue",
+                            wallyScale: DialogueLayout.wallyScale(proxy.size),
                             onTap: { advanceHelp() }) {
                     if helping { DialogueNextButton(identifier: "train.dialogueNext", action: advanceHelp) }
                 }
@@ -111,7 +111,7 @@ struct TrainView: View {
         // The "?" key floats over the brain's empty bottom-right corner, so the legend row stays one
         // line tall and the panel needs no extra height for it.
         .overlay(alignment: .bottomTrailing) {
-            helpKey(label: "What is Pip's brain?", identifier: "train.brainHelp",
+            helpKey(label: "What is Wally's brain?", identifier: "train.brainHelp",
                     enabled: !running && !helping) {
                 beginHelp([.brain], intro: false)
             }
@@ -120,13 +120,13 @@ struct TrainView: View {
         .background(PixelPanelBackground(fill: AIRPGTheme.Colors.brainBackground,
                                          shade: AIRPGTheme.Colors.brainBackground))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Pip's brain: 2 inputs, 4 hidden neurons, 1 output")
+        .accessibilityLabel("Wally's brain: 2 inputs, 4 hidden neurons, 1 output")
         .accessibilityIdentifier("train.brain")
     }
 
-    // MARK: Apple row
+    // MARK: Tomato row
 
-    private func appleRow(session: TrainingSession, width: CGFloat, compact: Bool) -> some View {
+    private func tomatoRow(session: TrainingSession, width: CGFloat, compact: Bool) -> some View {
         let count = session.examples.count
         let gap = AIRPGTheme.PixelScale.unit * 2
         let fit = (width - gap * CGFloat(max(count - 1, 0))) / CGFloat(max(count, 1))
@@ -137,13 +137,13 @@ struct TrainView: View {
             HStack(spacing: gap) {
                 ForEach(0..<count, id: \.self) { index in
                     let taughtRipe = session.examples[index].target[0] >= 0.5
-                    let description = index < labelled.count ? labelled[index].apple.spokenDescription : "Apple"
+                    let description = index < labelled.count ? labelled[index].tomato.spokenDescription : "Tomato"
                     let redness = session.examples[index].input[0]
                     ExampleCard(redness: redness, agrees: agreements[index], selected: index == selected,
                                 width: cardWidth, compact: compact) {
                         selected = index
                     }
-                    .accessibilityLabel("\(description), taught \(taughtRipe ? "ripe" : "not yet"), Pip \(agreements[index] ? "agrees" : "disagrees")")
+                    .accessibilityLabel("\(description), taught \(taughtRipe ? "ripe" : "not yet"), Wally \(agreements[index] ? "agrees" : "disagrees")")
                     .accessibilityAddTraits(index == selected ? .isSelected : [])
                     .accessibilityIdentifier("train.example.\(index)")
                 }
@@ -162,14 +162,14 @@ struct TrainView: View {
                 OopsMeter(value: Double(session.oopsPercent) / 100, segments: 8)
                     .accessibilityLabel("Oops meter")
                     .accessibilityValue("\(session.oopsPercent)%")
-                    .accessibilityHint("How wrong Pip's guesses are")
+                    .accessibilityHint("How wrong Wally's guesses are")
                     .accessibilityIdentifier("train.oops")
                 helpKey(label: "What is the Oops meter?", identifier: "train.oopsHelp", enabled: !running && !helping) {
                     beginHelp([.oops], intro: false)
                 }
             }
             HStack {
-                Text("Oops = how wrong Pip is")
+                Text("Oops = how wrong Wally is")
                     .font(AIRPGTheme.Typography.caption)
                     .foregroundStyle(AIRPGTheme.Colors.textSecondary)
                     .accessibilityIdentifier("train.oopsCaption")
@@ -183,7 +183,7 @@ struct TrainView: View {
         }
         .pixelPanel(padding: AIRPGTheme.Spacing.s)
         .accessibilityElement(children: .contain)
-        // The four glow brackets mark the panel Pip is talking about during Oops help.
+        // The four glow brackets mark the panel Wally is talking about during Oops help.
         .overlay {
             if helpStep?.topic == .oops {
                 GeometryReader { proxy in
@@ -254,11 +254,11 @@ struct TrainView: View {
             .accessibilityIdentifier("train.train")
 
             Button { flow.advance() } label: {
-                PixelText("Test Pip", pixelSize: AIRPGTheme.PixelScale.icon)
+                PixelText("Test Wally", pixelSize: AIRPGTheme.PixelScale.icon)
             }
             .buttonStyle(PixelButtonStyle(kind: .secondary))
             .disabled(running || stepCount == 0 || helping)
-            .accessibilityLabel("Test Pip")
+            .accessibilityLabel("Test Wally")
             .accessibilityIdentifier("train.test")
         }
     }
@@ -285,7 +285,7 @@ struct TrainView: View {
 
 // MARK: - Brain panel
 
-/// The 2-4-1 network on a dark panel: line thickness/style from each weight, neurons lit by the selected apple.
+/// The 2-4-1 network on a dark panel: line thickness/style from each weight, neurons lit by the selected tomato.
 /// Column labels sit above the network; while a brain line shows, the focused part stays lit and the rest dims.
 private struct BrainPanel: View {
     let network: NeuralNetwork
@@ -339,7 +339,7 @@ private struct BrainPanel: View {
                 label("ripe?", part: .output)
                     .position(x: layout.outputs[0].x + neuronSize + 8, y: layout.outputs[0].y)
 
-                columnLabel("What Pip sees", part: .inputs, identifier: "train.brainLabel.inputs")
+                columnLabel("What Wally sees", part: .inputs, identifier: "train.brainLabel.inputs")
                     .position(x: layout.inputs[0].x, y: labelY)
                 columnLabel("Thinking", part: .hidden, identifier: "train.brainLabel.hidden")
                     .position(x: layout.hidden[0].x, y: labelY)
@@ -538,7 +538,7 @@ private struct Halo: View {
 
 // MARK: - Example card
 
-/// One taught apple with Pip's agreement badge (✓ / ✗ by shape). Tap to select.
+/// One taught tomato with Wally's agreement badge (✓ / ✗ by shape). Tap to select.
 private struct ExampleCard: View {
     let redness: Double
     let agrees: Bool
@@ -552,7 +552,7 @@ private struct ExampleCard: View {
         let spriteScale: CGFloat = width >= 56 ? 4 : 3
         Button(action: action) {
             VStack(spacing: u) {
-                PixelSpriteView(sprite: PixelArt.apple(redness: redness), pixelSize: spriteScale)
+                PixelSpriteView(sprite: PixelArt.tomato(redness: redness), pixelSize: spriteScale)
                 PixelSpriteView(sprite: agrees ? PixelArt.markYes : PixelArt.markNo, pixelSize: spriteScale)
             }
             .frame(width: width, height: compact ? 92 : 104 - AIRPGTheme.Shape.depth)

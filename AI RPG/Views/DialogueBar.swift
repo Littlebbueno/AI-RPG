@@ -1,16 +1,16 @@
 import SwiftUI
 
 /// The RPG-style dialogue bar at the bottom of every dialogue scene (spec 006, design README §10):
-/// Pip standing on the grass on the left, the paper speech bubble on the right with its tail
-/// pointing at Pip's face. The scene's buttons sit 24 pt above it; grass and sand fill the
-/// home-indicator area. The bubble is at least Pip's height and grows upward with Dynamic Type.
+/// Wally standing on the grass on the left, the paper speech bubble on the right with its tail
+/// pointing at Wally's face. The scene's buttons sit 24 pt above it; grass and sand fill the
+/// home-indicator area. The bubble is at least Wally's height and grows upward with Dynamic Type.
 struct DialogueBar<Accessory: View>: View {
     let face: PixelSprite
     let dialogue: String
-    let pipIdentifier: String
+    let wallyIdentifier: String
     let dialogueIdentifier: String
-    /// Pip's pixel scale: 8 on iPhone, 12 on iPad, smaller on short windows (`DialogueLayout.pipScale`).
-    var pipScale: CGFloat = AIRPGTheme.PixelScale.large
+    /// Wally's pixel scale: 8 on iPhone, 12 on iPad, smaller on short windows (`DialogueLayout.wallyScale`).
+    var wallyScale: CGFloat = AIRPGTheme.PixelScale.large
     /// Called when the bubble is tapped (Teach uses it to advance the intro).
     var onTap: (() -> Void)?
     /// Shown at the bubble's bottom-right, next to the text (Teach's "next" arrow).
@@ -18,16 +18,16 @@ struct DialogueBar<Accessory: View>: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var pipHeight: CGFloat { CGFloat(PixelArt.pip.height + 1) * pipScale }
+    private var wallyHeight: CGFloat { CGFloat(PixelArt.wally.height + 1) * wallyScale }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .bottom, spacing: AIRPGTheme.Spacing.m) {
-                PipIdleView(pixelSize: pipScale, face: face)
+                WallyIdleView(pixelSize: wallyScale, face: face)
                     .accessibilityElement()
-                    .accessibilityLabel("Pip, a tiny robot")
+                    .accessibilityLabel("Wally, a tiny robot")
                     .accessibilityAddTraits(.isImage)
-                    .accessibilityIdentifier(pipIdentifier)
+                    .accessibilityIdentifier(wallyIdentifier)
 
                 bubble
                     .padding(.bottom, AIRPGTheme.Spacing.xs)
@@ -38,7 +38,7 @@ struct DialogueBar<Accessory: View>: View {
             .frame(maxWidth: DialogueLayout.maxBarWidth)
             .frame(maxWidth: .infinity)
 
-            // Grass starts right under Pip's feet; the sand fills from the grass to the screen edge
+            // Grass starts right under Wally's feet; the sand fills from the grass to the screen edge
             // (the home-indicator area), so the background runs through the bottom safe area.
             GroundStrip()
                 .frame(height: AIRPGTheme.PixelScale.unit * 3)
@@ -63,12 +63,12 @@ struct DialogueBar<Accessory: View>: View {
 
             accessory()
         }
-        .frame(minHeight: pipHeight - AIRPGTheme.Spacing.xs - AIRPGTheme.Spacing.m * 2 - AIRPGTheme.Shape.depth)
+        .frame(minHeight: wallyHeight - AIRPGTheme.Spacing.xs - AIRPGTheme.Spacing.m * 2 - AIRPGTheme.Shape.depth)
         .pixelPanel(padding: AIRPGTheme.Spacing.m)
         .overlay(alignment: .topLeading) {
             BubbleTail()
                 .offset(x: -AIRPGTheme.PixelScale.unit * 4 + AIRPGTheme.Shape.border,
-                        y: min(AIRPGTheme.Spacing.xxl + AIRPGTheme.Spacing.m, pipHeight * 0.38))
+                        y: min(AIRPGTheme.Spacing.xxl + AIRPGTheme.Spacing.m, wallyHeight * 0.38))
         }
         .contentShape(Rectangle())
         .onTapGesture { onTap?() }
@@ -77,10 +77,10 @@ struct DialogueBar<Accessory: View>: View {
 }
 
 extension DialogueBar where Accessory == EmptyView {
-    init(face: PixelSprite, dialogue: String, pipIdentifier: String, dialogueIdentifier: String,
-         pipScale: CGFloat = AIRPGTheme.PixelScale.large) {
-        self.init(face: face, dialogue: dialogue, pipIdentifier: pipIdentifier,
-                  dialogueIdentifier: dialogueIdentifier, pipScale: pipScale, onTap: nil) { EmptyView() }
+    init(face: PixelSprite, dialogue: String, wallyIdentifier: String, dialogueIdentifier: String,
+         wallyScale: CGFloat = AIRPGTheme.PixelScale.large) {
+        self.init(face: face, dialogue: dialogue, wallyIdentifier: wallyIdentifier,
+                  dialogueIdentifier: dialogueIdentifier, wallyScale: wallyScale, onTap: nil) { EmptyView() }
     }
 }
 
@@ -91,7 +91,7 @@ enum DialogueLayout {
     static let buttonGap: CGFloat = AIRPGTheme.Spacing.l
 
     /// 12 pt on iPad, 8 pt on iPhone, 6 pt on short windows (where everything must still fit).
-    static func pipScale(_ size: CGSize) -> CGFloat {
+    static func wallyScale(_ size: CGSize) -> CGFloat {
         if size.width >= 700 && size.height >= 900 { return AIRPGTheme.PixelScale.hero }
         if size.height < 760 { return 6 }
         return AIRPGTheme.PixelScale.large
@@ -146,7 +146,7 @@ struct TopSkyBand: View {
     }
 }
 
-/// Little stepped tail on the left of the speech bubble, pointing at Pip.
+/// Little stepped tail on the left of the speech bubble, pointing at Wally.
 struct BubbleTail: View {
     var body: some View {
         let u = AIRPGTheme.PixelScale.unit
@@ -171,7 +171,7 @@ struct BubbleTail: View {
 #Preview {
     VStack {
         Spacer()
-        DialogueBar(face: PixelArt.pip, dialogue: "Press Train and watch my brain learn!",
-                    pipIdentifier: "p", dialogueIdentifier: "d")
+        DialogueBar(face: PixelArt.wally, dialogue: "Press Train and watch my brain learn!",
+                    wallyIdentifier: "p", dialogueIdentifier: "d")
     }
 }

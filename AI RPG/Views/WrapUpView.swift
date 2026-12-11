@@ -7,9 +7,9 @@ struct WrapUpView: View {
 
     static let lines = [
         "You trained a real neural network! My brain has 17 numbers, and training nudged them until my guesses got good.",
-        "Good, varied examples matter. A robot that never saw a green apple gets fooled.",
+        "Good, varied examples matter. A robot that never saw a green tomato gets fooled.",
         "Chatbots use the same idea, with billions of numbers, trained on tons of text to guess the next word.",
-        "Your turn! I read a few sentences. Which word comes next? Ripe apples are red and…",
+        "Your turn! I read a few sentences. Which word comes next? Ripe tomatoes are red and…",
         "The end. Thanks for teaching me!",
     ]
     static let wordLineIndex = 3
@@ -17,7 +17,7 @@ struct WrapUpView: View {
         "\"\(top)\" came next most often in what I read. That's next-word guessing!"
     }
 
-    static let wordGuesses = NextWordModel(sentences: NextWordModel.pipSentences).guesses(after: "and")
+    static let wordGuesses = NextWordModel(sentences: NextWordModel.wallySentences).guesses(after: "and")
 
     @State private var lineIndex = 0
     @State private var picked: String?
@@ -31,13 +31,13 @@ struct WrapUpView: View {
         return Self.lines[lineIndex]
     }
 
-    private var pipFace: PixelSprite {
+    private var wallyFace: PixelSprite {
         switch lineIndex {
-        case 0: PixelArt.pipHappy
-        case 1: PixelArt.pipConfused
-        case 2: PixelArt.pipThinking
-        case Self.wordLineIndex: picked == nil ? PixelArt.pipThinking : PixelArt.pipHappy
-        default: PixelArt.pipHappy
+        case 0: PixelArt.wallyHappy
+        case 1: PixelArt.wallyConfused
+        case 2: PixelArt.wallyThinking
+        case Self.wordLineIndex: picked == nil ? PixelArt.wallyThinking : PixelArt.wallyHappy
+        default: PixelArt.wallyHappy
         }
     }
 
@@ -64,9 +64,9 @@ struct WrapUpView: View {
                 .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
                 .frame(maxWidth: .infinity)
 
-                DialogueBar(face: pipFace, dialogue: dialogue,
-                            pipIdentifier: "wrap.pip", dialogueIdentifier: "wrap.dialogue",
-                            pipScale: DialogueLayout.pipScale(proxy.size))
+                DialogueBar(face: wallyFace, dialogue: dialogue,
+                            wallyIdentifier: "wrap.wally", dialogueIdentifier: "wrap.dialogue",
+                            wallyScale: DialogueLayout.wallyScale(proxy.size))
             }
         }
         .background(AIRPGTheme.Colors.background.ignoresSafeArea())
@@ -108,7 +108,7 @@ struct WrapUpView: View {
                     .padding(.vertical, AIRPGTheme.Spacing.m)
                     .frame(maxHeight: .infinity)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Pip's brain: 2 inputs, 4 hidden neurons, 1 output, 17 numbers: 12 weights + 5 biases")
+                    .accessibilityLabel("Wally's brain: 2 inputs, 4 hidden neurons, 1 output, 17 numbers: 12 weights + 5 biases")
                     .accessibilityIdentifier("wrap.brain")
                     .transition(.opacity)
             }
@@ -205,14 +205,14 @@ struct WrapUpView: View {
 
 // MARK: - Parts
 
-/// Basket or crate standing on the sky's grass line with one apple on top.
+/// Basket or crate standing on the sky's grass line with one tomato on top.
 private struct Prop: View {
     let container: PixelSprite
     let redness: Double
 
     var body: some View {
         VStack(spacing: -AIRPGTheme.PixelScale.unit * 2) {
-            PixelSpriteView(sprite: PixelArt.apple(redness: redness), pixelSize: AIRPGTheme.PixelScale.icon)
+            PixelSpriteView(sprite: PixelArt.tomato(redness: redness), pixelSize: AIRPGTheme.PixelScale.icon)
             PixelSpriteView(sprite: container, pixelSize: AIRPGTheme.PixelScale.icon)
         }
     }
@@ -265,7 +265,7 @@ private struct WordBar: View {
     }
 }
 
-/// Pip's real 2-4-1 brain on cream: solid teal for positive weights, dashed coral for negative, stone when weak.
+/// Wally's real 2-4-1 brain on cream: solid teal for positive weights, dashed coral for negative, stone when weak.
 private struct WrapBrain: View {
     let network: NeuralNetwork
     private let sample: [Double] = [0.9, 0.85]
@@ -297,7 +297,7 @@ private struct WrapBrain: View {
                 neuron(on: ripe >= 0.35).position(output)
             }
         }
-        .accessibilityLabel("Pip's brain: 2 inputs, 4 hidden neurons, 1 output")
+        .accessibilityLabel("Wally's brain: 2 inputs, 4 hidden neurons, 1 output")
     }
 
     private func line(_ context: GraphicsContext, _ a: CGPoint, _ b: CGPoint, _ weight: Double) {

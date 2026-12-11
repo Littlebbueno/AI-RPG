@@ -1,38 +1,38 @@
 import Foundation
 
-/// Pip's answer for one apple it has never seen.
-nonisolated struct PipGuess: Equatable, Sendable {
-    let apple: Apple
-    /// network.predict(apple.features)[0]
+/// Wally's answer for one tomato it has never seen.
+nonisolated struct WallyGuess: Equatable, Sendable {
+    let tomato: Tomato
+    /// network.predict(tomato.features)[0]
     let ripeProbability: Double
 
-    init(apple: Apple, ripeProbability: Double) {
-        self.apple = apple
+    init(tomato: Tomato, ripeProbability: Double) {
+        self.tomato = tomato
         self.ripeProbability = ripeProbability
     }
 
     var saysRipe: Bool { ripeProbability >= 0.5 }
-    var isCorrect: Bool { saysRipe == apple.isRipe }
+    var isCorrect: Bool { saysRipe == tomato.isRipe }
     /// Whole percent of confidence in its answer.
     var confidencePercent: Int { Int(((saysRipe ? ripeProbability : 1 - ripeProbability) * 100).rounded()) }
 }
 
-/// The test on new apples, plus the "bad data" Pip that only ever saw red apples.
+/// The test on new tomatoes, plus the "bad data" Wally that only ever saw red tomatoes.
 nonisolated enum Exam {
-    static let newApples: [Apple] = [
-        Apple(id: 100, redness: 0.90, size: 0.85),
-        Apple(id: 101, redness: 0.10, size: 0.75),
-        Apple(id: 102, redness: 0.90, size: 0.25),
-        Apple(id: 103, redness: 0.20, size: 0.20),
-        Apple(id: 104, redness: 0.75, size: 0.60),
-        Apple(id: 105, redness: 0.40, size: 0.30),
+    static let newTomatoes: [Tomato] = [
+        Tomato(id: 100, redness: 0.90, size: 0.85),
+        Tomato(id: 101, redness: 0.10, size: 0.75),
+        Tomato(id: 102, redness: 0.90, size: 0.25),
+        Tomato(id: 103, redness: 0.20, size: 0.20),
+        Tomato(id: 104, redness: 0.75, size: 0.60),
+        Tomato(id: 105, redness: 0.40, size: 0.30),
     ]
 
-    static func guesses(of network: NeuralNetwork, on apples: [Apple] = newApples) -> [PipGuess] {
-        apples.map { PipGuess(apple: $0, ripeProbability: network.predict($0.features)[0]) }
+    static func guesses(of network: NeuralNetwork, on tomatoes: [Tomato] = newTomatoes) -> [WallyGuess] {
+        tomatoes.map { WallyGuess(tomato: $0, ripeProbability: network.predict($0.features)[0]) }
     }
 
-    static func score(_ guesses: [PipGuess]) -> Int {
+    static func score(_ guesses: [WallyGuess]) -> Int {
         guesses.count { $0.isCorrect }
     }
 
@@ -45,7 +45,7 @@ nonisolated enum Exam {
         TrainingExample(input: [0.90, 0.00], target: [0]),
     ]
 
-    static func unvariedPip() -> NeuralNetwork {
+    static func unvariedWally() -> NeuralNetwork {
         var network = NeuralNetwork(inputCount: 2, hiddenCount: 4, outputCount: 1, seed: 2026)
         _ = network.train(on: unvariedExamples, learningRate: 2.0, epochs: 300)
         return network
@@ -83,12 +83,12 @@ nonisolated struct NextWordModel: Equatable, Sendable {
             .sorted { $0.probability != $1.probability ? $0.probability > $1.probability : $0.word < $1.word }
     }
 
-    static let pipSentences: [String] = [
-        "ripe apples are red and big",
-        "ripe apples are sweet and big",
-        "ripe apples are red and shiny",
-        "green apples are small and sour",
-        "pip likes red apples",
-        "pip sorts apples into baskets",
+    static let wallySentences: [String] = [
+        "ripe tomatoes are red and big",
+        "ripe tomatoes are sweet and big",
+        "ripe tomatoes are red and shiny",
+        "green tomatoes are small and sour",
+        "wally likes red tomatoes",
+        "wally sorts tomatoes into baskets",
     ]
 }

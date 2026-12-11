@@ -1,24 +1,24 @@
 import Foundation
 
-/// A help topic Pip can explain in the Train scene's bubble (spec 007 added `oops`, spec 008 adds `brain`).
+/// A help topic Wally can explain in the Train scene's bubble (spec 007 added `oops`, spec 008 adds `brain`).
 nonisolated enum HelpTopic: String, CaseIterable, Sendable {
     case brain, oops
 }
 
-/// Part of the brain diagram that the view highlights while Pip says a line (spec 008).
+/// Part of the brain diagram that the view highlights while Wally says a line (spec 008).
 nonisolated enum BrainPart: String, CaseIterable, Sendable {
     case inputs, hidden, output, connections
 }
 
-/// The exact lines Pip says when explaining Train's parts.
+/// The exact lines Wally says when explaining Train's parts.
 nonisolated enum TrainHelp {
-    /// Exact lines Pip says for a topic, in order.
+    /// Exact lines Wally says for a topic, in order.
     static func lines(for topic: HelpTopic) -> [String] {
         switch topic {
         case .brain:
             return [
                 "This is my brain! Each dot is a neuron, a tiny part that holds a number.",
-                "Left dots: what I see in an apple, how red it is and how big it is.",
+                "Left dots: what I see in a tomato, how red it is and how big it is.",
                 "Middle dots: my thinking. Each one mixes red and size in its own way.",
                 "Right dot: my answer. When it glows, I say ripe!",
                 "Lines are connections. Thicker means stronger. Solid pushes toward ripe, dashed toward not yet.",
@@ -35,7 +35,7 @@ nonisolated enum TrainHelp {
     /// Topics played, in order, the first time the Train scene opens: brain first, then Oops.
     static let introTopics: [HelpTopic] = [.brain, .oops]
 
-    /// Index of the first line of each topic in `topics` played in order (Pip poses happy on these).
+    /// Index of the first line of each topic in `topics` played in order (Wally poses happy on these).
     static func lineStarts(for topics: [HelpTopic]) -> Set<Int> {
         var starts = Set<Int>()
         var offset = 0
