@@ -1,7 +1,7 @@
 # 004 · Train scene: watch Pip's brain learn
 
 Issue: #5 · MVP item 4 · Builds on 001 (network), 002 (GameFlow, sprites), 003 (teaching examples)
-Visual reference: `design/screens/04-train-draft.png`, `design/README.md` §7.
+Visual reference: `design/screens/04-train-start.png`, `04-train-running.png`, `04-train-trained.png`, `design/README.md` §7.
 
 ## Context
 Pip now has the examples the player taught. Pressing **Train** runs real gradient
