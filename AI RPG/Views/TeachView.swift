@@ -290,7 +290,7 @@ private struct NextArrow: View {
 }
 
 /// Little stepped tail on the left of the speech bubble, pointing at Pip.
-private struct BubbleTail: View {
+struct BubbleTail: View {
     var body: some View {
         let u = AIRPGTheme.PixelScale.unit
         Canvas(rendersAsynchronously: false) { context, _ in

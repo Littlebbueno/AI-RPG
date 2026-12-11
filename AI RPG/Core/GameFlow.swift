@@ -34,6 +34,7 @@ final class GameFlow {
     private(set) var stage: GameStage
     var teaching: TeachingSession
     var brain: NeuralNetwork
+    private(set) var training: TrainingSession?
 
     static func freshTeaching() -> TeachingSession {
         TeachingSession(apples: Orchard.teachingBatch(seed: Orchard.defaultTeachingSeed))
@@ -47,13 +48,37 @@ final class GameFlow {
         self.stage = stage
         teaching = Self.freshTeaching()
         brain = Self.freshBrain()
+        if stage == .train { beginTraining() }
     }
 
     /// Moves to the next stage in declaration order. At .wrapUp it stays at .wrapUp.
     func advance() {
         if let next = GameStage(rawValue: stage.rawValue + 1) {
             stage = next
+            if next == .train { beginTraining() }
         }
+    }
+
+    /// Prepares a training run from what Pip was taught. With fewer than the minimum labels,
+    /// first labels the next apples truthfully until there are exactly `minimumExamples`.
+    func beginTraining() {
+        while teaching.labelled.count < TeachingSession.minimumExamples, let apple = teaching.currentApple {
+            teaching.label(ripe: apple.isRipe)
+        }
+        training = TrainingSession(network: brain, examples: teaching.examples)
+    }
+
+    /// Runs one full round and copies the trained network into `brain`.
+    func trainRound() {
+        guard var session = training else { return }
+        session.trainRound()
+        setTraining(session)
+    }
+
+    /// Replaces the session (used by the view's tick-by-tick animation) and keeps `brain` in sync.
+    func setTraining(_ session: TrainingSession) {
+        training = session
+        brain = session.network
     }
 
     /// Back to .title, with a fresh teaching round and an untrained brain.
@@ -61,5 +86,6 @@ final class GameFlow {
         stage = .title
         teaching = Self.freshTeaching()
         brain = Self.freshBrain()
+        training = nil
     }
 }

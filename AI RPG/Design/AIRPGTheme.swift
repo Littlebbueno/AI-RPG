@@ -133,6 +133,10 @@ nonisolated enum AIRPGTheme {
         /// Weight line thickness in points for |w| mapped to 0...1.
         static let minLineWidth: CGFloat = 2
         static let maxLineWidth: CGFloat = 12
+        /// Line width in points for a `BrainVisual.thickness` step (1 → 4, 2 → 8, 3 → 12).
+        static func lineWidth(forThickness step: Int) -> CGFloat {
+            CGFloat(min(max(step, 1), 3)) * 4
+        }
         /// Dash pattern for negative weights.
         static let negativeDash: [CGFloat] = [8, 8]
         /// Neuron sprite drawn at this scale (8 px -> 32 pt).

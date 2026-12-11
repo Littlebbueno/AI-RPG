@@ -60,6 +60,8 @@ final class TeachDevUITests: XCTestCase {
         XCTAssertFalse(notYet.isEnabled)
         saveScreenshot("003-teach-finished")
         train.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["placeholder.train"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["train.screen"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["train.example.11"].exists)
+        XCTAssertFalse(app.buttons["train.example.12"].exists)
     }
 }
