@@ -27,6 +27,14 @@ Extra labels: `design-ok`, `code-ok` (review results on the PR), `bloqueada` (pa
 Whoever moves the work changes the label (`gh issue edit N --add-label X --remove-label Y`)
 **and** sends a message to the next owner. A label change alone wakes nobody.
 
+## Launch freeze: no more test runs (owner's order, overrides everything below)
+Launch is today and test runs take too long. **Nobody runs `xcodebuild test` any more,
+for any PR**, not even QA. QA stops any running suite and only records what it already
+has. Dev checks that it compiles (`xcodebuild build`), pushes, and tells Design and
+Revisor. Revisor merges with `code-ok` + `design-ok`, without waiting for a new test
+run, reviewing only the new code. The rules below apply again only if the owner lifts
+this freeze.
+
 ## Only QA runs the full test suite (owner's rule, overrides anything else here)
 Full test suites running in parallel made development slow.
 - **Only QA runs the full suite.** QA is the single source of test results.
