@@ -115,6 +115,10 @@ nonisolated enum AIRPGTheme {
         static let weightPositive = Palette.tealDark
         static let weightNegative = Palette.coral
         static let weightWeak = Palette.stone
+        /// The brain panel on the Train scene is dark (night); on it, positive weights use tealLight.
+        static let brainBackground = Palette.night
+        static let weightPositiveOnDark = Palette.tealLight
+        static let brainLabel = Palette.cream
 
         /// Oops meter (loss): filled segments in coral + the number + a label.
         static let oops = Palette.coral

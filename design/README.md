@@ -29,6 +29,7 @@ Quality/feel references (looked at for **feel only**; no art, names, layout or s
 | `sprites/*.png` | Each sprite at 8x. `_sheet.png` = all sprites. |
 | `screens/01-title.png` | **Reference for spec 002, title screen** (iPhone Air, 420x912 pt, exported at 3x). |
 | `screens/03-teach-intro.png`, `03-teach-sorting.png` | **Reference for spec 003, Teach scene**: intro (baskets disabled, Next) and sorting (7 of 12, Train enabled). |
+| `screens/04-train-draft.png` | **Draft** for the Train scene (spec 004 not written yet; will be adjusted to its contract). |
 | `screens/00-components.png` | Buttons (normal/pressed/disabled/secondary), dialogue panel, oops meter, weight legend, fruit, robot moods. |
 | `tokens/*.swift` | **Drop-in Swift for the Dev** (see section 4). |
 | `tools/art.py` | Source of truth: palette, sprite grids, 5x7 pixel font. |
@@ -108,3 +109,13 @@ When the art changes, Design re-runs `build_assets.py` and pushes; the Dev re-co
   of the top (1x sprites), and the apple hops into the chosen basket (~0.25 s).
 - Bottom row: `teach.undo` (secondary, small) + `teach.train` "Train Pip" (primary, wide). Disabled look as above.
 - Ground strip at the very bottom (grass + sand).
+
+## 7. Train scene draft (`screens/04-train-draft.png`), pending spec 004
+
+- Pip (`pipThinking`) + bubble at the top, like Teach.
+- **Brain panel**: dark `Colors.brainBackground` pixel panel with the real 2-4-1 network. Inputs labelled "red" and
+  "size", output "ripe?" (`Typography.caption`, `Colors.brainLabel`). Each weight: thickness = |w| (3 steps),
+  positive = solid `weightPositiveOnDark`, negative = dashed `weightNegative`, weak = thin `weightWeak`.
+  Neurons light up (`neuronOn`) with their activation, dim (`neuronOff`) when low.
+- `OopsMeter` + a small "oops over time" line chart (coral, 2 pt steps) with the step count.
+- Bottom: **Train** (primary) and **Test** (secondary).

@@ -410,6 +410,92 @@ def build_teach(state):
     img.save(path)
 
 
+
+# ------------------------------------------------------------ train scene draft (spec 004, from VISION)
+def build_train():
+    import math
+    a = Art(W, H, bg=C["cream"])
+    a.rect(0, 0, W, 50, C["lavender"])
+    for y in range(46, 50):
+        for x in range(W):
+            if (x + y) % 2 == 0:
+                a.put(x, y, C["cream"])
+    a.rect(0, 50, W, 3, C["leaf"])
+    for x in range(0, W, 2):
+        a.put(x, 53, C["leafDark"])
+    a.sprite(art.SPRITES["pipThinking"], 6, 6, scale=2)
+    bx, by, bw, bh = 42, 6, 57, 28
+    a.panel(bx, by, bw, bh, C["paper"], C["sand"])
+    a.rect(bx - 4, by + 14, 5, 1, C["ink"])
+    # brain panel (night) with 2-4-1 network
+    px, py, pw, ph = 6, 60, 93, 70
+    a.panel(px, py, pw, ph, C["night"], C["night"])
+    ins = [(14, 76), (14, 106)]
+    hid = [(48, 66), (48, 82), (48, 98), (48, 114)]
+    out = [(82, 91)]
+    w1 = [[0.9, -0.6, 0.3, 0.8], [0.7, 0.2, -0.9, 0.5]]
+    w2 = [0.9, -0.5, -0.8, 0.6]
+    c = lambda p: (p[0] + 4, p[1] + 4)
+    def wline(p, q, w):
+        (ax, ay), (bx2, by2) = c(p), c(q)
+        strong = abs(w)
+        th = 1 if strong < 0.4 else (2 if strong < 0.75 else 3)
+        if w >= 0:
+            col = C["tealLight"] if strong >= 0.4 else C["stone"]
+            a.line(ax, ay - th // 2, bx2, by2 - th // 2, col, thick=th)
+        else:
+            a.line(ax, ay - th // 2, bx2, by2 - th // 2, C["coral"], dashed=True, thick=th)
+    for i, p in enumerate(ins):
+        for j, q in enumerate(hid):
+            wline(p, q, w1[i][j])
+    for j, q in enumerate(hid):
+        wline(q, out[0], w2[j])
+    for k, p in enumerate(ins + hid + out):
+        on = k not in (3, 4)
+        a.sprite(art.SPRITES["neuronOn" if on else "neuronOff"], p[0], p[1])
+    # oops meter
+    oy = 138
+    a.text("OOPS", 6, oy + 2, C["ink"])
+    a.panel(32, oy, 50, 11, C["paper"], C["paper"])
+    for i in range(8):
+        a.rect(34 + i * 6, oy + 2, 5, 6, C["coral"] if i < 3 else C["sand"])
+    # oops history sparkline (loss going down)
+    gx, gy, gw, gh = 6, 154, 93, 30
+    a.panel(gx, gy, gw, gh, C["paper"], C["paper"])
+    prev = None
+    for x in range(gw - 6):
+        t = x / (gw - 7)
+        v = 0.08 + 0.85 * math.exp(-4.0 * t) + 0.03 * math.sin(x * 1.3)
+        yy = gy + 3 + int((1 - v) * (gh - 9))
+        if prev is not None:
+            a.line(gx + 2 + x - 1, prev, gx + 2 + x, yy, C["coral"], thick=2)
+        prev = yy
+    # buttons
+    uy = 192
+    a.panel(6, uy, 45, 17, C["teal"], C["tealDark"]); a.rect(8, uy + 1, 41, 1, C["tealLight"])
+    a.text("TRAIN", 6 + (45 - text_width("TRAIN")) // 2, uy + 4, C["ink"])
+    a.panel(54, uy, 45, 17, C["paper"], C["sand"])
+    a.text("TEST", 54 + (45 - text_width("TEST")) // 2, uy + 4, C["ink"])
+    a.rect(0, 214, W, H - 214, C["sand"])
+    a.rect(0, 214, W, 2, C["leaf"])
+    path = os.path.join(OUT_SCREENS, "04-train-draft.png")
+    a.export(path, EXPORT)
+    img = Image.open(path)
+    d = ImageDraw.Draw(img)
+    f = ImageFont.truetype(ROUNDED, 44)
+    ty = (by + 4) * EXPORT
+    for ln in wrap(d, "Guess, check, nudge, repeat... I'm getting better!", f, (bw - 8) * EXPORT):
+        d.text(((bx + 4) * EXPORT, ty), ln, fill=C["ink"], font=f)
+        ty += 54
+    fs = ImageFont.truetype(ROUNDED, 36)
+    for (txt, x, y) in (("red", 8, 86), ("size", 8, 116), ("ripe?", 80, 101)):
+        d.text((x * EXPORT, y * EXPORT), txt, fill=C["cream"], font=fs)
+    d.text((86 * EXPORT, (oy + 1) * EXPORT), "30%", fill=C["ink"], font=ImageFont.truetype(ROUNDED, 40))
+    d.text(((gx + 3) * EXPORT, (gy + gh - 9) * EXPORT), "oops over time", fill=C["dusk"], font=fs)
+    d.text(((gx + 3) * EXPORT, (gy + 2) * EXPORT), "step 240", fill=C["dusk"], font=fs)
+    img.save(path)
+
+
 # ------------------------------------------------------------ Swift generation
 def swift_color(h):
     r, g, b = rgb(h)
@@ -572,6 +658,7 @@ if __name__ == "__main__":
     build_components()
     build_teach("intro")
     build_teach("sorting")
+    build_train()
     build_swift_pixelart()
     build_swift_font()
     build_swift_palette()
