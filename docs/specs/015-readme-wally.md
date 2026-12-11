@@ -1,6 +1,6 @@
 # 015 · README: Wally Learns
 
-Issue: #26 · Round 3, item 6 · Docs only, no code · Do it after 010 to 014 are on main (or write it from the specs and fix it at the end)
+Issue: #28 · Round 3, item 6 · Docs only, no code · Do it after 010 to 014 are on main (or write it from the specs and fix it at the end)
 
 ## Context
 The README (spec of round 2, PR #11) still says "Pip Learns" and talks about apples.
