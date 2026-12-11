@@ -88,6 +88,7 @@ final class TitleScreenUITests: XCTestCase {
 
     @MainActor
     func testStartLeavesTitleAndShowsTeachStage() throws {
+        app.launchArguments = ["-skipIntros"] // spec 012: without it Start shows the story first
         app.launch()
         let start = button("title.start")
         XCTAssertTrue(start.waitForExistence(timeout: 10))
@@ -108,6 +109,7 @@ final class TitleScreenUITests: XCTestCase {
 
     @MainActor
     func testPlaceholderNextGoesToNextStage() throws {
+        app.launchArguments = ["-skipIntros"]
         app.launch()
         let start = button("title.start")
         XCTAssertTrue(start.waitForExistence(timeout: 10))
