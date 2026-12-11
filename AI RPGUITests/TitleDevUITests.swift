@@ -24,9 +24,7 @@ final class TitleDevUITests: XCTestCase {
         XCTAssertTrue(start.isHittable)
 
         start.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["placeholder.teach"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["teach.screen"].waitForExistence(timeout: 5))
         XCTAssertFalse(screen.exists)
-        app.buttons["placeholder.next"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["placeholder.train"].waitForExistence(timeout: 5))
     }
 }
