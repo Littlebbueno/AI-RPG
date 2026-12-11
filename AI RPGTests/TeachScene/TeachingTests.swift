@@ -74,8 +74,8 @@ struct OrchardTests {
     func batchShape(seed: UInt64) {
         let batch = Orchard.teachingBatch(seed: seed)
         #expect(batch.count == 12)
-        #expect(batch.map(\.id) == Array(0..<12))
-        #expect(batch.filter(\.isRipe).count == 6)
+        #expect(batch.map { $0.id } == Array(0..<12))
+        #expect(batch.filter { $0.isRipe }.count == 6)
         for apple in batch {
             #expect((0.0...1.0).contains(apple.redness), "redness out of range: \(apple)")
             #expect((0.0...1.0).contains(apple.size), "size out of range: \(apple)")
@@ -240,7 +240,7 @@ struct TeachingSessionTests {
         }
         #expect(good.mistakeCount == 0)
         #expect(bad.mistakeCount == 12)
-        #expect(good.labelled.allSatisfy(\.isCorrect))
+        #expect(good.labelled.allSatisfy { $0.isCorrect })
     }
 
     @Test("AC10: examples follow the labels in order")
