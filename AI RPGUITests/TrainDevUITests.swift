@@ -57,6 +57,6 @@ final class TrainDevUITests: XCTestCase {
         saveScreenshot("004-train-trained")
 
         test.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["placeholder.test"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["test.screen"].waitForExistence(timeout: 5))
     }
 }
