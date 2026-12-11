@@ -1,0 +1,153 @@
+//  AIRPGTheme.swift
+//  AI RPG design tokens. Copy the whole design/tokens folder into the app target.
+//  Colours live in AIRPGPalette.swift (generated), sprites in PixelArt.swift (generated).
+//  Visual direction: design/README.md.
+
+import SwiftUI
+
+nonisolated enum AIRPGTheme {
+
+    // MARK: Pixel grid
+    /// Points per *art pixel*. Everything snaps to a 4 pt grid (1 art pixel at 1x sprite scale).
+    enum PixelScale {
+        /// Base grid unit: one art pixel of UI chrome (borders, notches).
+        static let unit: CGFloat = 4
+        /// Small icons in lists and meters (12 px fruit -> 36 pt).
+        static let icon: CGFloat = 3
+        /// Default in-scene sprites (16 px robot -> 64 pt).
+        static let sprite: CGFloat = 4
+        /// Large scene character (robot on Teach/Train/Test scenes: 16 px -> 128 pt).
+        static let large: CGFloat = 8
+        /// Hero robot on the title screen (16 px -> 192 pt).
+        static let hero: CGFloat = 12
+        /// Pixel-font button labels and headings (7 px glyph -> 28 pt tall).
+        static let text: CGFloat = 4
+        /// Logo text on the title screen (7 px glyph -> 56 pt tall).
+        static let logo: CGFloat = 8
+    }
+
+    // MARK: Spacing (multiples of the 4 pt grid)
+    enum Spacing {
+        static let xxs: CGFloat = 4
+        static let xs: CGFloat = 8
+        static let s: CGFloat = 12
+        static let m: CGFloat = 16
+        static let l: CGFloat = 24
+        static let xl: CGFloat = 32
+        static let xxl: CGFloat = 48
+        /// Screen edge padding on iPhone.
+        static let screen: CGFloat = 24
+    }
+
+    // MARK: Shapes
+    enum Shape {
+        /// Panel/button border thickness (1 art pixel).
+        static let border: CGFloat = 4
+        /// Bottom "depth" shade inside panels and buttons (2 art pixels).
+        static let depth: CGFloat = 8
+        /// Size of the notched (cut) corner. No rounded corners anywhere: pixel art.
+        static let notch: CGFloat = 4
+    }
+
+    // MARK: Layout
+    enum Layout {
+        /// Minimum tap target (Apple HIG).
+        static let minTap: CGFloat = 44
+        /// Primary button height.
+        static let buttonHeight: CGFloat = 68
+        /// Content is centred and capped on iPad.
+        static let maxContentWidth: CGFloat = 560
+    }
+
+    // MARK: Typography
+    /// Body copy uses SF Rounded so it supports Dynamic Type. Pixel font (PixelText) is only
+    /// for the logo, scene titles, button labels and short shouts like "OOPS".
+    enum Typography {
+        static let title = Font.system(.title2, design: .rounded).weight(.bold)
+        static let headline = Font.system(.headline, design: .rounded).weight(.bold)
+        static let body = Font.system(.body, design: .rounded).weight(.medium)
+        static let callout = Font.system(.callout, design: .rounded).weight(.medium)
+        static let caption = Font.system(.caption, design: .rounded).weight(.semibold)
+        /// Numbers that change during training (oops value, accuracy).
+        static let number = Font.system(.headline, design: .rounded).weight(.bold).monospacedDigit()
+    }
+
+    // MARK: Motion
+    /// Pixel art moves in steps: prefer short, snappy animations; respect Reduce Motion.
+    enum Motion {
+        static let tap: Double = 0.08
+        static let standard: Double = 0.25
+        static let scene: Double = 0.4
+        /// Robot idle bob: move 1 art pixel up/down every `idleStep` seconds.
+        static let idleStep: Double = 0.5
+        /// Antenna bulb / neuron pulse period.
+        static let pulse: Double = 0.9
+        static let snappy = Animation.spring(response: 0.25, dampingFraction: 0.7)
+    }
+
+    // MARK: Semantic colours (use these in views, not raw palette names)
+    enum Colors {
+        static let background = Palette.cream
+        static let surface = Palette.paper
+        static let surfaceShade = Palette.sand
+        static let outline = Palette.ink
+        static let textPrimary = Palette.ink
+        static let textSecondary = Palette.dusk
+        static let textOnDark = Palette.cream
+        static let skyTop = Palette.dusk
+        static let skyMiddle = Palette.lavender
+        static let ground = Palette.sand
+        static let grass = Palette.leaf
+
+        static let primary = Palette.teal
+        static let primaryShade = Palette.tealDark
+        static let primaryHighlight = Palette.tealLight
+        static let secondary = Palette.paper
+        static let secondaryShade = Palette.sand
+        static let disabled = Palette.lavender
+        static let disabledText = Palette.dusk
+
+        /// Network visualisation. Never rely on colour alone:
+        /// positive weight = solid line, negative = dashed line, strength = thickness.
+        static let neuronActive = Palette.glow
+        static let neuronCore = Palette.glowLight
+        static let neuronIdle = Palette.stone
+        static let weightPositive = Palette.tealDark
+        static let weightNegative = Palette.coral
+        static let weightWeak = Palette.stone
+        /// The brain panel on the Train scene is dark (night); on it, positive weights use tealLight.
+        static let brainBackground = Palette.night
+        static let weightPositiveOnDark = Palette.tealLight
+        static let brainLabel = Palette.cream
+
+        /// Oops meter (loss): filled segments in coral + the number + a label.
+        static let oops = Palette.coral
+        static let oopsEmpty = Palette.sand
+        static let success = Palette.leafDark
+        static let ripe = Palette.appleRed
+        static let notYet = Palette.appleGreen
+    }
+
+    // MARK: Network drawing
+    enum Network {
+        /// Weight line thickness in points for |w| mapped to 0...1.
+        static let minLineWidth: CGFloat = 2
+        static let maxLineWidth: CGFloat = 12
+        /// Dash pattern for negative weights.
+        static let negativeDash: [CGFloat] = [8, 8]
+        /// Neuron sprite drawn at this scale (8 px -> 32 pt).
+        static let neuronScale: CGFloat = 4
+    }
+
+    // MARK: Apples
+    /// Apple size is shown by integer sprite scale (12 px apple), same buckets as
+    /// Apple.spokenDescription: small < 1/3, medium < 2/3, else big.
+    enum AppleScale {
+        static let small: CGFloat = 6    // 72 pt
+        static let medium: CGFloat = 8   // 96 pt
+        static let big: CGFloat = 10     // 120 pt
+        static func forSize(_ size: Double) -> CGFloat {
+            size < 1.0 / 3.0 ? small : (size < 2.0 / 3.0 ? medium : big)
+        }
+    }
+}
