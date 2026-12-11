@@ -8,8 +8,9 @@ Design adds `design/screens/13-dialogue-*.png` (one per scene and speaker).
 In Teach, Train, Test and Wrap-up the bubble now has **two speakers**, as in the story (012).
 **Gohan** guides, explains and tells the player what to do. **Wally** speaks as the
 learner: his feelings, what he sees, his guesses. Same bar as 006: the speaker's
-portrait on the left, the same bubble and arrow, plus the **name tab** (`GOHAN` indigo,
-`WALLY` teal) from 012. Wally's own face (idle, happy…) still reacts as before when he speaks.
+portrait on the left, the same bubble and arrow, plus the speaker's name (`GOHAN` indigo, `WALLY` teal). In these four scenes Design
+shows it as a **name plate on the portrait** (not the edge tab of 012, which only the
+story keeps), so the 24 pt gap above the bar and the bubble stay exactly as in 006. Wally's own face (idle, happy…) still reacts as before when he speaks.
 
 ## Contract
 
@@ -75,7 +76,7 @@ For each scene `<s>` in `teach`, `train`, `test`, `wrap`:
 | Element | Identifier | Notes |
 |---|---|---|
 | Speaker's portrait | `<s>.gohan` when Gohan speaks, `<s>.wally` when Wally speaks | label `Gohan, an old farmer` / `Wally, a tiny robot`; only the current speaker's id exists |
-| Name tab | `<s>.speaker` | text `GOHAN` or `WALLY` |
+| Name plate | `<s>.speaker` | text `GOHAN` or `WALLY` |
 | Bubble text | `<s>.dialogue` | unchanged |
 
 ## Acceptance criteria
@@ -87,8 +88,8 @@ For each scene `<s>` in `teach`, `train`, `test`, `wrap`:
 6. UI, Test: start, perfect or partial lines show `WALLY`; the bad-data line shows `GOHAN`.
 7. UI, Wrap-up: lines 1 to 3 show `GOHAN`, lines 4 and 5 show `WALLY`; the answer line after choosing a word shows `WALLY`.
 8. In every scene, `<s>.speaker` is `GOHAN` exactly when `<s>.gohan` exists and `WALLY` exactly when `<s>.wally` exists; the other id is absent.
-9. Spec 006 layout holds: the portrait and bubble are in the lower part, the tab does not hide text, the Next arrow and the scene's buttons are at least 44×44 pt and do not overlap; the 24 pt gap above the bar stays.
-10. Visual review (Design): matches `13-dialogue-*.png`; the tab never clips the text with Dynamic Type; Wally's moods still react.
+9. Spec 006 layout holds: the portrait and bubble are in the lower part, the name plate does not hide text, the Next arrow and the scene's buttons are at least 44×44 pt and do not overlap; the 24 pt gap above the bar stays.
+10. Visual review (Design): matches `13-dialogue-*.png`; the name plate never clips the text with Dynamic Type; Wally's moods still react.
 11. Specs 003 to 012 otherwise unchanged. QA updates the old tests that read `*.wally` or the old texts (listed in this spec).
 
 ## Out of scope
