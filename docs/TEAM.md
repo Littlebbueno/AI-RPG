@@ -27,20 +27,12 @@ Extra labels: `design-ok`, `code-ok` (review results on the PR), `bloqueada` (pa
 Whoever moves the work changes the label (`gh issue edit N --add-label X --remove-label Y`)
 **and** sends a message to the next owner. A label change alone wakes nobody.
 
-## Launch freeze: no more test runs (owner's order, overrides everything below)
-Launch is today and test runs take too long. **Nobody runs `xcodebuild test` any more,
-for any PR**, not even QA. QA stops any running suite and only records what it already
-has. Dev checks that it compiles (`xcodebuild build`), pushes, and tells Design and
-Revisor. Revisor merges with `code-ok` + `design-ok`, without waiting for a new test
-run, reviewing only the new code. The rules below apply again only if the owner lifts
-this freeze.
-
-**Verdict during the freeze (Main's order):** QA's `compile-only check: TEST BUILD
-SUCCEEDED` comment **counts as approval**. QA comments `approved (launch freeze,
-compile-only)` on the issue and swaps the label to `em-review`, for every new item as
-soon as the build passes. Dev then opens the PR (with QA's `tests/N-slug` branch merged
-in), Design gives `design-ok` or asks for fixes, and Revisor squash-merges with
-`code-ok` + `design-ok`, reviewing only the code. Nobody waits for a test run.
+## Launch freeze: over
+The launch freeze (no test runs, compile-only approval) ended on the owner's order. The
+rules below apply again: only QA runs the full suite, once per PR candidate, and records
+`approved` or `rejected` on the issue. Revisor merges with QA `approved` + `code-ok` +
+`design-ok`, without running the suite again. Any earlier QA comment `approved (launch
+freeze, compile-only)` is replaced by a real verdict.
 
 ## Only QA runs the full test suite (owner's rule, overrides anything else here)
 Full test suites running in parallel made development slow.
