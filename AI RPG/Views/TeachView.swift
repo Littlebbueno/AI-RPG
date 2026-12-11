@@ -32,27 +32,32 @@ struct TeachView: View {
         GeometryReader { proxy in
             let compact = proxy.size.height < 760
             VStack(spacing: 0) {
-                header(compact: compact)
+                // Orchard sky: the current apple on its stump, down to the grass line.
+                appleStage(compact: compact)
+                    .padding(.top, AIRPGTheme.Spacing.s)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(AIRPGTheme.Colors.skyMiddle.ignoresSafeArea(edges: .top))
                 DitherRow(top: AIRPGTheme.Colors.skyMiddle, bottom: AIRPGTheme.Colors.grass)
                 GroundStrip().frame(height: AIRPGTheme.PixelScale.unit * 3).clipped()
 
                 VStack(spacing: compact ? AIRPGTheme.Spacing.s : AIRPGTheme.Spacing.m) {
-                    appleStage(compact: compact)
-                        .frame(maxHeight: .infinity)
                     progress
                     baskets(compact: compact)
                     actions
                 }
                 .padding(.horizontal, AIRPGTheme.Spacing.screen)
-                .padding(.vertical, AIRPGTheme.Spacing.m)
+                .padding(.top, compact ? AIRPGTheme.Spacing.s : AIRPGTheme.Spacing.m)
+                .padding(.bottom, DialogueLayout.buttonGap)
                 .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
                 .frame(maxWidth: .infinity)
-                .background(AIRPGTheme.Colors.background)
+                .layoutPriority(1)
 
-                GroundStrip()
-                    .frame(height: AIRPGTheme.PixelScale.unit * 8)
-                    .ignoresSafeArea(edges: .bottom)
+                DialogueBar(face: pipFace, dialogue: dialogue,
+                            pipIdentifier: "teach.pip", dialogueIdentifier: "teach.dialogue",
+                            pipScale: DialogueLayout.pipScale(proxy.size),
+                            onTap: { if inIntro { nextLine() } }) {
+                    if inIntro { nextButton }
+                }
             }
         }
         .background(AIRPGTheme.Colors.background.ignoresSafeArea())
@@ -60,58 +65,18 @@ struct TeachView: View {
         .accessibilityIdentifier("teach.screen")
     }
 
-    // MARK: Header: Pip + speech bubble
+    // MARK: Dialogue "next" arrow (inside the bubble)
 
-    private func header(compact: Bool) -> some View {
-        HStack(alignment: .top, spacing: AIRPGTheme.Spacing.s) {
-            PipIdleView(pixelSize: compact ? AIRPGTheme.PixelScale.sprite : AIRPGTheme.PixelScale.large,
-                        face: pipFace)
-                .accessibilityElement()
-                .accessibilityLabel("Pip, a tiny robot")
-                .accessibilityAddTraits(.isImage)
-                .accessibilityIdentifier("teach.pip")
-
-            speechBubble
+    private var nextButton: some View {
+        Button(action: nextLine) {
+            NextArrow()
+                .frame(width: AIRPGTheme.Layout.minTap, height: AIRPGTheme.Layout.minTap)
+                .background(PixelPanelBackground(fill: AIRPGTheme.Colors.primary,
+                                                 shade: AIRPGTheme.Colors.primaryShade))
         }
-        .padding(.horizontal, AIRPGTheme.Spacing.screen)
-        .padding(.top, AIRPGTheme.Spacing.s)
-        .padding(.bottom, AIRPGTheme.Spacing.xs)
-        .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
-        .frame(maxWidth: .infinity)
-    }
-
-    private var speechBubble: some View {
-        VStack(alignment: .trailing, spacing: AIRPGTheme.Spacing.xs) {
-            Text(dialogue)
-                .font(AIRPGTheme.Typography.body)
-                .foregroundStyle(AIRPGTheme.Colors.textPrimary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("teach.dialogue")
-                .id(dialogue)
-                .transition(.opacity)
-
-            if inIntro {
-                Button(action: nextLine) {
-                    NextArrow()
-                        .frame(width: AIRPGTheme.Layout.minTap, height: AIRPGTheme.Layout.minTap)
-                        .background(PixelPanelBackground(fill: AIRPGTheme.Colors.primary,
-                                                         shade: AIRPGTheme.Colors.primaryShade))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Next")
-                .accessibilityIdentifier("teach.dialogueNext")
-            }
-        }
-        .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
-        .pixelPanel()
-        .overlay(alignment: .topLeading) {
-            BubbleTail()
-                .offset(x: -AIRPGTheme.PixelScale.unit * 4 + AIRPGTheme.Shape.border, y: AIRPGTheme.Spacing.l)
-        }
-        .contentShape(Rectangle())
-        .onTapGesture { if inIntro { nextLine() } }
-        .animation(reduceMotion ? nil : .linear(duration: AIRPGTheme.Motion.tap), value: dialogue)
+        .buttonStyle(.plain)
+        .accessibilityLabel("Next")
+        .accessibilityIdentifier("teach.dialogueNext")
     }
 
     private func nextLine() {
@@ -285,28 +250,6 @@ private struct NextArrow: View {
                              with: .color(AIRPGTheme.Colors.outline))
             }
         }
-        .accessibilityHidden(true)
-    }
-}
-
-/// Little stepped tail on the left of the speech bubble, pointing at Pip.
-struct BubbleTail: View {
-    var body: some View {
-        let u = AIRPGTheme.PixelScale.unit
-        Canvas(rendersAsynchronously: false) { context, _ in
-            // rows of (start column, width) in art pixels; ink outline then paper fill
-            let ink: [(Int, Int, Int)] = [(0, 3, 2), (1, 1, 3), (2, 0, 4), (3, 1, 3), (4, 3, 1)]
-            for (row, start, width) in ink {
-                context.fill(Path(CGRect(x: CGFloat(start) * u, y: CGFloat(row) * u, width: CGFloat(width) * u, height: u)),
-                             with: .color(AIRPGTheme.Colors.outline))
-            }
-            let fill: [(Int, Int, Int)] = [(1, 2, 2), (2, 1, 3), (3, 2, 2)]
-            for (row, start, width) in fill {
-                context.fill(Path(CGRect(x: CGFloat(start) * u, y: CGFloat(row) * u, width: CGFloat(width) * u, height: u)),
-                             with: .color(AIRPGTheme.Colors.surface))
-            }
-        }
-        .frame(width: u * 5, height: u * 5)
         .accessibilityHidden(true)
     }
 }

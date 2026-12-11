@@ -32,71 +32,41 @@ struct TrainView: View {
     var body: some View {
         GeometryReader { proxy in
             let compact = proxy.size.height < 760
+            // Short phones (under 900 pt) also need room for the dialogue bar below the content.
+            let tight = proxy.size.height < 900
             let contentWidth = min(proxy.size.width, AIRPGTheme.Layout.maxContentWidth) - AIRPGTheme.Spacing.screen * 2
             VStack(spacing: 0) {
-                header(compact: compact)
-                    .background(AIRPGTheme.Colors.skyMiddle.ignoresSafeArea(edges: .top))
-                DitherRow(top: AIRPGTheme.Colors.skyMiddle, bottom: AIRPGTheme.Colors.grass)
-                GroundStrip().frame(height: AIRPGTheme.PixelScale.unit * 3).clipped()
+                TopSkyBand()
 
                 VStack(spacing: compact ? AIRPGTheme.Spacing.s : AIRPGTheme.Spacing.m) {
                     if let session {
                         BrainPanel(network: session.network,
                                    input: session.examples.indices.contains(selected)
-                                       ? session.examples[selected].input : [0, 0])
+                                       ? session.examples[selected].input : [0, 0],
+                                   minHeight: tight ? 120 : 168)
                             .frame(maxHeight: .infinity)
                         appleRow(session: session, width: contentWidth, compact: compact)
                         oopsMeter(session: session)
-                        OopsChart(history: session.lossHistory, stepCount: session.stepCount, compact: compact)
+                        OopsChart(history: session.lossHistory, stepCount: session.stepCount,
+                                  compact: compact || tight)
                     }
                     actions
                 }
                 .padding(.horizontal, AIRPGTheme.Spacing.screen)
-                .padding(.vertical, compact ? AIRPGTheme.Spacing.s : AIRPGTheme.Spacing.m)
+                .padding(.top, compact ? AIRPGTheme.Spacing.s : AIRPGTheme.Spacing.m)
+                .padding(.bottom, DialogueLayout.buttonGap)
                 .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
                 .frame(maxWidth: .infinity)
-                .background(AIRPGTheme.Colors.background)
 
-                GroundStrip()
-                    .frame(height: AIRPGTheme.PixelScale.unit * 4)
-                    .ignoresSafeArea(edges: .bottom)
+                DialogueBar(face: pipFace, dialogue: dialogue,
+                            pipIdentifier: "train.pip", dialogueIdentifier: "train.dialogue",
+                            pipScale: DialogueLayout.pipScale(proxy.size))
             }
         }
         .background(AIRPGTheme.Colors.background.ignoresSafeArea())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("train.screen")
         .onAppear { if flow.training == nil { flow.beginTraining() } }
-    }
-
-    // MARK: Header
-
-    private func header(compact: Bool) -> some View {
-        HStack(alignment: .bottom, spacing: AIRPGTheme.Spacing.s) {
-            PipIdleView(pixelSize: compact ? AIRPGTheme.PixelScale.sprite : AIRPGTheme.PixelScale.large,
-                        face: pipFace)
-                .accessibilityElement()
-                .accessibilityLabel("Pip, a tiny robot")
-                .accessibilityAddTraits(.isImage)
-                .accessibilityIdentifier("train.pip")
-
-            Text(dialogue)
-                .font(AIRPGTheme.Typography.body)
-                .foregroundStyle(AIRPGTheme.Colors.textPrimary)
-                .frame(maxWidth: .infinity, minHeight: compact ? 56 : 72, alignment: .topLeading)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("train.dialogue")
-                .pixelPanel(padding: compact ? AIRPGTheme.Spacing.s : AIRPGTheme.Spacing.m)
-                .overlay(alignment: .topLeading) {
-                    BubbleTail()
-                        .offset(x: -AIRPGTheme.PixelScale.unit * 4 + AIRPGTheme.Shape.border, y: AIRPGTheme.Spacing.l)
-                }
-                .frame(maxHeight: .infinity, alignment: .top)
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, AIRPGTheme.Spacing.screen)
-        .padding(.top, AIRPGTheme.Spacing.s)
-        .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
-        .frame(maxWidth: .infinity)
     }
 
     // MARK: Apple row
@@ -187,6 +157,7 @@ struct TrainView: View {
 private struct BrainPanel: View {
     let network: NeuralNetwork
     let input: [Double]
+    let minHeight: CGFloat
 
     private let neuronScale = AIRPGTheme.Network.neuronScale
     private var neuronSize: CGFloat { neuronScale * 8 }
@@ -222,7 +193,7 @@ private struct BrainPanel: View {
                 label("ripe?").position(x: layout.outputs[0].x + neuronSize + 8, y: layout.outputs[0].y)
             }
         }
-        .frame(minHeight: 168)
+        .frame(minHeight: minHeight)
         .padding(AIRPGTheme.Spacing.s)
         .background(PixelPanelBackground(fill: AIRPGTheme.Colors.brainBackground, shade: AIRPGTheme.Colors.brainBackground))
         .accessibilityElement(children: .ignore)
