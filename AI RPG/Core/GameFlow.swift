@@ -35,6 +35,12 @@ final class GameFlow {
     var teaching: TeachingSession
     var brain: NeuralNetwork
     private(set) var training: TrainingSession?
+    /// false on a new GameFlow. Not reset by restart(): the intro plays once per app launch.
+    private(set) var hasSeenTrainIntro: Bool
+
+    func markTrainIntroSeen() {
+        hasSeenTrainIntro = true
+    }
 
     static func freshTeaching() -> TeachingSession {
         TeachingSession(apples: Orchard.teachingBatch(seed: Orchard.defaultTeachingSeed))
@@ -44,8 +50,9 @@ final class GameFlow {
         NeuralNetwork(inputCount: 2, hiddenCount: 4, outputCount: 1, seed: 2026)
     }
 
-    init(stage: GameStage = .title) {
+    init(stage: GameStage = .title, hasSeenTrainIntro: Bool = false) {
         self.stage = stage
+        self.hasSeenTrainIntro = hasSeenTrainIntro
         teaching = Self.freshTeaching()
         brain = Self.freshBrain()
         if stage == .train { beginTraining() }
@@ -81,7 +88,7 @@ final class GameFlow {
         brain = session.network
     }
 
-    /// Back to .title, with a fresh teaching round and an untrained brain.
+    /// Back to .title, with a fresh teaching round and an untrained brain. Keeps `hasSeenTrainIntro`.
     func restart() {
         stage = .title
         teaching = Self.freshTeaching()

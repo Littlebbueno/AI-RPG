@@ -68,15 +68,7 @@ struct TeachView: View {
     // MARK: Dialogue "next" arrow (inside the bubble)
 
     private var nextButton: some View {
-        Button(action: nextLine) {
-            NextArrow()
-                .frame(width: AIRPGTheme.Layout.minTap, height: AIRPGTheme.Layout.minTap)
-                .background(PixelPanelBackground(fill: AIRPGTheme.Colors.primary,
-                                                 shade: AIRPGTheme.Colors.primaryShade))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Next")
-        .accessibilityIdentifier("teach.dialogueNext")
+        DialogueNextButton(identifier: "teach.dialogueNext", action: nextLine)
     }
 
     private func nextLine() {
@@ -234,23 +226,6 @@ private struct ProgressPip: View {
                     .fill(filled ? AIRPGTheme.Colors.primary : AIRPGTheme.Colors.background)
                     .padding(AIRPGTheme.PixelScale.unit)
             }
-    }
-}
-
-/// Pixel "play" arrow for the dialogue Next button.
-private struct NextArrow: View {
-    var body: some View {
-        Canvas(rendersAsynchronously: false) { context, size in
-            let u = AIRPGTheme.PixelScale.unit
-            let originX = size.width / 2 - u * 1.5
-            let originY = size.height / 2 - u * 2.5
-            for (column, height) in [5, 3, 1].enumerated() {
-                let top = originY + CGFloat((5 - height) / 2) * u
-                context.fill(Path(CGRect(x: originX + CGFloat(column) * u, y: top, width: u, height: CGFloat(height) * u)),
-                             with: .color(AIRPGTheme.Colors.outline))
-            }
-        }
-        .accessibilityHidden(true)
     }
 }
 

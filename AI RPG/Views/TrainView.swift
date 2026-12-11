@@ -12,19 +12,28 @@ struct TrainView: View {
 
     @State private var running = false
     @State private var selected = 0
+    /// Help lines being explained in the bubble (intro or a "?" replay); nil when no help shows.
+    @State private var helpLines: [String]?
+    @State private var helpIndex = 0
+    @State private var helpStarts = Set<Int>()
+    @State private var helpIsIntro = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var session: TrainingSession? { flow.training }
     private var stepCount: Int { session?.stepCount ?? 0 }
     private var accuracy: Double { session?.accuracy ?? 0 }
 
+    private var helping: Bool { helpLines != nil }
+
     private var dialogue: String {
+        if let helpLines { return helpLines[helpIndex] }
         if running { return Self.runningLine }
         if stepCount == 0 { return Self.startLine }
         return accuracy == 1 ? Self.agreeLine : Self.mixedLine
     }
 
     private var pipFace: PixelSprite {
+        if helping { return helpStarts.contains(helpIndex) ? PixelArt.pipHappy : PixelArt.pip }
         if running { return PixelArt.pipThinking }
         return accuracy == 1 ? PixelArt.pipHappy : PixelArt.pip
     }
@@ -45,10 +54,10 @@ struct TrainView: View {
                                        ? session.examples[selected].input : [0, 0],
                                    minHeight: tight ? 120 : 168)
                             .frame(maxHeight: .infinity)
+                            // While Pip explains the Oops meter, the brain steps back (design §11).
+                            .opacity(helping ? 0.3 : 1)
                         appleRow(session: session, width: contentWidth, compact: compact)
-                        oopsMeter(session: session)
-                        OopsChart(history: session.lossHistory, stepCount: session.stepCount,
-                                  compact: compact || tight)
+                        oopsPanel(session: session, compact: compact || tight)
                     }
                     actions
                 }
@@ -60,13 +69,21 @@ struct TrainView: View {
 
                 DialogueBar(face: pipFace, dialogue: dialogue,
                             pipIdentifier: "train.pip", dialogueIdentifier: "train.dialogue",
-                            pipScale: DialogueLayout.pipScale(proxy.size))
+                            pipScale: DialogueLayout.pipScale(proxy.size),
+                            onTap: { advanceHelp() }) {
+                    if helping { DialogueNextButton(identifier: "train.dialogueNext", action: advanceHelp) }
+                }
             }
         }
         .background(AIRPGTheme.Colors.background.ignoresSafeArea())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("train.screen")
-        .onAppear { if flow.training == nil { flow.beginTraining() } }
+        .onAppear {
+            if flow.training == nil { flow.beginTraining() }
+            if !flow.hasSeenTrainIntro {
+                beginHelp(TrainHelp.introLines, starts: TrainHelp.lineStarts(for: TrainHelp.introTopics), intro: true)
+            }
+        }
     }
 
     // MARK: Apple row
@@ -99,14 +116,83 @@ struct TrainView: View {
         .scrollBounceBehavior(.basedOnSize)
     }
 
-    // MARK: Oops meter
+    // MARK: Oops panel: meter, "?", caption, steps and the chart
 
-    private func oopsMeter(session: TrainingSession) -> some View {
-        OopsMeter(value: Double(session.oopsPercent) / 100, segments: 8)
-            .accessibilityLabel("Oops meter")
-            .accessibilityValue("\(session.oopsPercent)%")
-            .accessibilityHint("How wrong Pip's guesses are")
-            .accessibilityIdentifier("train.oops")
+    private func oopsPanel(session: TrainingSession, compact: Bool) -> some View {
+        VStack(alignment: .leading, spacing: AIRPGTheme.Spacing.xs) {
+            HStack(spacing: AIRPGTheme.Spacing.s) {
+                OopsMeter(value: Double(session.oopsPercent) / 100, segments: 8)
+                    .accessibilityLabel("Oops meter")
+                    .accessibilityValue("\(session.oopsPercent)%")
+                    .accessibilityHint("How wrong Pip's guesses are")
+                    .accessibilityIdentifier("train.oops")
+                helpKey(label: "What is the Oops meter?", identifier: "train.oopsHelp", enabled: !running && !helping) {
+                    beginHelp(TrainHelp.lines(for: .oops), starts: [0], intro: false)
+                }
+            }
+            HStack {
+                Text("Oops = how wrong Pip is")
+                    .font(AIRPGTheme.Typography.caption)
+                    .foregroundStyle(AIRPGTheme.Colors.textSecondary)
+                    .accessibilityIdentifier("train.oopsCaption")
+                Spacer()
+                Text("Steps: \(session.stepCount)")
+                    .font(AIRPGTheme.Typography.caption)
+                    .foregroundStyle(AIRPGTheme.Colors.textPrimary)
+                    .accessibilityIdentifier("train.steps")
+            }
+            OopsChart(history: session.lossHistory, compact: compact)
+        }
+        .pixelPanel(padding: AIRPGTheme.Spacing.s)
+        .accessibilityElement(children: .contain)
+        // The four glow brackets mark the panel Pip is talking about during Oops help.
+        .overlay {
+            if helping {
+                GeometryReader { proxy in
+                    Brackets(rect: CGRect(origin: .zero, size: proxy.size)
+                        .insetBy(dx: AIRPGTheme.PixelScale.unit, dy: AIRPGTheme.PixelScale.unit))
+                }
+            }
+        }
+    }
+
+    /// 44 pt pixel "?" key. Disabled keys use the same lavender look as the disabled buttons.
+    private func helpKey(label: String, identifier: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            PixelText("?", pixelSize: AIRPGTheme.PixelScale.icon)
+                .frame(width: AIRPGTheme.Layout.minTap, height: AIRPGTheme.Layout.minTap)
+                .background(enabled
+                    ? PixelPanelBackground(fill: AIRPGTheme.Colors.surface, shade: AIRPGTheme.Colors.surfaceShade)
+                    : PixelPanelBackground(fill: AIRPGTheme.Colors.disabled, shade: AIRPGTheme.Colors.disabled,
+                                           border: AIRPGTheme.Colors.disabledText))
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(identifier)
+    }
+
+    // MARK: Help sequences (bubble)
+
+    private func beginHelp(_ lines: [String], starts: Set<Int>, intro: Bool) {
+        helpLines = lines
+        helpStarts = starts
+        helpIndex = 0
+        helpIsIntro = intro
+    }
+
+    private func advanceHelp() {
+        guard let lines = helpLines else { return }
+        if helpIndex + 1 < lines.count {
+            change { helpIndex += 1 }
+            return
+        }
+        change { helpLines = nil }
+        if helpIsIntro { flow.markTrainIntroSeen() }
+    }
+
+    private func change(_ body: () -> Void) {
+        if reduceMotion { body() } else { withAnimation(AIRPGTheme.Motion.snappy, body) }
     }
 
     // MARK: Buttons
@@ -117,7 +203,7 @@ struct TrainView: View {
                 PixelText("Train", pixelSize: AIRPGTheme.PixelScale.icon)
             }
             .buttonStyle(PixelButtonStyle())
-            .disabled(running || session == nil)
+            .disabled(running || session == nil || helping)
             .accessibilityLabel("Train")
             .accessibilityIdentifier("train.train")
 
@@ -125,7 +211,7 @@ struct TrainView: View {
                 PixelText("Test Pip", pixelSize: AIRPGTheme.PixelScale.icon)
             }
             .buttonStyle(PixelButtonStyle(kind: .secondary))
-            .disabled(running || stepCount == 0)
+            .disabled(running || stepCount == 0 || helping)
             .accessibilityLabel("Test Pip")
             .accessibilityIdentifier("train.test")
         }
@@ -296,29 +382,14 @@ private struct ExampleCard: View {
 /// Stepped coral line of the loss over ticks, on the same 0...0.25 scale as the meter.
 private struct OopsChart: View {
     let history: [Double]
-    let stepCount: Int
     let compact: Bool
 
     var body: some View {
-        VStack(spacing: AIRPGTheme.Spacing.xs) {
-            HStack {
-                Text("Oops over time")
-                    .font(AIRPGTheme.Typography.caption)
-                    .foregroundStyle(AIRPGTheme.Colors.textSecondary)
-                Spacer()
-                Text("Steps: \(stepCount)")
-                    .font(AIRPGTheme.Typography.caption)
-                    .foregroundStyle(AIRPGTheme.Colors.textPrimary)
-                    .accessibilityIdentifier("train.steps")
-            }
-            Canvas(rendersAsynchronously: false) { context, size in
-                draw(context, size: size)
-            }
-            .frame(height: compact ? 44 : 64)
-            .accessibilityHidden(true)
+        Canvas(rendersAsynchronously: false) { context, size in
+            draw(context, size: size)
         }
-        .pixelPanel(padding: AIRPGTheme.Spacing.s)
-        .accessibilityElement(children: .contain)
+        .frame(minHeight: compact ? 32 : 48)
+        .accessibilityHidden(true)
         .accessibilityIdentifier("train.chart")
     }
 
@@ -358,4 +429,31 @@ private struct OopsChart: View {
 
 #Preview {
     TrainView(flow: GameFlow(stage: .train))
+}
+
+/// Four pixel corner brackets around a rectangle (glow), used to mark the panel Pip is explaining.
+private struct Brackets: View {
+    let rect: CGRect
+
+    var body: some View {
+        Canvas(rendersAsynchronously: false) { context, _ in
+            let u = AIRPGTheme.PixelScale.unit
+            let arm = u * 3
+            let color = AIRPGTheme.Palette.glow
+            let corners: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
+                (rect.minX, rect.minY, 1, 1), (rect.maxX, rect.minY, -1, 1),
+                (rect.minX, rect.maxY, 1, -1), (rect.maxX, rect.maxY, -1, -1),
+            ]
+            for (px, py, sx, sy) in corners {
+                let hx = sx > 0 ? px : px - arm
+                let hy = sy > 0 ? py : py - u
+                context.fill(Path(CGRect(x: hx, y: hy, width: arm, height: u)), with: .color(color))
+                let vx = sx > 0 ? px : px - u
+                let vy = sy > 0 ? py : py - arm
+                context.fill(Path(CGRect(x: vx, y: vy, width: u, height: arm)), with: .color(color))
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
 }

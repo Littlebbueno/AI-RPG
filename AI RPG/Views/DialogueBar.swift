@@ -98,6 +98,41 @@ enum DialogueLayout {
     }
 }
 
+/// Teal "next" arrow inside a speech bubble (Teach intro, Train help).
+struct DialogueNextButton: View {
+    let identifier: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            NextArrow()
+                .frame(width: AIRPGTheme.Layout.minTap, height: AIRPGTheme.Layout.minTap)
+                .background(PixelPanelBackground(fill: AIRPGTheme.Colors.primary,
+                                                 shade: AIRPGTheme.Colors.primaryShade))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Next")
+        .accessibilityIdentifier(identifier)
+    }
+}
+
+/// Pixel "play" arrow for the dialogue Next button.
+struct NextArrow: View {
+    var body: some View {
+        Canvas(rendersAsynchronously: false) { context, size in
+            let u = AIRPGTheme.PixelScale.unit
+            let originX = size.width / 2 - u * 1.5
+            let originY = size.height / 2 - u * 2.5
+            for (column, height) in [5, 3, 1].enumerated() {
+                let top = originY + CGFloat((5 - height) / 2) * u
+                context.fill(Path(CGRect(x: originX + CGFloat(column) * u, y: top, width: u, height: CGFloat(height) * u)),
+                             with: .color(AIRPGTheme.Colors.outline))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 /// Thin dusk band under the status bar, dithered into the cream scene area.
 struct TopSkyBand: View {
     var body: some View {

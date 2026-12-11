@@ -63,7 +63,7 @@ final class TrainSceneUITests: XCTestCase {
 
     @MainActor
     private func launchAtTrain() {
-        app.launchArguments = ["-startStage", "train"]
+        app.launchArguments = ["-startStage", "train", "-skipIntros"]
         app.launch()
         XCTAssertTrue(element("train.screen").waitForExistence(timeout: 10), "train.screen not shown")
     }
@@ -175,7 +175,7 @@ final class TrainSceneUITests: XCTestCase {
 
     @MainActor
     func testComingFromTeachUsesSortedApples() throws {
-        app.launchArguments = ["-startStage", "teach"]
+        app.launchArguments = ["-startStage", "teach", "-skipIntros"]
         app.launch()
         XCTAssertTrue(element("teach.screen").waitForExistence(timeout: 10))
         let next = button("teach.dialogueNext")
