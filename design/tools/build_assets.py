@@ -1217,6 +1217,210 @@ def bubble_wrap(state):
     return n
 
 
+# ------------------------------------------------------------ Train help: Oops (007) + brain tour (008)
+OOPS_LINES = [
+    "See the Oops meter? It shows how wrong my guesses are. Full means very wrong, empty means right!",
+    "Each time you press Train, I guess, check my mistakes and nudge my brain. The oops should shrink!",
+]
+BRAIN_LINES = [
+    "This is my brain! Each dot is a neuron, a tiny part that holds a number.",
+    "Left dots: what I see in an apple, how red it is and how big it is.",
+    "Middle dots: my thinking. Each one mixes red and size in its own way.",
+    "Right dot: my answer. When it glows, I say ripe!",
+    "Lines are connections. Thicker means stronger. Solid pushes toward ripe, dashed toward not yet.",
+    "Training changes the lines a little at each step, until my answers match yours.",
+]
+BRAIN_FOCUS = [None, "inputs", "hidden", "output", "connections", "connections"]
+
+
+def art_w(s, size, bold=True):
+    return ImageFont.truetype(ROUNDED if bold else ROUNDED_REG, size).getlength(s) / EXPORT
+
+
+def help_button(a, x, y, enabled=True):
+    """'?' button, 11 x 11 art px = 44 x 44 pt."""
+    if enabled:
+        a.panel(x, y, 11, 11, C["paper"], C["sand"])
+    else:
+        a.panel(x, y, 11, 11, C["lavender"], C["lavender"], border=C["dusk"])
+    a.text("?", x + 3, y + 2, C["ink"] if enabled else C["dusk"])
+
+
+def brackets(a, x, y, w, h, col=None):
+    """Glow corner brackets: the 'look here' frame (shape, not colour alone)."""
+    col = col or C["glow"]
+    for (cx, cy, dx, dy) in ((x, y, 1, 1), (x + w - 1, y, -1, 1), (x, y + h - 1, 1, -1), (x + w - 1, y + h - 1, -1, -1)):
+        for k in range(4):
+            a.put(cx + dx * k, cy, col); a.put(cx, cy + dy * k, col)
+            a.put(cx + dx * k, cy + dy, col) if k < 3 else None
+            a.put(cx + dx, cy + dy * k, col) if k < 3 else None
+
+
+def dim(a, x0, y0, x1, y1, keep=lambda x, y: False, col="night"):
+    """Pixel-art dimming: checker of `night` over everything not in focus."""
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            if (x + y) % 2 == 0 and not keep(x, y):
+                a.put(x, y, C[col])
+
+
+def build_train_help(name, state="start", topic=None, idx=0):
+    """Round-2 Train layout (specs 006-008): labelled brain + legend + '?', Oops panel with caption + '?'."""
+    data, states = train_states()
+    net, steps, hist = states[state]
+    oops = round(min(1, net.loss(data) / 0.25) * 100)
+    agree = [(net.forward(x)[1] >= 0.5) == (t >= 0.5) for x, t in data]
+    acc1 = all(agree)
+    selected = 3 if state == "trained" else 0
+    running = state == "running"
+    helping = topic is not None
+    focus = BRAIN_FOCUS[idx] if topic == "brain" else None
+    a = Art(W, H, bg=C["cream"])
+    top_band(a)
+
+    # brain panel (train.brain): label row, network, legend row, '?' bottom-right
+    px, py, pw, ph = 6, TOP_Y + 1, 93, 59
+    a.panel(px, py, pw, ph, C["night"], C["night"])
+    ins = [(px + 16, py + 14), (px + 16, py + 36)]
+    hid = [(px + 44, py + 8 + 11 * j) for j in range(4)]
+    out = [(px + 72, py + 25)]
+    cols = {"inputs": (px + 20, "What Pip sees"), "hidden": (px + 48, "Thinking"), "output": (px + 76, "Answer")}
+    cen = lambda p: (p[0] + 4, p[1] + 4)
+
+    def wline(p, q, w):
+        (ax, ay), (bx2, by2) = cen(p), cen(q)
+        th = 1 if abs(w) < 0.5 else (2 if abs(w) < 2.0 else 3)
+        col = C["stone"] if th == 1 else (C["tealLight"] if w >= 0 else C["coral"])
+        a.line(ax, ay - th // 2, bx2, by2 - th // 2, col, dashed=w < 0, thick=th)
+
+    for i, p in enumerate(ins):
+        for j, q in enumerate(hid):
+            wline(p, q, net.w1[i][j])
+    for j, q in enumerate(hid):
+        wline(q, out[0], net.w2[j])
+    h, o = net.forward(data[selected][0])
+    for p, v in zip(ins + hid + out, list(data[selected][0]) + h + [o]):
+        if v >= 0.5:
+            for (dx, dy) in ((-1, 2), (8, 2), (2, -1), (2, 8), (-1, 5), (8, 5), (5, -1), (5, 8)):
+                a.put(p[0] + dx, p[1] + dy, C["glow"])
+        a.sprite(art.SPRITES["neuronOn" if v >= 0.35 else "neuronOff"], p[0], p[1])
+    # legend row: solid = ripe, dashed = not yet, thin -> thick = stronger
+    ly, lx, leg_words = py + 52, px + 3, []
+    a.line(lx, ly, lx + 7, ly, C["tealLight"], thick=2); leg_words.append(("ripe", lx + 9))
+    lx += 9 + int(art_w("ripe", 32)) + 4
+    a.line(lx, ly, lx + 7, ly, C["coral"], dashed=True, thick=2); leg_words.append(("not yet", lx + 9))
+    lx += 9 + int(art_w("not yet", 32)) + 4
+    a.line(lx, ly + 1, lx + 3, ly + 1, C["stone"]); a.line(lx + 5, ly - 1, lx + 9, ly - 1, C["tealLight"], thick=3)
+    leg_words.append(("stronger", lx + 11))
+    legend_box = (px + 1, py + 48, lx + 11 + int(art_w("stronger", 32)) + 2 - px, 9)
+    # tour highlight: focused part stays bright, the rest gets a night checker + glow brackets
+    net_box = (px + 2, py + 7, px + 91, py + 50)
+    col_box = {"inputs": (px + 2, px + 28), "hidden": (px + 39, px + 57), "output": (px + 66, px + 91)}
+    if focus in col_box:
+        x0, x1 = col_box[focus]
+        dim(a, *net_box, keep=lambda x, y: x0 <= x < x1)
+        dim(a, legend_box[0], legend_box[1], legend_box[0] + legend_box[2], legend_box[1] + legend_box[3])
+        brackets(a, x0, py + 1, x1 - x0, 49)
+    elif focus == "connections":
+        boxes = [(p[0], p[1]) for p in ins + hid + out]
+        dim(a, *net_box, keep=lambda x, y: not any(bx <= x < bx + 8 and by <= y < by + 8 for bx, by in boxes))
+        brackets(a, px + 2, py + 7, 89, 43)
+        brackets(a, *legend_box)
+    elif topic == "oops":
+        dim(a, px + 1, py + 1, px + pw - 1, py + ph - 3)
+    help_button(a, px + pw - 13, py + ph - 14, enabled=not helping and not running)
+
+    # taught-apple row
+    ry, cw, gap, chh = py + ph + 5, 14, 2, 26
+    x0c = (W - (6 * cw + 5 * gap)) // 2
+    for i, ((r, s_), t) in enumerate(data):
+        cx = x0c + i * (cw + gap)
+        lift = 1 if i == selected else 0
+        if lift:
+            a.panel(cx, ry - 1, cw, chh + 1, C["tealLight"], C["teal"])
+        else:
+            a.panel(cx, ry, cw, chh, C["paper"], C["sand"])
+        a.sprite(art.SPRITES[apple_name(r)], cx + 1, ry + 1 - lift)
+        a.sprite(art.SPRITES["markYes" if agree[i] else "markNo"], cx + 2, ry + 14 - lift)
+
+    # Oops panel: meter + percent + '?' / caption + steps / mini chart (train.chart)
+    oy = ry + chh + 4
+    oh = BTN_Y - 4 - oy
+    a.panel(6, oy, 93, oh, C["paper"], C["sand"])
+    a.text("OOPS", 9, oy + 5, C["ink"])
+    a.panel(33, oy + 3, 40, 11, C["cream"], C["cream"])
+    lit = round(oops / 100 * 6)
+    for i in range(6):
+        a.rect(35 + i * 6, oy + 5, 5, 6, C["coral"] if i < lit else C["sand"])
+    help_button(a, 86, oy + 3, enabled=not helping and not running)
+    base = oy + oh - 5
+    a.line(9, base, 95, base, C["sand"])
+    top = oy + 22
+    pts = [(9 + int(k / 30 * 85), top + int((1 - min(1, v / 0.25)) * (base - 2 - top))) for k, v in enumerate(hist)]
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+        a.line(x1, y1, x2, y2, C["coral"], thick=2)
+    a.rect(pts[-1][0] - 1, pts[-1][1] - 1, 3, 4, C["ink"])
+    a.put(pts[-1][0], pts[-1][1], C["coral"]); a.put(pts[-1][0], pts[-1][1] + 1, C["coral"])
+    if topic == "oops":
+        brackets(a, 4, oy - 2, 97, oh + 3)
+
+    pbutton(a, 6, BTN_Y, 40, "primary", not running and not helping, "TRAIN")
+    pbutton(a, 49, BTN_Y, 50, "secondary", steps > 0 and not running and not helping, "TEST PIP")
+    pip = "pipThinking" if running else ("pipHappy" if (acc1 and steps > 0) or (topic and idx == 0) else "pip")
+    dialogue_bar(a, pip, next_arrow=helping)
+    path = os.path.join(OUT_SCREENS, f"{name}.png")
+    a.export(path, EXPORT)
+    img = Image.open(path).convert("RGBA")
+    if helping:
+        line = (BRAIN_LINES if topic == "brain" else OOPS_LINES)[idx]
+    else:
+        line = {"start": "Press Train and watch my brain learn!",
+                "running": "Thinking… nudging my connections!"}.get(
+            state, "I agree with all your examples now!" if acc1 else "I still mix some up. Train me again?")
+    n = bar_text(img, line, reserve=168 if helping else 0)
+    d = ImageDraw.Draw(img)
+    soft = (C["stone"] if topic else C["cream"])
+    # column labels (train.brainLabel.*): a glow pill marks the column Pip is talking about
+    fl = ImageFont.truetype(ROUNDED, 34)
+    for key, (cx, txt) in cols.items():
+        tw = d.textlength(txt, font=fl)
+        x = cx * EXPORT - tw / 2
+        if key == focus:
+            d.rectangle([x - 12, (py + 1.5) * EXPORT - 3, x + tw + 12, (py + 6) * EXPORT], fill=C["glow"])
+            d.text((x, (py + 1.6) * EXPORT), txt, fill=C["ink"], font=fl)
+        else:
+            d.text((x, (py + 1.6) * EXPORT), txt, fill=soft if focus or topic == "oops" else C["cream"], font=fl)
+    fs = ImageFont.truetype(ROUNDED, 32)
+    for (txt, x, y, part) in (("red", px + 3, py + 15, "inputs"), ("size", px + 3, py + 37, "inputs"),
+                              ("ripe?", px + 81, py + 26, "output")):
+        on = topic is None or focus == part
+        d.text((x * EXPORT, y * EXPORT), txt, fill=C["cream"] if on else C["stone"], font=fs)
+    fg = ImageFont.truetype(ROUNDED, 32)
+    leg_on = topic is None or focus == "connections"
+    for (txt, x) in leg_words:
+        d.text((x * EXPORT, (ly - 2) * EXPORT), txt, fill=C["cream"] if leg_on else C["stone"], font=fg)
+    oops_on = True   # light panels are never dimmed: a dither breaks the pixel font
+    d.text((75 * EXPORT, (oy + 4.5) * EXPORT), f"{oops}%", fill=C["ink"] if oops_on else C["stone"],
+           font=ImageFont.truetype(ROUNDED, 36))
+    fc = ImageFont.truetype(ROUNDED_REG, 34)
+    d.text((9 * EXPORT, (oy + 15.5) * EXPORT), "Oops = how wrong Pip is", fill=C["dusk"] if oops_on else C["stone"], font=fc)
+    st = f"Steps: {steps}"
+    fst = ImageFont.truetype(ROUNDED, 32)
+    d.text((96 * EXPORT - d.textlength(st, font=fst), (oy + 15.8) * EXPORT), st, fill=C["ink"] if oops_on else C["stone"], font=fst)
+    img.save(path)
+    return n
+
+
+def build_help_all():
+    print("oops help", build_train_help("08-oops-help1", "start", "oops", 0))
+    print("oops help", build_train_help("08-oops-help2", "start", "oops", 1))
+    print("oops normal", build_train_help("08-oops-trained", "trained"))
+    print("oops running", build_train_help("08-oops-running", "running"))
+    for i in range(6):
+        print("brain", i, build_train_help(f"09-brain-line{i + 1}", "start", "brain", i))
+    print("brain normal", build_train_help("09-brain-start", "start"))
+
+
 def build_bubble_all():
     for st in ("intro", "sorting"):
         print("bubble teach", st, bubble_teach(st))
@@ -1404,6 +1608,7 @@ if __name__ == "__main__":
     for st in ("line1", "words", "picked", "end"):
         build_wrap(st)
     build_bubble_all()
+    build_help_all()
     build_swift_pixelart()
     build_swift_font()
     build_swift_palette()

@@ -33,6 +33,7 @@ Quality/feel references (looked at for **feel only**; no art, names, layout or s
 | `screens/05-test-start.png`, `05-test-revealed.png`, `05-test-baddata.png` | Test scene reference (spec 005). |
 | `screens/06-wrap-line1.png`, `06-wrap-words.png`, `06-wrap-picked.png`, `06-wrap-end.png` | Wrap-up reference (spec 005). |
 | `screens/07-bubble-*.png` | **Spec 006 (current layout)**: Pip's dialogue bar at the bottom in Teach, Train, Test and Wrap-up (12 states). Supersedes the *layout* of 03–06; content and colours of 03–06 still apply. |
+| `screens/08-oops-*.png`, `09-brain-*.png` | **Specs 007 + 008 (current Train layout)**: labelled brain + legend + "?", Oops panel with caption + "?", the help sequences with highlights. Supersedes `07-bubble-train-*`. |
 | `screens/00-components.png` | Buttons (normal/pressed/disabled/secondary), dialogue panel, oops meter, weight legend, fruit, robot moods. |
 | `tokens/*.swift` | **Drop-in Swift for the Dev** (see section 4). |
 | `tools/art.py` | Source of truth: palette, sprite grids, 5x7 pixel font. |
@@ -245,4 +246,61 @@ Screen, top to bottom (iPhone Air, 420x912 pt; 1 art px = 4 pt):
 **Checks behind the reference** (matching the spec's tests): every `*.dialogue` starts at 696 pt,
 below the screen's middle (456 pt). Pip and the bubble share the same vertical band. No button
 overlaps the bubble.
+
+## 11. Train help: Oops meter (spec 007) and brain tour (spec 008): `screens/08-oops-*.png`, `09-brain-*.png`
+
+One Train layout covers both specs. The dialogue bar and button row stay as in section 10.
+
+States:
+- `09-brain-start`: normal start state. Labels, legend and both "?" buttons enabled.
+- `09-brain-line1`–`line6`: the brain tour. These are intro lines 1–6, the same lines `train.brainHelp` replays.
+- `08-oops-help1`, `help2`: the Oops lines. These are intro lines 7–8, the same lines `train.oopsHelp` replays.
+- `08-oops-trained`: after a round.
+- `08-oops-running`: during a round. Both "?" buttons are disabled.
+
+**Brain panel (`train.brain`)**: `night` panel, full width, about 236 pt tall, top to bottom:
+- **Column labels** (`train.brainLabel.*`): `What Pip sees`, `Thinking`, `Answer`.
+  - SF Rounded semibold about 11 pt (caption2), `cream`.
+  - Each label is centred over its column, inside the panel.
+- **Network**: as before, with 4 hidden neurons 44 pt apart.
+  - "red" and "size" stay left of the inputs, and "ripe?" stays right of the answer.
+- **Legend** (`train.brainLegend`), one row at the panel bottom, words in `cream` about 11 pt:
+  - a solid `tealLight` 32 pt sample + "ripe";
+  - a dashed `coral` sample + "not yet";
+  - a thin `stone` stroke next to a thick `tealLight` stroke + "stronger".
+- **"?" button** (`train.brainHelp`) in the panel's bottom-right corner:
+  - 44x44 pt `paper` key with an `ink` pixel "?";
+  - disabled = `lavender` with a `dusk` border.
+
+**Highlight during the brain tour** (`TrainHelp.focus`). It is shown by shape and texture, never colour alone:
+- **Dimming**: everything in the network that is *not* in focus gets a 1-px checker of `night` on top. Labels outside the focus turn `stone`.
+- **inputs / hidden / output**:
+  - 4 glow corner brackets frame that column, from the label row to the bottom of the network;
+  - the column label sits on a `glow` pill with `ink` text.
+- **connections** (lines 5–6):
+  - only the neurons are dimmed, so the lines stand out;
+  - brackets frame the whole network and the legend row.
+- **nil** (line 1): no dimming and no brackets.
+- While an Oops line shows: the brain panel is dimmed and brackets frame the Oops panel. Light panels are never dimmed, because a dither breaks the pixel font.
+
+**Oops panel** replaces the old meter row and chart with one `paper` panel (about 140 pt on iPhone Air):
+- **Row 1**:
+  - "OOPS" pixel label;
+  - the meter `train.oops`, 6 segments;
+  - the percent;
+  - the "?" button `train.oopsHelp`, 44x44 pt, at the right end.
+- **Row 2**:
+  - the caption `train.oopsCaption` "Oops = how wrong Pip is", SF Rounded about 11 pt, `dusk`, left;
+  - `Steps: N` on the right.
+- **Rest**: the line chart `train.chart`, which takes what is left above the button row (at least 32 pt).
+  - The "Oops over time" title is gone, because the caption already explains it.
+
+**While help shows**:
+- the Next arrow `train.dialogueNext` sits inside the bubble, bottom-right (as in Teach);
+- TRAIN, TEST PIP and both "?" buttons are disabled;
+- Pip is `pipHappy` on the first line of a topic and `pip` after that.
+
+**Fit**: everything fits above the button row on iPhone Air with about 16 pt to spare.
+- On short iPhones, shrink only the chart, down to its 32 pt minimum.
+- On iPad, keep the brain panel at about 3:2 and scale it.
 
