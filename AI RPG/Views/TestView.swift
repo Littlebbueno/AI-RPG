@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// Test scene: Pip guesses six apples it has never seen, then meets "Unvaried Pip" (bad data).
+/// Visual reference: design/screens/05-test-*.png, design/README.md §8.
 struct TestView: View {
     @Bindable var flow: GameFlow
 
@@ -26,8 +27,8 @@ struct TestView: View {
     }
 
     private var pipFace: PixelSprite {
-        if showBadData { return PixelArt.pipConfused }
-        if revealed { return score == 6 ? PixelArt.pipHappy : PixelArt.pipThinking }
+        if showBadData { return PixelArt.pipThinking }
+        if revealed && score == 6 { return PixelArt.pipHappy }
         return PixelArt.pip
     }
 
@@ -47,11 +48,14 @@ struct TestView: View {
                                     .font(AIRPGTheme.Typography.headline)
                                     .foregroundStyle(AIRPGTheme.Colors.textPrimary)
                                     .accessibilityIdentifier("test.score")
+                                if showBadData {
+                                    badRow.id("bad")
+                                } else {
+                                    badDataButton
+                                }
                             } else {
-                                mysteryCrates
-                            }
-                            if showBadData {
-                                badRow.id("bad")
+                                MysteryCrate()
+                                    .frame(maxWidth: .infinity, minHeight: compact ? 200 : 320)
                             }
                         }
                         .padding(.horizontal, AIRPGTheme.Spacing.screen)
@@ -70,7 +74,7 @@ struct TestView: View {
                     }
                 }
 
-                actions
+                bottomButton
                     .padding(.horizontal, AIRPGTheme.Spacing.screen)
                     .padding(.vertical, AIRPGTheme.Spacing.s)
                     .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
@@ -86,25 +90,13 @@ struct TestView: View {
         .accessibilityIdentifier("test.screen")
     }
 
-    // MARK: Before reveal
-
-    private var mysteryCrates: some View {
-        HStack(alignment: .bottom, spacing: AIRPGTheme.Spacing.s) {
-            ForEach(0..<3, id: \.self) { _ in
-                PixelSpriteView(sprite: PixelArt.crate, pixelSize: AIRPGTheme.PixelScale.sprite)
-            }
-        }
-        .padding(.top, AIRPGTheme.Spacing.xl)
-        .accessibilityHidden(true)
-    }
-
     // MARK: Cards
 
     private var cardGrid: some View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: AIRPGTheme.Spacing.s), count: 3)
         return LazyVGrid(columns: columns, spacing: AIRPGTheme.Spacing.s) {
             ForEach(Array(guesses.enumerated()), id: \.offset) { index, guess in
-                GuessCard(guess: guess, small: false)
+                GuessCard(guess: guess)
                     .accessibilityIdentifier("test.card.\(index)")
             }
         }
@@ -112,54 +104,53 @@ struct TestView: View {
 
     private var badRow: some View {
         VStack(spacing: AIRPGTheme.Spacing.s) {
-            Text("Unvaried Pip (only saw red apples)")
-                .font(AIRPGTheme.Typography.caption)
+            Text("Unvaried Pip got \(Exam.score(badGuesses)) of 6 right")
+                .font(AIRPGTheme.Typography.callout)
                 .foregroundStyle(AIRPGTheme.Colors.textSecondary)
+                .accessibilityIdentifier("test.badScore")
             HStack(spacing: AIRPGTheme.PixelScale.unit * 2) {
                 ForEach(Array(badGuesses.enumerated()), id: \.offset) { index, guess in
-                    GuessCard(guess: guess, small: true)
+                    MiniGuessCard(guess: guess)
                         .accessibilityIdentifier("test.badCard.\(index)")
                 }
             }
-            Text("Unvaried Pip got \(Exam.score(badGuesses)) of 6 right")
-                .font(AIRPGTheme.Typography.headline)
-                .foregroundStyle(AIRPGTheme.Colors.textPrimary)
-                .accessibilityIdentifier("test.badScore")
         }
         .padding(.top, AIRPGTheme.Spacing.s)
     }
 
     // MARK: Buttons
 
-    @ViewBuilder private var actions: some View {
+    private var badDataButton: some View {
+        Button { change { showBadData = true } } label: {
+            Text("What if my examples were bad?")
+                .font(AIRPGTheme.Typography.headline)
+                .foregroundStyle(AIRPGTheme.Colors.textPrimary)
+                .multilineTextAlignment(.center)
+        }
+        .buttonStyle(PixelButtonStyle(kind: .secondary))
+        .accessibilityLabel("What if my examples were bad?")
+        .accessibilityIdentifier("test.badData")
+        .padding(.top, AIRPGTheme.Spacing.xs)
+    }
+
+    @ViewBuilder private var bottomButton: some View {
         if !revealed {
             Button { change { revealed = true } } label: {
-                PixelText("Show new apples", pixelSize: AIRPGTheme.PixelScale.icon)
+                Text("Show new apples")
+                    .font(AIRPGTheme.Typography.headline)
+                    .foregroundStyle(AIRPGTheme.Colors.textPrimary)
             }
             .buttonStyle(PixelButtonStyle())
             .accessibilityLabel("Show new apples")
             .accessibilityIdentifier("test.reveal")
         } else {
-            HStack(spacing: AIRPGTheme.Spacing.m) {
-                if !showBadData {
-                    Button { change { showBadData = true } } label: {
-                        Text("What if my examples were bad?")
-                            .font(AIRPGTheme.Typography.headline)
-                            .foregroundStyle(AIRPGTheme.Colors.textPrimary)
-                            .multilineTextAlignment(.center)
-                    }
-                    .buttonStyle(PixelButtonStyle(kind: .secondary))
-                    .accessibilityLabel("What if my examples were bad?")
-                    .accessibilityIdentifier("test.badData")
-                }
-                Button { flow.advance() } label: {
-                    PixelText("Next", pixelSize: AIRPGTheme.PixelScale.icon)
-                }
-                .buttonStyle(PixelButtonStyle())
-                .frame(maxWidth: showBadData ? .infinity : 120)
-                .accessibilityLabel("Next")
-                .accessibilityIdentifier("test.next")
+            Button { flow.advance() } label: {
+                PixelText("Next", pixelSize: AIRPGTheme.PixelScale.icon)
             }
+            .buttonStyle(PixelButtonStyle())
+            .frame(width: AIRPGTheme.PixelScale.unit * 45)
+            .accessibilityLabel("Next")
+            .accessibilityIdentifier("test.next")
         }
     }
 
@@ -168,48 +159,101 @@ struct TestView: View {
     }
 }
 
-// MARK: - Guess card
+// MARK: - Mystery crate (before the reveal)
 
-/// One new apple: sprite (tint = redness, scale = size), Pip's answer in words, confidence, ✓/✗ by shape.
-private struct GuessCard: View {
-    let guess: PipGuess
-    let small: Bool
-
-    private var spriteScale: CGFloat {
-        let size = guess.apple.size
-        let bucket = size < 1.0 / 3.0 ? 0 : (size < 2.0 / 3.0 ? 1 : 2)
-        return CGFloat(small ? [2, 2, 3][bucket] : [3, 4, 5][bucket])
-    }
+/// The crate with three lavender "?" tiles peeking out.
+private struct MysteryCrate: View {
+    private let scale: CGFloat = 6
 
     var body: some View {
-        let appleBox: CGFloat = small ? 48 : 60
-        VStack(spacing: small ? AIRPGTheme.Spacing.xxs : AIRPGTheme.Spacing.xs) {
-            PixelSpriteView(sprite: PixelArt.apple(redness: guess.apple.redness), pixelSize: spriteScale)
-                .frame(height: appleBox, alignment: .bottom)
-            Text(guess.saysRipe ? "Ripe" : "Not yet")
-                .font(small ? AIRPGTheme.Typography.caption : AIRPGTheme.Typography.headline)
-                .foregroundStyle(AIRPGTheme.Colors.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            HStack(spacing: AIRPGTheme.Spacing.xxs) {
-                if !small {
-                    Text("\(guess.confidencePercent)%")
-                        .font(AIRPGTheme.Typography.number)
+        VStack(spacing: 0) {
+            HStack(alignment: .bottom, spacing: -scale) {
+                tile.offset(y: scale)
+                tile.zIndex(1)
+                tile.offset(y: scale)
+            }
+            .zIndex(1)
+            PixelSpriteView(sprite: PixelArt.crate, pixelSize: scale)
+                .offset(y: -scale)
+            AIRPGTheme.Colors.surfaceShade
+                .frame(width: 16 * scale, height: scale)
+                .offset(y: -scale)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var tile: some View {
+        PixelText("?", pixelSize: 3)
+            .frame(width: 6 * scale, height: 5 * scale)
+            .padding(.bottom, AIRPGTheme.PixelScale.unit)
+            .background(
+                VStack(spacing: 0) {
+                    AIRPGTheme.Colors.skyMiddle
+                    AIRPGTheme.Colors.skyTop.frame(height: AIRPGTheme.PixelScale.unit)
+                }
+            )
+            .padding(AIRPGTheme.PixelScale.unit)
+            .background(AIRPGTheme.Colors.outline)
+    }
+}
+
+// MARK: - Guess cards
+
+private func cardLabel(_ guess: PipGuess) -> String {
+    "\(guess.apple.spokenDescription). Pip says \(guess.saysRipe ? "ripe" : "not yet"), \(guess.confidencePercent)% sure. \(guess.isCorrect ? "Correct" : "Wrong")"
+}
+
+/// One new apple: sprite (tint = redness, scale = size) above a sand divider, Pip's answer, confidence and ✓/✗ badge.
+private struct GuessCard: View {
+    let guess: PipGuess
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AIRPGTheme.Spacing.xs) {
+            PixelSpriteView(sprite: PixelArt.apple(redness: guess.apple.redness),
+                            pixelSize: AIRPGTheme.AppleScale.forCard(guess.apple.size))
+                .frame(maxWidth: .infinity, minHeight: 76, alignment: .bottom)
+            AIRPGTheme.Colors.surfaceShade.frame(height: AIRPGTheme.PixelScale.unit)
+            HStack(alignment: .center, spacing: AIRPGTheme.Spacing.xxs) {
+                VStack(alignment: .leading, spacing: AIRPGTheme.Spacing.xxs) {
+                    Text(guess.saysRipe ? "Ripe" : "Not yet")
+                        .font(AIRPGTheme.Typography.headline)
+                        .foregroundStyle(AIRPGTheme.Colors.textPrimary)
+                    Text("\(guess.confidencePercent)% sure")
+                        .font(AIRPGTheme.Typography.caption)
                         .foregroundStyle(AIRPGTheme.Colors.textSecondary)
                 }
-                PixelSpriteView(sprite: guess.isCorrect ? PixelArt.markYes : PixelArt.markNo,
-                                pixelSize: small ? 2 : 3)
-            }
-            if small {
-                Text("\(guess.confidencePercent)%")
-                    .font(AIRPGTheme.Typography.caption)
-                    .foregroundStyle(AIRPGTheme.Colors.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                Spacer(minLength: 0)
+                PixelSpriteView(sprite: guess.isCorrect ? PixelArt.markYes : PixelArt.markNo, pixelSize: 4)
             }
         }
-        .frame(maxWidth: .infinity)
-        .pixelPanel(padding: small ? AIRPGTheme.Spacing.xxs : AIRPGTheme.Spacing.s)
+        .pixelPanel(padding: AIRPGTheme.Spacing.xs)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(guess.apple.spokenDescription). Pip says \(guess.saysRipe ? "ripe" : "not yet"), \(guess.confidencePercent)% sure. \(guess.isCorrect ? "Correct" : "Wrong")")
+        .accessibilityLabel(cardLabel(guess))
+    }
+}
+
+/// Narrow "Unvaried Pip" card: apple, answer and badge. The % is only in the VoiceOver label.
+private struct MiniGuessCard: View {
+    let guess: PipGuess
+
+    var body: some View {
+        VStack(spacing: AIRPGTheme.Spacing.xs) {
+            PixelSpriteView(sprite: PixelArt.apple(redness: guess.apple.redness),
+                            pixelSize: AIRPGTheme.AppleScale.forMiniCard(guess.apple.size))
+                .frame(height: 48, alignment: .bottom)
+            Text(guess.saysRipe ? "Ripe" : "Not yet")
+                .font(AIRPGTheme.Typography.caption)
+                .foregroundStyle(AIRPGTheme.Colors.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            PixelSpriteView(sprite: guess.isCorrect ? PixelArt.markYes : PixelArt.markNo, pixelSize: 4)
+        }
+        .frame(maxWidth: .infinity)
+        .pixelPanel(padding: AIRPGTheme.Spacing.xxs)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(cardLabel(guess))
     }
 }
 
