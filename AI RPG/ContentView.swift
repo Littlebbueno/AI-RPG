@@ -18,8 +18,10 @@ struct ContentView: View {
                 TeachView(flow: flow)
             case .train:
                 TrainView(flow: flow)
-            case .test, .wrapUp:
-                StagePlaceholderView(stage: flow.stage, onNext: flow.advance)
+            case .test:
+                TestView(flow: flow)
+            case .wrapUp:
+                WrapUpView(flow: flow)
             }
         }
         .animation(.default, value: flow.stage)
