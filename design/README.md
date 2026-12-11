@@ -341,3 +341,26 @@ neighbour) to 1024 px. To rebuild: `python3 -I design/tools/icon.py`.
 "TRAIN WALLY" and "TEST WALLY" are wider than their boxes at 4 pt per glyph pixel. The references draw them at the app's
 `PixelText(..., pixelSize: PixelScale.icon)` size (3 pt per glyph pixel), which is what the app already uses. Keep the
 button widths and the icon scale; do not squeeze the text.
+
+## Spec 011: tomatoes with holes, 3-input brain (`screens/10-holes-*.png`)
+
+| File | What it shows |
+|---|---|
+| `screens/10-holes-sprites.png` | The 9 tomatoes (rows: no holes / 1-2 holes / many holes; columns: red / orange / green), the same set in greyscale, and `holesIcon`. |
+| `screens/10-holes-teach.png` | Teach with a beautiful red tomato full of holes on the stump; baskets read GOOD / BAD. |
+| `screens/10-holes-train.png` | Brain with 3 inputs (red, size, holes), legend good / bad, cards showing holes. |
+| `screens/10-holes-test.png` | Bad-data reveal: exam cards with holes, Unvaried Wally wrong on 101, 102 and 105. |
+
+- **Sprites**: `tomatoRed/Orange/Green` (clean, unchanged from 010), `...Few` (2 holes), `...Many` (6 holes). All 12x12.
+  Each hole = 1 ink pit with a bruise rim above and to its left. Holes sit inside the body, scattered on a diagonal,
+  never side by side (two holes in a row read as eyes). Readable in greyscale, so holes are not colour alone.
+- **`PixelArt.tomato(redness:holes:)`**: holes < 1/3 returns the clean sprite (same as `tomato(redness:)`),
+  < 2/3 returns `Few`, otherwise `Many`. Use it everywhere a tomato is shown (Teach stage, Train cards, Test cards, Wrap-up).
+- **Brain diagram**:
+  - Three input neurons evenly spaced: at least 6 art px (24 pt) between inputs and 3 art px (12 pt) between hidden neurons.
+    Neurons never touch or overlap; if the panel is short (iPhone 17), shrink the gaps evenly, never below 2 art px.
+  - Labels `red` / `size` / `holes` are right-aligned against their neuron.
+  - `holesIcon` (7x7, `PixelScale.icon` or `unit`) sits **left of the word "holes"**, never on top of the neuron:
+    the neuron must keep its on/off look.
+  - Output label `good?`; legend `good` / `bad` / `stronger`.
+- Confidence percentages and weights in the references are illustrative. The numbers in the spec rule.

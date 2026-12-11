@@ -1494,6 +1494,14 @@ def build_swift_pixelart():
     lines += ["    ]", "", "    /// Tomato sprite for a redness value, same buckets as Tomato.spokenDescription.",
               "    static func tomato(redness: Double) -> PixelSprite {",
               "        redness < 1.0 / 3.0 ? tomatoGreen : (redness < 2.0 / 3.0 ? tomatoOrange : tomatoRed)",
+              "    }", "",
+              "    /// Spec 011. holes < 1/3 -> clean sprite (same as tomato(redness:)), < 2/3 -> 1-2 holes, else many.",
+              "    static func tomato(redness: Double, holes: Double = 0) -> PixelSprite {",
+              "        guard holes >= 1.0 / 3.0 else { return tomato(redness: redness) }",
+              "        let many = holes >= 2.0 / 3.0",
+              "        if redness < 1.0 / 3.0 { return many ? tomatoGreenMany : tomatoGreenFew }",
+              "        if redness < 2.0 / 3.0 { return many ? tomatoOrangeMany : tomatoOrangeFew }",
+              "        return many ? tomatoRedMany : tomatoRedFew",
               "    }", "}", ""]
     with open(os.path.join(OUT_TOKENS, "PixelArt.swift"), "w") as f:
         f.write("\n".join(lines))
@@ -1631,6 +1639,8 @@ if __name__ == "__main__":
         build_wrap(st)
     build_bubble_all()
     build_help_all()
+    import holes_screens
+    holes_screens.build_all()
     build_swift_pixelart()
     build_swift_font()
     build_swift_palette()

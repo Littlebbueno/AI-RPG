@@ -218,17 +218,21 @@ _TOMATO_GREEN = _recolor(_TOMATO, {"R": "u", "r": "L", "w": "u"})
 for _y in (5, 6, 7, 8):  # pale streaks
     _r = list(_TOMATO_GREEN[_y]); _r[3] = "y"; _r[7] = "y"; _TOMATO_GREEN[_y] = "".join(_r)
 
-# holes (round 3 extra input): one ink pit with a bruise pixel under it
-_HOLES_FEW = [(6, 7), (7, 4)]                      # (row, col) of each pit
-_HOLES_MANY = [(4, 8), (5, 4), (6, 2), (7, 7), (8, 4), (7, 9)]
+# holes (spec 011, third input): each hole is an ink pit with a bruise "crater rim" above and
+# to its left (light comes from the top-left, so the rim is the shaded inner wall).
+# Holes are scattered on a diagonal, never side by side, so they never read as a face.
+_HOLES_FEW = [(5, 8), (8, 4)]                      # (row, col) of each pit
+_HOLES_MANY = [(4, 8), (5, 4), (6, 9), (7, 6), (8, 3), (9, 8)]
 
 
 def _with_holes(rows, holes):
     rows = [list(r) for r in rows]
     for (y, x) in holes:
         rows[y][x] = "K"
-        if rows[y + 1][x] not in "K.":
-            rows[y + 1][x] = "n"
+    for (y, x) in holes:
+        for (ry, rx) in ((y - 1, x), (y, x - 1)):
+            if ry >= 4 and rows[ry][rx] not in "K.":
+                rows[ry][rx] = "n"
     return ["".join(r) for r in rows]
 
 
@@ -262,15 +266,6 @@ _ICON_COLOR = [   # half red, half green tomato = "how ripe / how red"
     ".KRuuK.",
     "..KKK..",
 ]
-_ICON_SIZE = [    # small and big circle = "how big"
-    ".....KK",
-    "....KRK",
-    "....KRK",
-    ".....KK",
-    ".KKK...",
-    "KRRRK..",
-    ".KKK...",
-]
 _ICON_SIZE = [
     "...KKK.",
     "..KRRRK",
@@ -280,13 +275,13 @@ _ICON_SIZE = [
     ".......",
     ".......",
 ]
-_ICON_HOLES = [   # tomato with two pits = "how many holes"
-    "..K.K..",
-    ".KKlKK.",
-    "KRRRRRK",
+_ICON_HOLES = [   # small tomato with three ink pits = "how many holes" (spec 011 holesIcon)
+    "..KlK..",
+    ".KRLRK.",
+    "KRRRKRK",
     "KRKRRRK",
-    "KRnRKRK",
-    ".KRRnK.",
+    "KRRRKRK",
+    ".KRRRK.",
     "..KKK..",
 ]
 
@@ -438,6 +433,13 @@ SPRITES = {
     "tomatoRed": _TOMATO,
     "tomatoOrange": _TOMATO_ORANGE,
     "tomatoGreen": _TOMATO_GREEN,
+    "tomatoRedFew": _with_holes(_TOMATO, _HOLES_FEW),
+    "tomatoOrangeFew": _with_holes(_TOMATO_ORANGE, _HOLES_FEW),
+    "tomatoGreenFew": _with_holes(_TOMATO_GREEN, _HOLES_FEW),
+    "tomatoRedMany": _with_holes(_TOMATO, _HOLES_MANY),
+    "tomatoOrangeMany": _with_holes(_TOMATO_ORANGE, _HOLES_MANY),
+    "tomatoGreenMany": _with_holes(_TOMATO_GREEN, _HOLES_MANY),
+    "holesIcon": _ICON_HOLES,
     "neuronOn": _NEURON_ON,
     "neuronOff": _NEURON_OFF,
     "basket": _BASKET,
