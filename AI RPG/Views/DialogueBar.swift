@@ -38,9 +38,14 @@ struct DialogueBar<Accessory: View>: View {
             .frame(maxWidth: DialogueLayout.maxBarWidth)
             .frame(maxWidth: .infinity)
 
+            // Grass starts right under Pip's feet; the sand fills from the grass to the screen edge
+            // (the home-indicator area), so the background runs through the bottom safe area.
             GroundStrip()
-                .frame(height: AIRPGTheme.PixelScale.unit * 4)
-                .ignoresSafeArea(edges: .bottom)
+                .frame(height: AIRPGTheme.PixelScale.unit * 3)
+                .clipped()
+                .background(alignment: .top) {
+                    GroundStrip().ignoresSafeArea(edges: .bottom)
+                }
         }
     }
 
