@@ -23,7 +23,7 @@ final class OopsHelpUITests: XCTestCase {
     ]
     private let startLine = "Press Train and watch my brain learn!"
     private let agreeLine = "I agree with all your examples now!"
-    private let caption = "Oops = how wrong Pip is"
+    private let caption = "Oops = how wrong Wally is"
     private let helpLabel = "What is the Oops meter?"
 
     override func setUpWithError() throws {

@@ -2,7 +2,7 @@
 //  BrainHelpTests.swift
 //  AI RPGTests
 //
-//  Spec 008 · Explain Pip's brain diagram. Acceptance criteria 1–3.
+//  Spec 008 · Explain Wally's brain diagram. Acceptance criteria 1–3.
 //  Written blind from docs/specs/008-brain-diagram-help.md.
 //
 
@@ -15,7 +15,7 @@ struct BrainHelpTests {
 
     static let brainLines = [
         "This is my brain! Each dot is a neuron, a tiny part that holds a number.",
-        "Left dots: what I see in an apple, how red it is and how big it is.",
+        "Left dots: what I see in a tomato, how red it is and how big it is.",
         "Middle dots: my thinking. Each one mixes red and size in its own way.",
         "Right dot: my answer. When it glows, I say ripe!",
         "Lines are connections. Thicker means stronger. Solid pushes toward ripe, dashed toward not yet.",
