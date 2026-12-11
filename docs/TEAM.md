@@ -35,6 +35,13 @@ Revisor. Revisor merges with `code-ok` + `design-ok`, without waiting for a new 
 run, reviewing only the new code. The rules below apply again only if the owner lifts
 this freeze.
 
+**Verdict during the freeze (Main's order):** QA's `compile-only check: TEST BUILD
+SUCCEEDED` comment **counts as approval**. QA comments `approved (launch freeze,
+compile-only)` on the issue and swaps the label to `em-review`, for every new item as
+soon as the build passes. Dev then opens the PR (with QA's `tests/N-slug` branch merged
+in), Design gives `design-ok` or asks for fixes, and Revisor squash-merges with
+`code-ok` + `design-ok`, reviewing only the code. Nobody waits for a test run.
+
 ## Only QA runs the full test suite (owner's rule, overrides anything else here)
 Full test suites running in parallel made development slow.
 - **Only QA runs the full suite.** QA is the single source of test results.
