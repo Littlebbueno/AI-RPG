@@ -7,14 +7,16 @@ import SwiftUI
 
 /// Root view: owns the game flow and shows the screen for the current stage.
 struct ContentView: View {
-    @State private var flow = GameFlow()
+    @State private var flow = GameFlow(stage: GameStage.fromLaunchArguments(ProcessInfo.processInfo.arguments) ?? .title)
 
     var body: some View {
         Group {
             switch flow.stage {
             case .title:
                 TitleView(onStart: flow.advance)
-            case .teach, .train, .test, .wrapUp:
+            case .teach:
+                TeachView(flow: flow)
+            case .train, .test, .wrapUp:
                 StagePlaceholderView(stage: flow.stage, onNext: flow.advance)
             }
         }
@@ -27,15 +29,7 @@ struct StagePlaceholderView: View {
     let stage: GameStage
     let onNext: () -> Void
 
-    private var identifierName: String {
-        switch stage {
-        case .title: "title"
-        case .teach: "teach"
-        case .train: "train"
-        case .test: "test"
-        case .wrapUp: "wrapUp"
-        }
-    }
+    private var identifierName: String { stage.launchName }
 
     private var displayName: String {
         switch stage {
