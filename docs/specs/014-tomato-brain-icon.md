@@ -1,6 +1,6 @@
 # 014 · Tomato-brain app icon
 
-Issue: #24 · Round 3, item 5 · Replaces the icon of 009 · Independent of 010 to 013 (no code)
+Issue: #25 · Round 3, item 5 · Replaces the icon of 009 · Independent of 010 to 013 (no code)
 
 ## Context
 The app icon is still the cut apple with a 2-2-1 network (spec 009). The game is about
