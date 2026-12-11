@@ -41,7 +41,7 @@ Quality/feel references (looked at for **feel only**; no art, names, layout or s
 3. **Crisp pixels.** Sprites only through `PixelSpriteView` / `PixelText`. Never scale a sprite by a non-integer
    factor, never blur, no rounded corners (use `PixelNotchShape`), no soft shadows.
 4. **Sky = flat bands, not smooth gradients** in the final scenes (dusk -> lavender -> cream, with a 4 px checker
-   dither between bands, as in `01-title.png`). The simulator check used a gradient only for speed.
+   dither between bands, as in `01-title.png`).
 5. **Two type families only.** `PixelText` (pixel font) for logo, scene titles, button labels, short shouts.
    Everything that is a sentence uses `AIRPGTheme.Typography` (SF Rounded, Dynamic Type).
 6. **Never colour alone** (VISION accessibility rule):
