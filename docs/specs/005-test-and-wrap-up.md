@@ -1,6 +1,7 @@
 # 005 · Test scene + wrap-up (good data, and the bridge to LLMs)
 
 Issue: #6 · MVP item 5 (last feature of the night) · Builds on 001–004
+Visual reference: `design/screens/05-test-*.png`, `06-wrap-*.png`, `design/README.md` §8–9.
 
 ## Context
 Pip is trained. Now Pip meets **six new apples it has never seen** and guesses each
