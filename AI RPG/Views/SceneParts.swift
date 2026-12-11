@@ -29,6 +29,8 @@ struct DitherRow: View {
 struct SkyBackdrop: View {
     /// Fraction of the height painted dusk before the lavender band.
     var duskFraction: CGFloat = 0.16
+    /// Draw stars here. Turn off when the caller places a `StarField` inside the safe area.
+    var showStars = true
 
     var body: some View {
         GeometryReader { proxy in
@@ -39,7 +41,7 @@ struct SkyBackdrop: View {
                 AIRPGTheme.Colors.skyMiddle
             }
             .overlay(alignment: .topLeading) {
-                StarField(size: proxy.size)
+                if showStars { StarField(size: proxy.size) }
             }
         }
         .accessibilityHidden(true)
@@ -47,7 +49,7 @@ struct SkyBackdrop: View {
 }
 
 /// Decorative stars at fixed relative positions (no randomness, stable between frames).
-private struct StarField: View {
+struct StarField: View {
     let size: CGSize
     private let stars: [(CGFloat, CGFloat)] = [(0.1, 0.04), (0.86, 0.06), (0.08, 0.26), (0.9, 0.22), (0.82, 0.44)]
     private let glints: [(CGFloat, CGFloat)] = [(0.3, 0.03), (0.75, 0.02), (0.95, 0.13), (0.06, 0.12), (0.12, 0.4), (0.88, 0.31)]
@@ -114,6 +116,7 @@ struct GroundStrip: View {
 
 /// A tiny 2-3-1 network drawn with neuron sprites: solid lines for positive, dashed for negative.
 struct MiniNetworkDecoration: View {
+    var neuronScale: CGFloat = AIRPGTheme.Network.neuronScale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulseOn = true
 
@@ -147,7 +150,7 @@ struct MiniNetworkDecoration: View {
                     ForEach(0..<columns[column].count, id: \.self) { index in
                         let isOff = column == 1 && index == 1
                         PixelSpriteView(sprite: isOff || (!pulseOn && column == 2) ? PixelArt.neuronOff : PixelArt.neuronOn,
-                                        pixelSize: AIRPGTheme.Network.neuronScale)
+                                        pixelSize: neuronScale)
                             .position(point(column, index))
                     }
                 }
