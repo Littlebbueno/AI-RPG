@@ -237,10 +237,10 @@ def _with_holes(rows, holes):
 
 
 _TOMATO_BRUISED = list(_TOMATO)
-_TOMATO_BRUISED[5] = "KRwRRRRnnRRK"
-_TOMATO_BRUISED[6] = "KRRRRRnnnnrK"
-_TOMATO_BRUISED[7] = "KRRRRRnnnrrK"
-_TOMATO_BRUISED[8] = "KRRRRRRnRrrK"
+_TOMATO_BRUISED[5] = "KRwRRRnnRRRK"   # soft oval bruise, off-centre
+_TOMATO_BRUISED[6] = "KRRRRnnnnRrK"
+_TOMATO_BRUISED[7] = "KRRRRnnnnRrK"
+_TOMATO_BRUISED[8] = "KRRRRRnnRrrK"
 _TOMATO_ROTTEN = [  # dull, sagging, brown calyx, mould spots
     "............",
     "...b.bb.b...",
@@ -248,9 +248,9 @@ _TOMATO_ROTTEN = [  # dull, sagging, brown calyx, mould spots
     ".KrrbbbbrnK.",
     "KrmmrbrrrnnK",
     "KrmmrrrrnnnK",
-    "KrrrrrmrrnnK",
-    "KrrrrmmmrnnK",
-    "KrrrrrmrnnnK",
+    "KrrrrrrrrnnK",
+    "KrrrmmrrrnnK",
+    "KrrrrmmmnnnK",
     ".KrrrrrnnnK.",
     "..KKnnnnKK..",
     "....KKKK....",
@@ -285,63 +285,78 @@ _ICON_HOLES = [   # small tomato with three ink pits = "how many holes" (spec 01
     "..KKK..",
 ]
 
-# ---------------------------------------------------------------- round 3: Gohan 18x26
-# Kind old farmer. Round face, dot eyes under soft white brows, short white beard,
-# bald crown with silver hair at the sides, indigo work shirt, sand apron, wooden cane.
+# ---------------------------------------------------------------- round 3: Gohan 18x28
+# Kind, wise, tired old farmer. Round face, small dot eyes (never slits or lines) under bushy
+# white brows, bald crown with silver hair at the sides, soft white beard, indigo work shirt,
+# sand apron with a tomato in the pocket, wooden cane. No hat, no caricature.
+# Moods change brows, cheeks, mouth and pose only; the eyes always stay round dots.
 _GOHAN_BASE = [
     "......KKKKKK......",  # 0
-    ".....KkkkkkkK.....",  # 1 crown
-    "....KkkwwkkkkK....",  # 2 shine
-    "...KwkkkkkkkkwK...",  # 3 silver sides
-    "...KwwkkkkkkwwK...",  # 4
-    "..KhwwwwkkwwwwhK..",  # 5 brows + ears
-    "..KhkkKkkkkKkkhK..",  # 6 eyes
-    "...KkkKkkkkKkkK...",  # 7 eyes
-    "...KkCCkhhkCCkK...",  # 8 cheeks + nose
-    "...KkkwwwwwwkkK...",  # 9 moustache
-    "...KkwwKKKKwwkK...",  # 10 mouth
-    "....KwwwwwwwwK....",  # 11 beard
-    ".....KwwwwwwK.....",  # 12 beard tip
-    "....KKIIKKIIKK....",  # 13 shoulders
-    "...KIIIIssIIIIK...",  # 14 apron bib
-    "..KIIIIssssIIIIK..",  # 15
-    "..KIIKIssssIKIIK..",  # 16 arms
-    "..KIIKIsbbsIKIiK..",  # 17 pocket
-    "..KIiKIssssIKIiKB.",  # 18
-    "..KkkKsssssssKkkB.",  # 19 hands, cane in right hand
-    "...KKKsssssssKKKB.",  # 20
-    ".....KbbbbbbbK..B.",  # 21 trousers
-    ".....KbbbKbbbK..B.",  # 22
-    ".....KbbbKbbbK..B.",  # 23
-    "....KKKKK.KKKKK.B.",  # 24 shoes
-    "....KKKKK.KKKKK.b.",  # 25
+    "....KKkkkkkkKK....",  # 1 crown
+    "...KkkkwwkkkkkK...",  # 2 shine
+    "..KwkkkkkkkkkkwK..",  # 3 silver sides
+    "..KwwkkkkkkkkwwK..",  # 4
+    ".KhwwwwkkkkwwwwhK.",  # 5 bushy brows + ears
+    ".KhkkkkkkkkkkkkhK.",  # 6
+    ".KhkkKkkkkkkKkkhK.",  # 7 eyes (dots)
+    "..KkkKkkkkkkKkkK..",  # 8
+    "..KkCCkkhhkkCCkK..",  # 9 cheeks + nose
+    "..KkwwwwwwwwwwkK..",  # 10 moustache
+    "..KwwwKwwwwKwwwK..",  # 11 soft smile in the beard
+    "...KwwwKKKKwwwK...",  # 12
+    "....KwwwwwwwwK....",  # 13 beard
+    ".....KKwwwwKK.....",  # 14 beard tip
+    "...KIIIIKwwKIIIIK.",  # 15 shoulders
+    "..KIIIIsssssIIIK..",  # 16 apron bib
+    "..KIIIsssssssIIK..",  # 17
+    "..KIKIsssRsssIKIK.",  # 18 arms, tomato in the pocket
+    "..KIKIssbbbssIKIKB",  # 19 pocket edge, cane
+    "..KiKIsssssssIKiKB",  # 20
+    "..KkkKsssssssKkkKB",  # 21 hands (right hand on the cane)
+    "...KKKsssssssKKK.B",  # 22
+    ".....KbbbbbbbK...B",  # 23 trousers
+    ".....KbbbKbbbK...B",  # 24
+    ".....KbbbKbbbK...B",  # 25
+    "....KKKKK.KKKKK..B",  # 26 shoes
+    "....KKKKK.KKKKK..b",  # 27
 ]
 
-_GOHAN_FACE = {  # rows 5..12 overrides (brows, eyes, mouth); None keeps base
+_GOHAN_FACE = {  # row overrides per mood
     "idle": {},
+    "talk": {
+        11: "..KwwwwKCCKwwwwK..",   # open mouth
+        12: "...KwwwwKKwwwwK...",
+    },
     "happy": {
-        5: "..KhwwwwkkwwwwhK..",
-        6: "..KhkKKkkkkKKkhK..",   # eyes smile upward (2-px arc, not a slit)
-        7: "...KkkkkkkkkkkK...",
-        10: "...KkwKkkkkKwkK...",
-        11: "....KwwKKKKwwK....",
+        4: "..KwwwwkkkkwwwwK..",    # brows lifted
+        5: ".KhkkkkkkkkkkkkhK.",
+        9: "..KCCCkkhhkkCCCK..",    # big rosy cheeks
+        11: "..KwwKCCCCCCKwwK..",   # wide open smile
+        12: "...KwwKKKKKKwwK...",
     },
     "tired": {
-        5: "..KhkwwwkkwwwkhK..",   # brows droop outward
-        6: "..KhwkKkkkkKkwhK..",
-        7: "...KkkKkkkkKkkK...",
-        10: "...KkwwwKKwwwkK...",  # small flat mouth
+        5: ".KhkkwwkkkkwwkkhK.",    # brows droop outward
+        6: ".KhkwkkkkkkkkwkhKt",    # + a sweat drop
+        7: ".KhkkKkkkkkkKkkhKt",
+        9: "..KkhhkkhhkkhhkK..",    # tired shade under the eyes, no blush
+        11: "..KwwwwwKKwwwwwK..",   # small flat mouth
+        12: "...KwwwwwwwwwwK...",
     },
     "thinking": {
-        5: "..KhwwwwkkkkkkhK..",   # one brow up
-        4: "...KwwkkkkwwwwK...",
-        6: "..KhkkKkkkkkKkhK..",   # eyes look up-right
-        7: "...KkkKkkkkkKkK...",
-        10: "...KkwwwKKwwwkK...",
-    },
-    "talk": {
-        10: "...KkwKCCCCKwkK...",  # open mouth
-        11: "....KwwKKKKwwK....",
+        4: "..KwwkkkkkkwwwwK..",    # one brow up
+        5: ".KhwwwwkkkkkkkkhK.",
+        7: ".KhkkkKkkkkkkKkhK.",    # eyes glance up-right
+        8: "..KkkkkkkkkkkkkK..",
+        11: "..KwwwwwKKwwwwwK..",
+        12: "...KwwwwwwwwwwK...",
+        13: "...KkkKwwwwwwK....",   # hand strokes the beard
+        14: "...KkkKwwwwKK.....",
+        15: "...KIIKKwwKIIIIK.",
+        16: "..KIIIIsssssIIIK..",
+        18: "..KIIIsssRsssIKIK.",
+        19: "..KIIIssbbbssIKIKB",
+        20: "..KIIIsssssssIKiKB",
+        21: "..KIIIsssssssKkkKB",
     },
 }
 
@@ -349,11 +364,14 @@ _GOHAN_FACE = {  # rows 5..12 overrides (brows, eyes, mouth); None keeps base
 def _gohan(mood):
     rows = list(_GOHAN_BASE)
     for y, r in _GOHAN_FACE[mood].items():
-        rows[y] = r
-    if mood == "tired":  # hand on the lower back instead of hanging, slight hunch
-        rows[19] = "..KIiKsssssssKkkB."
-        rows[18] = "..KkkKIssssIKIiKB."
+        rows[y] = r.ljust(18, ".")
+    assert all(len(r) == 18 for r in rows), mood
     return rows
+
+
+def _gohan_portrait(mood):
+    """Head and shoulders (18x20) for the dialogue bar, same 2x scale as Wally."""
+    return _gohan(mood)[:19] + ["..KKKKKKKKKKKKKK.."]
 
 
 # ---------------------------------------------------------------- round 3: the farm
@@ -364,8 +382,8 @@ _TOMATO_PLANT = [  # 16x26, a staked vine with fruit; '#' rows trimmed by _plant
     "...LlLLBLLlL....",
     "....LlLBLlL.....",
     "..KKK.lBl.KKK...",
-    ".KRRRK.Bl.KRwK..",
-    ".KRwRK.BlLKRRK..",
+    ".KwRRK.Bl.KwRK..",
+    ".KRRRK.BlLKRRK..",
     ".KRRrK.BLlKRrK..",
     "..KKK.LBlLlKK...",
     "...LLlLBKLL.....",
@@ -373,7 +391,7 @@ _TOMATO_PLANT = [  # 16x26, a staked vine with fruit; '#' rows trimmed by _plant
     "...L..lBl.LlL...",
     "......lBKKK.....",
     "...KKKLBKRRK....",
-    "..KRwRKBKRwrK...",
+    "..KwRRKBKwRrK...",
     "..KRRrKBKRrrK...",
     "...KKKlBlKKK....",
     "....LLlBLlLL....",
@@ -440,6 +458,23 @@ SPRITES = {
     "tomatoOrangeMany": _with_holes(_TOMATO_ORANGE, _HOLES_MANY),
     "tomatoGreenMany": _with_holes(_TOMATO_GREEN, _HOLES_MANY),
     "holesIcon": _ICON_HOLES,
+    "tomatoBruised": _TOMATO_BRUISED,
+    "tomatoRotten": _TOMATO_ROTTEN,
+    "gohan": _gohan("idle"),
+    "gohanTalk": _gohan("talk"),
+    "gohanHappy": _gohan("happy"),
+    "gohanTired": _gohan("tired"),
+    "gohanThinking": _gohan("thinking"),
+    "gohanPortrait": _gohan_portrait("idle"),
+    "gohanPortraitTalk": _gohan_portrait("talk"),
+    "gohanPortraitHappy": _gohan_portrait("happy"),
+    "gohanPortraitTired": _gohan_portrait("tired"),
+    "gohanPortraitThinking": _gohan_portrait("thinking"),
+    "tomatoPlant": _plant({}),
+    "tomatoPlantGreen": _plant({"R": "u", "r": "L", "w": "u"}),
+    "soil": _SOIL_ROW,
+    "fence": _FENCE,
+    "wrench": _WRENCH,
     "neuronOn": _NEURON_ON,
     "neuronOff": _NEURON_OFF,
     "basket": _BASKET,

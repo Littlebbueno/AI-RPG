@@ -1641,6 +1641,8 @@ if __name__ == "__main__":
     build_help_all()
     import holes_screens
     holes_screens.build_all()
+    import gohan_screens
+    gohan_screens.build_all()
     build_swift_pixelart()
     build_swift_font()
     build_swift_palette()

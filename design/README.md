@@ -364,3 +364,31 @@ button widths and the icon scale; do not squeeze the text.
     the neuron must keep its on/off look.
   - Output label `good?`; legend `good` / `bad` / `stronger`.
 - Confidence percentages and weights in the references are illustrative. The numbers in the spec rule.
+
+## Round 3: Gohan, the field and the opening (proposal for specs 012 and 013)
+
+| File | What it shows |
+|---|---|
+| `screens/11-gohan-sheet.png` | Gohan in 5 moods (full body 18x28) and portraits (18x20), Wally unchanged, tomato states (good, green, few/many holes, bruised, rotten) and field pieces. |
+| `screens/11-opening-1.png` | Sunset, Gohan tired among his tomatoes. Gohan speaks (portrait + indigo name tab). |
+| `screens/11-opening-2.png` | Night, Gohan builds a sleeping Wally on his crate workbench. |
+| `screens/11-opening-3.png` | Morning, Wally wakes up next to a happy Gohan. Wally speaks (teal name tab). |
+
+**Gohan, character rules**
+- Kind, wise, tired old farmer: round face, bald crown with silver sides, bushy white brows, soft white beard,
+  indigo work shirt, sand apron with a tomato in the pocket, wooden cane.
+- The eyes are always **round dots**, in every mood: no slits, no line eyes. No hat, no written accent, no caricature.
+  Moods change only brows, cheeks, mouth, a sweat drop (tired) and the hand on the beard (thinking).
+
+**Sprites**
+- `gohan`, `gohanTalk`, `gohanHappy`, `gohanTired`, `gohanThinking`: 18x28. In scenes use `PixelScale.sprite * 2` (8 pt per px), feet on the ground line.
+- `gohanPortrait*`: the same moods as head and shoulders, 18x20. In the dialogue bar, scale 2, bottom on the grass line,
+  in Wally's slot.
+- Tomato states for story beats: `tomatoBruised`, `tomatoRotten`. Gameplay still uses only `tomato(redness:holes:)`.
+- Field: `tomatoPlant` / `tomatoPlantGreen` (16x26, staked vine), `soil` (16x6 tile), `fence` (16x10 tile), `wrench` (9x9).
+
+**Split dialogue (013)**
+- The speaker's sprite sits in the bar's left slot.
+- A name tab sits on the bubble's top-left edge: GOHAN on indigo with cream text, WALLY on teal with ink text.
+  Same bubble, same font and next arrow as spec 006.
+- The lines in the opening references are placeholders; Produto owns the final text.
