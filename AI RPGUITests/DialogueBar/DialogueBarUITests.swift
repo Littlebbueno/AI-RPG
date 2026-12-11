@@ -2,7 +2,7 @@
 //  DialogueBarUITests.swift
 //  AI RPGUITests
 //
-//  Spec 006 · Pip's speech bubble at the bottom of the screen. Acceptance criteria 1–7.
+//  Spec 006 · Wally's speech bubble at the bottom of the screen. Acceptance criteria 1–7.
 //  Written blind from docs/specs/006-speech-bubble-bottom.md (and the identifiers of
 //  specs 003–005). AC8 is covered by the existing tests; AC9–10 are visual reviews.
 //  The Train launch adds `-skipIntros` (spec 007) so the Train help intro does not block `train.train`.
@@ -47,34 +47,34 @@ final class DialogueBarUITests: XCTestCase {
     }
 
     /// AC1–AC6 for one scene in its current state.
-    /// - Lower half: `frame.minY >= window.midY` for the bubble text and Pip.
-    /// - Side by side: the vertical ranges of Pip and the bubble text overlap.
+    /// - Lower half: `frame.minY >= window.midY` for the bubble text and Wally.
+    /// - Side by side: the vertical ranges of Wally and the bubble text overlap.
     /// - No on-screen button intersects the bubble text, except `<scene>.dialogueNext`
     ///   and a button that wraps the whole bubble (the tappable bubble itself).
     @MainActor
     private func assertDialogueBar(_ scene: String, _ state: String,
                                    file: StaticString = #filePath, line: UInt = #line) {
         let dialogue = element("\(scene).dialogue")
-        let pip = element("\(scene).pip")
+        let wally = element("\(scene).wally")
         XCTAssertTrue(dialogue.waitForExistence(timeout: 5), "\(scene).dialogue missing (\(state))", file: file, line: line)
-        XCTAssertTrue(pip.waitForExistence(timeout: 5), "\(scene).pip missing (\(state))", file: file, line: line)
+        XCTAssertTrue(wally.waitForExistence(timeout: 5), "\(scene).wally missing (\(state))", file: file, line: line)
 
         let window = app.windows.firstMatch.frame
         let d = dialogue.frame
-        let p = pip.frame
+        let p = wally.frame
         let tolerance: CGFloat = 0.5
 
         XCTAssertGreaterThanOrEqual(d.minY + tolerance, window.midY,
             "\(scene).dialogue not in the lower half (\(state)): minY \(d.minY), window midY \(window.midY)",
             file: file, line: line)
         XCTAssertGreaterThanOrEqual(p.minY + tolerance, window.midY,
-            "\(scene).pip not in the lower half (\(state)): minY \(p.minY), window midY \(window.midY)",
+            "\(scene).wally not in the lower half (\(state)): minY \(p.minY), window midY \(window.midY)",
             file: file, line: line)
         XCTAssertLessThanOrEqual(d.maxY, window.maxY + tolerance,
             "\(scene).dialogue runs off the bottom of the window (\(state))", file: file, line: line)
 
         XCTAssertTrue(p.minY < d.maxY && d.minY < p.maxY,
-            "\(scene).pip \(p) and \(scene).dialogue \(d) are not side by side (\(state))", file: file, line: line)
+            "\(scene).wally \(p) and \(scene).dialogue \(d) are not side by side (\(state))", file: file, line: line)
 
         let inner = d.insetBy(dx: 1, dy: 1)
         for b in app.buttons.allElementsBoundByIndex where b.exists && b.isHittable {
@@ -121,19 +121,19 @@ final class DialogueBarUITests: XCTestCase {
             XCTAssertTrue(waitFor(basket, "enabled == true"), "basket disabled while sorting")
             basket.tap()
         }
-        XCTAssertTrue(waitFor(button("teach.train"), "enabled == true"), "teach.train not enabled after 6 apples")
-        assertDialogueBar("teach", "6 apples sorted")
-        assertHittable("teach.train", "6 apples sorted")
-        assertHittable("teach.undo", "6 apples sorted")
+        XCTAssertTrue(waitFor(button("teach.train"), "enabled == true"), "teach.train not enabled after 6 tomatoes")
+        assertDialogueBar("teach", "6 tomatoes sorted")
+        assertHittable("teach.train", "6 tomatoes sorted")
+        assertHittable("teach.undo", "6 tomatoes sorted")
 
         for i in 6..<12 {
             let basket = i.isMultiple(of: 2) ? ripe : notYet
             XCTAssertTrue(waitFor(basket, "enabled == true"), "basket disabled while sorting")
             basket.tap()
         }
-        XCTAssertTrue(waitFor(element("teach.progress"), "label == %@", "12 of 12 apples sorted"))
-        assertDialogueBar("teach", "12 apples sorted")
-        assertHittable("teach.train", "12 apples sorted")
+        XCTAssertTrue(waitFor(element("teach.progress"), "label == %@", "12 of 12 tomatoes sorted"))
+        assertDialogueBar("teach", "12 tomatoes sorted")
+        assertHittable("teach.train", "12 tomatoes sorted")
     }
 
     // MARK: Train (AC2, AC5–7)
