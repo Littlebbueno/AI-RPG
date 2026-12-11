@@ -27,6 +27,19 @@ Extra labels: `design-ok`, `code-ok` (review results on the PR), `bloqueada` (pa
 Whoever moves the work changes the label (`gh issue edit N --add-label X --remove-label Y`)
 **and** sends a message to the next owner. A label change alone wakes nobody.
 
+## Only QA runs tests (owner's rule, overrides anything else here)
+Full test suites running in parallel made development slow.
+- **Only QA runs `xcodebuild test`.** QA is the single source of test results.
+- **Dev** never runs `xcodebuild test`. Before `em-teste`, only make sure it compiles
+  (`xcodebuild build`, or `build-for-testing` if you changed something the tests use)
+  and check visually in the simulator if needed. Dev never edits files in
+  `AI RPGTests` / `AI RPGUITests` (tests are QA's, written blind).
+- **QA** runs the full suite **once per PR candidate** and records the result on the
+  PR or issue, so Revisor can see it.
+- **Revisor** does not re-run the suite: trust QA's recorded result and review the code
+  (run a build only if in doubt).
+- If code changes after QA's verdict, that is a new candidate: Dev sends it back to QA.
+
 ## The flow
 1. **Produto + Design (in parallel).** Produto writes ONE spec, Design prepares that
    feature's visual reference. As soon as one spec is ready, Produto publishes it
@@ -34,10 +47,11 @@ Whoever moves the work changes the label (`gh issue edit N --add-label X --remov
    messages **Dev, QA and Design** at once. Then starts the next spec. Never batch.
 2. **Dev and QA (in parallel).** Dev implements on `feature/N-slug`. QA writes tests on
    `tests/N-slug`, from the spec only.
-3. **Delivery.** Dev pushes, labels `em-teste`, messages QA with branch + short note +
+3. **Delivery.** Dev checks that it compiles (no tests), pushes, labels `em-teste`, messages QA with branch + short note +
    simulator screenshots, then **immediately picks the next work** (see priorities).
 4. **QA verdict.** QA merges the feature branch into a local copy of its test branch and
-   runs everything.
+   runs the full suite once, then records the result (commit, passed/failed counts) in a
+   comment on the issue or PR.
    - Fail: label `reprovado`, message Dev with failures **described as behaviours vs. the
      spec** (never paste test code). Dev fixes with top priority.
    - Pass: QA pushes its test commits **onto `feature/N-slug`**, messages Dev "approved".
@@ -47,8 +61,8 @@ Whoever moves the work changes the label (`gh issue edit N --add-label X --remov
    against the reference. Each comments on the PR and adds `code-ok` / `design-ok`, or
    requests changes and messages Dev. (All agents share one GitHub account, so use labels
    and comments, not GitHub "approve".)
-7. **Merge.** When the PR has both `code-ok` and `design-ok` and CI-equivalent local checks
-   pass (`xcodebuild test`), **Revisor** squash-merges, deletes the branch, labels
+7. **Merge.** When the PR has both `code-ok` and `design-ok` and QA's recorded result for
+   that code is a pass, **Revisor** squash-merges (without re-running tests), deletes the branch, labels
    `concluida`, and messages Produto (so it knows throughput) and Dev (to rebase).
 
 ## No idling: rules for everyone
@@ -93,6 +107,10 @@ Dev asks Produto, who amends the spec and notifies Dev and QA.
 | Design and Revisor | iPhone Air `A4A05E43-9D1E-433A-A8A0-288B55F34B5A` | `/tmp/airpg-dd-<role>` |
 
 ```sh
+# Everyone except QA: compile only
+xcodebuild build -project "AI RPG.xcodeproj" -scheme "AI RPG" \
+  -destination "id=<UDID>" -derivedDataPath /tmp/airpg-dd-<role>
+# QA only: full test suite
 xcodebuild test -project "AI RPG.xcodeproj" -scheme "AI RPG" \
   -destination "id=<UDID>" -derivedDataPath /tmp/airpg-dd-<role> \
   -parallel-testing-enabled NO
