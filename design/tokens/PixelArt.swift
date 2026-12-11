@@ -19,20 +19,26 @@ nonisolated enum PixelArt {
         "Y": PixelColor(hex: 0xFFD45C),  // glow
         "y": PixelColor(hex: 0xFFF3B0),  // glowLight
         "C": PixelColor(hex: 0xFF8C6B),  // coral
-        "R": PixelColor(hex: 0xE8505B),  // appleRed
-        "r": PixelColor(hex: 0xB03049),  // appleRedShade
-        "O": PixelColor(hex: 0xF7A541),  // appleOrange
-        "o": PixelColor(hex: 0xC9702E),  // appleOrangeShade
+        "R": PixelColor(hex: 0xE8505B),  // tomatoRed
+        "r": PixelColor(hex: 0xB03049),  // tomatoRedShade
+        "O": PixelColor(hex: 0xF7A541),  // tomatoOrange
+        "o": PixelColor(hex: 0xC9702E),  // tomatoOrangeShade
         "L": PixelColor(hex: 0x5FBF77),  // leaf
         "l": PixelColor(hex: 0x2F7D5B),  // leafDark
-        "u": PixelColor(hex: 0xB5DB6A),  // appleGreen
+        "u": PixelColor(hex: 0xB5DB6A),  // tomatoGreen
         "B": PixelColor(hex: 0x8A5A3C),  // wood
         "b": PixelColor(hex: 0x5C3A2A),  // woodDark
         "G": PixelColor(hex: 0xB9B3C9),  // stone
         "w": PixelColor(hex: 0xFFFFFF),  // white
+        "k": PixelColor(hex: 0xEDC39C),  // skin
+        "h": PixelColor(hex: 0xC98F6B),  // skinShade
+        "I": PixelColor(hex: 0x4E5BA6),  // indigo
+        "i": PixelColor(hex: 0x343F7E),  // indigoDark
+        "n": PixelColor(hex: 0x7A3F4A),  // bruise
+        "m": PixelColor(hex: 0x9EA57E),  // mold
     ]
 
-    static let pip = PixelSprite(rows: [
+    static let wally = PixelSprite(rows: [
         "......KKKK......",
         ".....KyyYYK.....",
         ".....KYYYYK.....",
@@ -55,7 +61,7 @@ nonisolated enum PixelArt {
         "....KGK..KGK....",
         "....KKK..KKK....",
     ], palette: palette)
-    static let pipHappy = PixelSprite(rows: [
+    static let wallyHappy = PixelSprite(rows: [
         "......KKKK......",
         ".....KyyyyK.....",
         ".....KYYYYK.....",
@@ -78,7 +84,7 @@ nonisolated enum PixelArt {
         "....KGK..KGK....",
         "....KKK..KKK....",
     ], palette: palette)
-    static let pipThinking = PixelSprite(rows: [
+    static let wallyThinking = PixelSprite(rows: [
         "......KKKK......",
         ".....KyyyyK.....",
         ".....KyyyyK.....",
@@ -101,7 +107,7 @@ nonisolated enum PixelArt {
         "....KGK..KGK....",
         "....KKK..KKK....",
     ], palette: palette)
-    static let pipConfused = PixelSprite(rows: [
+    static let wallyConfused = PixelSprite(rows: [
         "......KKKK......",
         ".....KYYYYK.....",
         ".....KYYYYK.....",
@@ -124,7 +130,7 @@ nonisolated enum PixelArt {
         "....KGK..KGK....",
         "....KKK..KKK....",
     ], palette: palette)
-    static let pipSleeping = PixelSprite(rows: [
+    static let wallySleeping = PixelSprite(rows: [
         "......KKKK......",
         ".....KGGGGK.....",
         ".....KGGGGK.....",
@@ -147,7 +153,7 @@ nonisolated enum PixelArt {
         "....KGK..KGK....",
         "....KKK..KKK....",
     ], palette: palette)
-    static let pipBlink = PixelSprite(rows: [
+    static let wallyBlink = PixelSprite(rows: [
         "......KKKK......",
         ".....KyyYYK.....",
         ".....KYYYYK.....",
@@ -170,13 +176,13 @@ nonisolated enum PixelArt {
         "....KGK..KGK....",
         "....KKK..KKK....",
     ], palette: palette)
-    static let appleRed = PixelSprite(rows: [
-        "......KK....",
-        ".....KLLK...",
-        "..KKKKKLKK..",
-        ".KRRRRRRRRK.",
-        "KRRwwRRRRRRK",
-        "KRRwRRRRRRRK",
+    static let tomatoRed = PixelSprite(rows: [
+        ".....KK.....",
+        "...K.Kl.K...",
+        "..KlKlLKlK..",
+        ".KRRlLLlRRK.",
+        "KRwRRlRRRRRK",
+        "KRwRRRRRRRRK",
         "KRRRRRRRRRrK",
         "KRRRRRRRRRrK",
         "KRRRRRRRRrrK",
@@ -184,13 +190,13 @@ nonisolated enum PixelArt {
         "..KKrrrrKK..",
         "....KKKK....",
     ], palette: palette)
-    static let appleOrange = PixelSprite(rows: [
-        "......KK....",
-        ".....KLLK...",
-        "..KKKKKLKK..",
-        ".KOOOOOOOOK.",
-        "KOOwwOOOOOOK",
-        "KOOwOOOOOOOK",
+    static let tomatoOrange = PixelSprite(rows: [
+        ".....KK.....",
+        "...K.Kl.K...",
+        "..KlKlLKlK..",
+        ".KuulLLluuK.",
+        "KOwuOlOuOOOK",
+        "KOwOOuOOOOOK",
         "KOOOOOOOOOoK",
         "KOOOOOOOOOoK",
         "KOOOOOOOOooK",
@@ -198,16 +204,16 @@ nonisolated enum PixelArt {
         "..KKooooKK..",
         "....KKKK....",
     ], palette: palette)
-    static let appleGreen = PixelSprite(rows: [
-        "......KK....",
-        ".....KLLK...",
-        "..KKKKKLKK..",
-        ".KuuuuuuuuK.",
-        "KuuuuuuuuuuK",
-        "KuuuuuuuuuuK",
-        "KuuuuuuuuuLK",
-        "KuuuuuuuuuLK",
-        "KuuuuuuuuLLK",
+    static let tomatoGreen = PixelSprite(rows: [
+        ".....KK.....",
+        "...K.Kl.K...",
+        "..KlKlLKlK..",
+        ".KuulLLluuK.",
+        "KuuuuluuuuuK",
+        "KuuyuuuyuuuK",
+        "KuuyuuuyuuLK",
+        "KuuyuuuyuuLK",
+        "KuuyuuuyuLLK",
         ".KuuuuuuLLK.",
         "..KKLLLLKK..",
         "....KKKK....",
@@ -304,15 +310,15 @@ nonisolated enum PixelArt {
 
     /// Every sprite with its name (previews, design gallery).
     static let all: [(name: String, sprite: PixelSprite)] = [
-        ("pip", pip),
-        ("pipHappy", pipHappy),
-        ("pipThinking", pipThinking),
-        ("pipConfused", pipConfused),
-        ("pipSleeping", pipSleeping),
-        ("pipBlink", pipBlink),
-        ("appleRed", appleRed),
-        ("appleOrange", appleOrange),
-        ("appleGreen", appleGreen),
+        ("wally", wally),
+        ("wallyHappy", wallyHappy),
+        ("wallyThinking", wallyThinking),
+        ("wallyConfused", wallyConfused),
+        ("wallySleeping", wallySleeping),
+        ("wallyBlink", wallyBlink),
+        ("tomatoRed", tomatoRed),
+        ("tomatoOrange", tomatoOrange),
+        ("tomatoGreen", tomatoGreen),
         ("neuronOn", neuronOn),
         ("neuronOff", neuronOff),
         ("basket", basket),
@@ -324,8 +330,8 @@ nonisolated enum PixelArt {
         ("markNo", markNo),
     ]
 
-    /// Apple sprite for a redness value, same buckets as Apple.spokenDescription.
-    static func apple(redness: Double) -> PixelSprite {
-        redness < 1.0 / 3.0 ? appleGreen : (redness < 2.0 / 3.0 ? appleOrange : appleRed)
+    /// Tomato sprite for a redness value, same buckets as Tomato.spokenDescription.
+    static func tomato(redness: Double) -> PixelSprite {
+        redness < 1.0 / 3.0 ? tomatoGreen : (redness < 2.0 / 3.0 ? tomatoOrange : tomatoRed)
     }
 }
