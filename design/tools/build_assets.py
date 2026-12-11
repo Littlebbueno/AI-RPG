@@ -10,6 +10,7 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.dont_write_bytecode = True
 sys.path.insert(0, HERE)
 import art  # noqa: E402
 
@@ -66,7 +67,7 @@ class Art:
                     for i, b in enumerate(r):
                         if b == "#":
                             self.rect(cx + i * scale + off, y + j * scale + off, scale, scale, col)
-                cx += 6 * scale
+                cx += adv(ch) * scale
         return text_width(s, scale)
 
     def line(self, x0, y0, x1, y1, color, dashed=False, thick=1):
@@ -100,8 +101,12 @@ class Art:
         self.img.resize((self.w * scale, self.h * scale), Image.NEAREST).save(path)
 
 
+def adv(ch):
+    return 4 if ch == " " else 6   # narrow space keeps labels like "NOT YET" compact
+
+
 def text_width(s, scale=1):
-    return len(s) * 6 * scale - scale
+    return (sum(adv(c) for c in s) - 1) * scale if s else 0
 
 
 # ------------------------------------------------------------ sprites
@@ -209,18 +214,18 @@ def build_title():
     for x in (22, 76):
         a.sprite(art.SPRITES["sprout"], x, ground - 5)
     a.sprite(art.SPRITES["basket"], 4, ground - 8)
-    a.sprite(art.SPRITES["berryRipe"], 5, ground - 18)
-    a.sprite(art.SPRITES["berryRipe"], 12, ground - 15)
-    a.sprite(art.SPRITES["compost"], 87, ground - 9)
-    a.sprite(art.SPRITES["berryRotten"], 88, ground - 19)
+    a.sprite(art.SPRITES["appleRed"], 5, ground - 18)
+    a.sprite(art.SPRITES["appleRed"], 12, ground - 15)
+    a.sprite(art.SPRITES["crate"], 87, ground - 10)
+    a.sprite(art.SPRITES["appleGreen"], 88, ground - 21)
     # logo
-    t1, t2 = "TINY", "BRAIN"
+    t1, t2 = "PIP", "LEARNS"
     a.text(t1, (W - text_width(t1, 2)) // 2, 18, C["glow"], scale=2, shadow=C["ink"])
     a.text(t2, (W - text_width(t2, 2)) // 2, 36, C["glowLight"], scale=2, shadow=C["ink"])
     # brain network floating above Pip
     network(a, 28, 76)
     # Pip
-    pip = art.SPRITES["pipHappy"]
+    pip = art.SPRITES["pip"]
     a.sprite(pip, (W - 16 * 3) // 2, ground - 21 * 3 + 2, scale=3)
     # START button
     bw, bh = 54, 17
@@ -234,7 +239,7 @@ def build_title():
     img = Image.open(path)
     d = ImageDraw.Draw(img)
     f = ImageFont.truetype(ROUNDED, 54)
-    s = "Teach a little robot to think."
+    s = "Teach a tiny robot brain"
     tw = d.textlength(s, font=f)
     d.text(((img.width - tw) / 2, 56 * EXPORT), s, fill=C["ink"], font=f)
     f2 = ImageFont.truetype(ROUNDED_REG, 40)
@@ -288,15 +293,121 @@ def build_components():
     a.line(50, y + 15, 80, y + 15, C["stone"], dashed=True, thick=1)
     y += 26
     # fruit + destinations
-    for i, n in enumerate(["berryUnripe", "berryRipe", "berryRotten"]):
+    for i, n in enumerate(["appleGreen", "appleOrange", "appleRed"]):
         a.sprite(art.SPRITES[n], 6 + i * 16, y)
     a.sprite(art.SPRITES["basket"], 58, y + 3)
-    a.sprite(art.SPRITES["compost"], 80, y + 2)
+    a.sprite(art.SPRITES["crate"], 84, y + 1)
     y += 18
     # robot moods
-    for i, n in enumerate(["pipIdle", "pipHappy", "pipThinking", "pipConfused", "pipSleeping"]):
+    for i, n in enumerate(["pip", "pipBlink", "pipHappy", "pipThinking", "pipConfused"]):
         a.sprite(art.SPRITES[n], 3 + i * 20, y)
     a.export(os.path.join(OUT_SCREENS, "00-components.png"), 8)
+
+
+
+# ------------------------------------------------------------ teach scene reference (spec 003)
+def wrap(d, text, font, width):
+    words, lines, cur = text.split(), [], ""
+    for w in words:
+        t = (cur + " " + w).strip()
+        if d.textlength(t, font=font) <= width:
+            cur = t
+        else:
+            lines.append(cur)
+            cur = w
+    lines.append(cur)
+    return lines
+
+
+def build_teach(state):
+    """state: 'intro' (line 1, baskets disabled, Next) or 'sorting' (7 sorted, Train enabled)."""
+    a = Art(W, H, bg=C["cream"])
+    # sky band + orchard hills
+    a.rect(0, 0, W, 58, C["lavender"])
+    for y in range(54, 58):
+        for x in range(W):
+            if (x + y) % 2 == 0:
+                a.put(x, y, C["cream"])
+    a.rect(0, 58, W, 3, C["leaf"])  # grass line
+    for x in range(0, W, 2):
+        a.put(x, 61, C["leafDark"])
+    for x in (4, 30, 70, 96):
+        a.sprite(art.SPRITES["sprout"], x, 53)
+    sorting = state == "sorting"
+    # Pip + speech bubble
+    pip = art.SPRITES["pipThinking" if sorting else "pip"]
+    a.sprite(pip, 6, 12, scale=2)
+    bx, by, bw, bh = 42, 10, 57, 34
+    a.panel(bx, by, bw, bh, C["paper"], C["sand"])
+    for i in range(4):  # tail towards Pip
+        a.rect(bx - 1 - i, by + 14 + i, 1 + i, 1, C["paper"])
+        a.put(bx - 2 - i, by + 14 + i, C["ink"])
+    a.rect(bx - 5, by + 18, 5, 1, C["ink"])
+    if not sorting:  # Next arrow button inside bubble (teach.dialogueNext)
+        a.panel(bx + bw - 14, by + bh - 14, 11, 10, C["teal"], C["tealDark"])
+        for i in range(3):
+            a.rect(bx + bw - 10 + i, by + bh - 12 + i, 1, 5 - 2 * i, C["ink"])
+    # current apple on a little stump
+    a.rect(38, 106, 29, 4, C["woodDark"])
+    a.rect(36, 104, 33, 3, C["wood"])
+    a.rect(36, 103, 33, 1, C["ink"])
+    apple = art.SPRITES["appleOrange" if sorting else "appleRed"]
+    sc = 3 if sorting else 2
+    aw = 12 * sc
+    a.sprite(apple, (W - aw) // 2, 103 - aw + sc, scale=sc)
+    # progress dots (12) + text below
+    sorted_n = 7 if sorting else 0
+    for i in range(12):
+        x = (W - (12 * 6 - 2)) // 2 + i * 6
+        a.rect(x, 117, 4, 4, C["ink"])
+        a.rect(x + 1, 118, 2, 2, C["teal"] if i < sorted_n else C["paper"])
+    # baskets as big buttons
+    enabled = sorting
+    for k, (label, spr) in enumerate((("RIPE", "basket"), ("NOT YET", "crate"))):
+        px, py, pw, ph = 6 + k * 48, 134, 45, 46
+        if enabled:
+            a.panel(px, py, pw, ph, C["paper"], C["sand"])
+        else:
+            a.panel(px, py, pw, ph, C["lavender"], C["lavender"], border=C["dusk"])
+        sp = art.SPRITES[spr]
+        sx = px + (pw - len(sp[0]) * 2) // 2
+        a.sprite(sp, sx, py + 6, scale=2)
+        if enabled:  # sorted apples peeking out
+            for j, n in enumerate(["appleRed", "appleRed", "appleOrange"] if k == 0 else ["appleGreen", "appleOrange"]):
+                a.sprite(art.SPRITES[n], sx + 1 + j * 8, py + 1)
+        tw = text_width(label)
+        a.text(label, px + (pw - tw) // 2, py + ph - 14, C["ink"] if enabled else C["dusk"])
+    # Undo + Train Pip
+    uy = 190
+    if sorting:
+        a.panel(6, uy, 30, 17, C["paper"], C["sand"])
+        a.text("UNDO", 6 + (30 - text_width("UNDO")) // 2, uy + 4, C["ink"])
+        a.panel(39, uy, 60, 17, C["teal"], C["tealDark"]); a.rect(41, uy + 1, 56, 1, C["tealLight"])
+        a.text("TRAIN PIP", 39 + (60 - text_width("TRAIN PIP")) // 2, uy + 4, C["ink"])
+    else:
+        a.panel(6, uy, 30, 17, C["lavender"], C["lavender"], border=C["dusk"])
+        a.text("UNDO", 6 + (30 - text_width("UNDO")) // 2, uy + 4, C["dusk"])
+        a.panel(39, uy, 60, 17, C["lavender"], C["lavender"], border=C["dusk"])
+        a.text("TRAIN PIP", 39 + (60 - text_width("TRAIN PIP")) // 2, uy + 4, C["dusk"])
+    # ground
+    a.rect(0, 214, W, H - 214, C["sand"])
+    a.rect(0, 214, W, 2, C["leaf"])
+    path = os.path.join(OUT_SCREENS, f"03-teach-{state}.png")
+    a.export(path, EXPORT)
+    img = Image.open(path)
+    d = ImageDraw.Draw(img)
+    f = ImageFont.truetype(ROUNDED, 44)
+    line = ("I think I've got enough examples. Let's train!" if sorting
+            else "Beep! I'm Pip. My brain is brand new\u2026 it knows nothing yet.")
+    ty = (by + 4) * EXPORT
+    for ln in wrap(d, line, f, (bw - 8) * EXPORT - (0 if sorting else 120)):
+        d.text(((bx + 4) * EXPORT, ty), ln, fill=C["ink"], font=f)
+        ty += 54
+    f2 = ImageFont.truetype(ROUNDED, 42)
+    prog = f"{sorted_n} of 12 apples sorted"
+    tw = d.textlength(prog, font=f2)
+    d.text(((img.width - tw) / 2, 123 * EXPORT), prog, fill=C["ink"], font=f2)
+    img.save(path)
 
 
 # ------------------------------------------------------------ Swift generation
@@ -305,72 +416,35 @@ def swift_color(h):
     return f"Color(red: {r / 255:.3f}, green: {g / 255:.3f}, blue: {b / 255:.3f})"
 
 
-def build_swift_sprites():
+def build_swift_pixelart():
     lines = [
-        "//  PixelSprites.swift  (GENERATED by design/tools/build_assets.py, do not edit by hand)",
-        "//  AI RPG: original pixel art drawn as character grids. Copy into the app target.",
+        "//  PixelArt.swift  (GENERATED by design/tools/build_assets.py, do not edit by hand)",
+        "//  AI RPG original pixel art, transcribed as rows for the spec 002 contract",
+        "//  (PixelColor, PixelSprite are implemented by the Dev in AI RPG/Core/).",
+        "//  Put this file in AI RPG/Core/.",
         "",
-        "import SwiftUI",
-        "",
-        "/// A sprite is rows of palette keys; '.' is transparent.",
-        "struct PixelSprite: Equatable, Sendable {",
-        "    let name: String",
-        "    let rows: [String]",
-        "    var width: Int { rows.first?.count ?? 0 }",
-        "    var height: Int { rows.count }",
-        "",
-        "    /// Palette key -> colour (see AIRPGTheme.Palette).",
-        "    static let keyColors: [Character: Color] = [",
+        "nonisolated enum PixelArt {",
+        "    /// Palette keys used by every sprite. Same colours as AIRPGTheme.Palette.",
+        "    static let palette: [Character: PixelColor] = [",
     ]
-    for (name, _, k, _) in art.PALETTE:
-        lines.append(f'        "{k}": AIRPGTheme.Palette.{name},')
+    for (name, h, k, _) in art.PALETTE:
+        lines.append(f'        "{k}": PixelColor(hex: 0x{h.lstrip("#").upper()}),  // {name}')
     lines += ["    ]", ""]
     for name, rows in art.SPRITES.items():
-        lines.append(f"    static let {name} = PixelSprite(name: \"{name}\", rows: [")
+        lines.append(f"    static let {name} = PixelSprite(rows: [")
         for r in rows:
             lines.append(f'        "{r}",')
-        lines.append("    ])")
+        lines.append("    ], palette: palette)")
     lines.append("")
-    lines.append("    static let all: [PixelSprite] = [" + ", ".join(art.SPRITES) + "]")
-    lines += [
-        "}",
-        "",
-        "/// Draws a PixelSprite crisply. `pixelSize` is points per art pixel",
-        "/// (use AIRPGTheme.PixelScale). Decorative by default; add an accessibilityLabel when it carries meaning.",
-        "struct PixelSpriteView: View {",
-        "    let sprite: PixelSprite",
-        "    var pixelSize: CGFloat = AIRPGTheme.PixelScale.sprite",
-        "    /// Optional colour override per key, e.g. tinting fruit by ripeness: [\"R\": someColor].",
-        "    var recolor: [Character: Color] = [:]",
-        "",
-        "    var body: some View {",
-        "        Canvas { context, _ in",
-        "            for (y, row) in sprite.rows.enumerated() {",
-        "                for (x, key) in row.enumerated() where key != \".\" {",
-        "                    guard let color = recolor[key] ?? PixelSprite.keyColors[key] else { continue }",
-        "                    let rect = CGRect(x: CGFloat(x) * pixelSize, y: CGFloat(y) * pixelSize,",
-        "                                      width: pixelSize, height: pixelSize)",
-        "                    context.fill(Path(rect.insetBy(dx: -0.01, dy: -0.01)), with: .color(color))",
-        "                }",
-        "            }",
-        "        }",
-        "        .frame(width: CGFloat(sprite.width) * pixelSize, height: CGFloat(sprite.height) * pixelSize)",
-        "        .accessibilityHidden(true)",
-        "    }",
-        "}",
-        "",
-        "#Preview(\"Sprites\") {",
-        "    ScrollView {",
-        "        LazyVGrid(columns: [GridItem(.adaptive(minimum: 90))]) {",
-        "            ForEach(PixelSprite.all, id: \\.name) { s in",
-        "                VStack { PixelSpriteView(sprite: s); Text(s.name).font(AIRPGTheme.Typography.caption) }",
-        "            }",
-        "        }.padding()",
-        "    }.background(AIRPGTheme.Palette.cream)",
-        "}",
-        "",
-    ]
-    with open(os.path.join(OUT_TOKENS, "PixelSprites.swift"), "w") as f:
+    lines.append("    /// Every sprite with its name (previews, design gallery).")
+    lines.append("    static let all: [(name: String, sprite: PixelSprite)] = [")
+    for name in art.SPRITES:
+        lines.append(f'        ("{name}", {name}),')
+    lines += ["    ]", "", "    /// Apple sprite for a redness value, same buckets as Apple.spokenDescription.",
+              "    static func apple(redness: Double) -> PixelSprite {",
+              "        redness < 1.0 / 3.0 ? appleGreen : (redness < 2.0 / 3.0 ? appleOrange : appleRed)",
+              "    }", "}", ""]
+    with open(os.path.join(OUT_TOKENS, "PixelArt.swift"), "w") as f:
         f.write("\n".join(lines))
 
 
@@ -386,6 +460,8 @@ def build_swift_font():
         "    static let glyphWidth = 5",
         "    static let glyphHeight = 7",
         "    static let advance = 6",
+        "    static let spaceAdvance = 4",
+        "    static func advance(for ch: Character) -> Int { ch == \" \" ? spaceAdvance : advance }",
         "    static let glyphs: [Character: [String]] = [",
     ]
     for ch, rows in art.FONT.items():
@@ -395,7 +471,7 @@ def build_swift_font():
         "    ]",
         "",
         "    static func width(of text: String) -> Int {",
-        "        max(0, text.count * advance - 1)",
+        "        max(0, text.reduce(0) { $0 + advance(for: $1) } - 1)",
         "    }",
         "}",
         "",
@@ -403,6 +479,7 @@ def build_swift_font():
         "/// the plain string as its accessibility label.",
         "struct PixelText: View {",
         "    let text: String",
+        "    private let label: String",
         "    var color: Color = AIRPGTheme.Palette.ink",
         "    var shadow: Color? = nil",
         "    @ScaledMetric(relativeTo: .title) private var scaledPixel: CGFloat = 1",
@@ -411,6 +488,7 @@ def build_swift_font():
         "    init(_ text: String, color: Color = AIRPGTheme.Palette.ink, shadow: Color? = nil,",
         "         pixelSize: CGFloat = AIRPGTheme.PixelScale.text) {",
         "        self.text = text.uppercased()",
+        "        self.label = text",
         "        self.color = color",
         "        self.shadow = shadow",
         "        self.pixelSize = pixelSize",
@@ -427,9 +505,11 @@ def build_swift_font():
         "            if let shadow { passes.append((shadow, offset)) }",
         "            passes.append((color, 0))",
         "            for (fill, shift) in passes {",
-        "                for (i, ch) in text.enumerated() {",
+        "                var cursor = 0",
+        "                for ch in text {",
+        "                    defer { cursor += PixelFont.advance(for: ch) }",
         "                    guard let rows = PixelFont.glyphs[ch] ?? PixelFont.glyphs[\"?\"] else { continue }",
-        "                    let originX = CGFloat(i * PixelFont.advance) * p + shift",
+        "                    let originX = CGFloat(cursor) * p + shift",
         "                    for (y, row) in rows.enumerated() {",
         "                        for (x, bit) in row.enumerated() where bit == \"#\" {",
         "                            let r = CGRect(x: originX + CGFloat(x) * p, y: CGFloat(y) * p + shift,",
@@ -442,8 +522,8 @@ def build_swift_font():
         "        }",
         "        .frame(width: CGFloat(PixelFont.width(of: text)) * p + offset,",
         "               height: CGFloat(PixelFont.glyphHeight) * p + offset)",
-        "        .accessibilityElement()",
-        "        .accessibilityLabel(text.capitalized)",
+        "        // Seen by VoiceOver and UI tests as a plain Text with the original string.",
+        "        .accessibilityRepresentation { Text(label) }",
         "    }",
         "}",
         "",
@@ -453,7 +533,7 @@ def build_swift_font():
         "",
         "#Preview(\"Pixel font\") {",
         "    VStack(spacing: 16) {",
-        "        PixelText(\"Tiny Brain\", color: AIRPGTheme.Palette.glow, shadow: AIRPGTheme.Palette.ink,",
+        "        PixelText(\"Pip Learns\", color: AIRPGTheme.Palette.glow, shadow: AIRPGTheme.Palette.ink,",
         "                  pixelSize: AIRPGTheme.PixelScale.logo)",
         "        PixelText(\"ABCDEFGHIJKLMNOPQRSTUVWXYZ\", pixelSize: 2)",
         "        PixelText(\"0123456789 !?.,'-:%\", pixelSize: 2)",
@@ -475,7 +555,7 @@ def build_swift_palette():
         "",
         "extension AIRPGTheme {",
         "    /// The whole game palette. Never add colours outside this list.",
-        "    enum Palette {",
+        "    nonisolated enum Palette {",
     ]
     for (n, h, k, role) in art.PALETTE:
         lines.append(f"        /// {h}, sprite key '{k}': {role}")
@@ -490,7 +570,9 @@ if __name__ == "__main__":
     build_palette()
     build_title()
     build_components()
-    build_swift_sprites()
+    build_teach("intro")
+    build_teach("sorting")
+    build_swift_pixelart()
     build_swift_font()
     build_swift_palette()
     print("ok")

@@ -1,9 +1,9 @@
-# Design: visual direction for "Tiny Brain" (AI RPG)
+# Design: visual direction for "Pip Learns" (AI RPG)
 
 Owner: RPG Design agent. Everything in this folder is **original** art, drawn as
 character grids in `tools/art.py` and exported with nearest-neighbour scaling.
-Working title: **Tiny Brain**. The robot is **Pip**. (Produto may rename; the logo
-is just pixel-font text, so a rename is a one-line change.)
+Game name (Produto, spec 002): **Pip Learns**, subtitle **"Teach a tiny robot brain"**.
+The robot is **Pip**. The task (spec 003): sort **apples** into **Ripe** (basket) or **Not yet** (crate).
 
 ## 1. Mood board (in words)
 
@@ -13,7 +13,7 @@ is just pixel-font text, so a rename is a one-line change.)
 | **Pip is the hero** | A small teal robot with a screen face and a glowing antenna bulb. Its face changes with what the network is doing. |
 | **The brain glows** | Neurons are little yellow lamps; connections are visible "wires". Learning is something you *watch*. |
 | **Chunky and readable** | Big pixels (4 pt grid), thick ink outlines, few colours, lots of breathing room. |
-| **Gentle humour** | The "oops meter" (loss), a confused face, a rotten berry with a fly. Mistakes are funny, never punishing. |
+| **Gentle humour** | The "oops meter" (loss), a confused face. Mistakes are funny, never punishing. |
 
 Quality/feel references (looked at for **feel only**; no art, names, layout or story copied):
 - The Swift Student Challenge winners Apple features each year: short guided stories,
@@ -27,12 +27,12 @@ Quality/feel references (looked at for **feel only**; no art, names, layout or s
 |---|---|
 | `palette.png` | The 23 colours (only these, ever). |
 | `sprites/*.png` | Each sprite at 8x. `_sheet.png` = all sprites. |
-| `screens/01-title.png` | **Reference for the title screen** (iPhone Air, 420x912 pt, exported at 3x). |
+| `screens/01-title.png` | **Reference for spec 002, title screen** (iPhone Air, 420x912 pt, exported at 3x). |
+| `screens/03-teach-intro.png`, `03-teach-sorting.png` | **Reference for spec 003, Teach scene**: intro (baskets disabled, Next) and sorting (7 of 12, Train enabled). |
 | `screens/00-components.png` | Buttons (normal/pressed/disabled/secondary), dialogue panel, oops meter, weight legend, fruit, robot moods. |
-| `screens/99-simulator-check.png` | The Swift tokens actually rendered on the simulator (sanity check, not a layout reference). |
 | `tokens/*.swift` | **Drop-in Swift for the Dev** (see section 4). |
 | `tools/art.py` | Source of truth: palette, sprite grids, 5x7 pixel font. |
-| `tools/build_assets.py` | Regenerates every PNG + `PixelSprites.swift`, `PixelFont.swift`, `AIRPGPalette.swift`. Run `python3 -I design/tools/build_assets.py` from the repo root. |
+| `tools/build_assets.py` | Regenerates every PNG + `PixelArt.swift`, `PixelFont.swift`, `AIRPGPalette.swift`. Run `python3 -I design/tools/build_assets.py` from the repo root. |
 
 ## 3. Rules (what Design will check on every PR)
 
@@ -46,39 +46,65 @@ Quality/feel references (looked at for **feel only**; no art, names, layout or s
    Everything that is a sentence uses `AIRPGTheme.Typography` (SF Rounded, Dynamic Type).
 6. **Never colour alone** (VISION accessibility rule):
    - positive weight = **solid** line, negative = **dashed**, strength = **thickness**;
-   - rotten berry = brown **+ mould spots**, ripe = red **+ white shine**;
+   - apple redness = sprite colour (green / orange / red, same buckets as `spokenDescription`) **and** VoiceOver
+     words; apple size = integer sprite scale (`AIRPGTheme.AppleScale`);
    - oops meter = segments **+ a % number + label**;
-   - ripe goes in the **basket**, rotten in the **compost bin** (shape tells, not only colour).
-7. **Pip's face tells the story.** `pipIdle` (waiting), `pipThinking` (training / guessing),
+   - "Ripe" = wicker **basket**, "Not yet" = wooden **crate** (shape + label tell, not only colour).
+7. **Pip's face tells the story.** `pip` (idle, blinks with `pipBlink`), `pipThinking` (training / guessing),
    `pipHappy` (right answer, loss went down), `pipConfused` (wrong answer), `pipSleeping` (before waking up, intro).
 8. Motion: snappy and stepped (`AIRPGTheme.Motion`), idle bob = 1 art pixel. Respect Reduce Motion.
 9. VoiceOver: sprites are decorative by default; give Pip and fruit an `accessibilityLabel` when they carry meaning.
 
 ## 4. How the Dev uses it
 
-Copy the whole `design/tokens/` folder into the `AI RPG/` app target (folders are synchronized, just copy).
-It compiles on its own (checked with `swiftc -typecheck`, Swift 6, iOS 27 simulator SDK).
+| File | Goes to | Notes |
+|---|---|---|
+| `tokens/AIRPGTheme.swift` | `AI RPG/Design/` | spacing, pixel scales, type, motion, semantic colours, apple scale |
+| `tokens/AIRPGPalette.swift` | `AI RPG/Design/` | generated; `AIRPGTheme.Palette` (SwiftUI `Color`) |
+| `tokens/PixelFont.swift` | `AI RPG/Design/` | `PixelText` (pixel font, VoiceOver/UI tests see a plain `Text` with the original string) |
+| `tokens/PixelComponents.swift` | `AI RPG/Design/` | `PixelNotchShape`, `.pixelPanel()`, `PixelButtonStyle`, `OopsMeter` |
+| `tokens/PixelArt.swift` | `AI RPG/Core/` | generated; `PixelArt.pip`, `.pipBlink`, moods, apples, baskets... built on **your** spec 002 `PixelColor` / `PixelSprite` |
+
+`PixelColor`, `PixelSprite` and `PixelSpriteView(sprite:pixelSize:)` are **yours** (spec 002 contract).
+The tokens compile together with a stand-in of those types (checked with `swiftc -typecheck`,
+Swift 5 and 6, `-default-isolation MainActor`, iOS 27 simulator SDK). All token types are `nonisolated`.
 
 ```swift
-PixelText("Tiny", color: AIRPGTheme.Palette.glow, shadow: AIRPGTheme.Palette.ink,
+PixelText("Pip", color: AIRPGTheme.Palette.glow, shadow: AIRPGTheme.Palette.ink,
           pixelSize: AIRPGTheme.PixelScale.logo)
-PixelSpriteView(sprite: .pipHappy, pixelSize: AIRPGTheme.PixelScale.hero)
-PixelSpriteView(sprite: .berryRipe, recolor: ["R": someColor])   // tint by ripeness
+PixelSpriteView(sprite: PixelArt.pip, pixelSize: AIRPGTheme.PixelScale.hero)
+PixelSpriteView(sprite: PixelArt.apple(redness: apple.redness),
+                pixelSize: AIRPGTheme.AppleScale.forSize(apple.size))
 Button { } label: { PixelText("Start") }.buttonStyle(PixelButtonStyle())
-Text("Hmm... show me more berries!").font(AIRPGTheme.Typography.body).pixelPanel()
+Text("Ripe or not yet?").font(AIRPGTheme.Typography.body).pixelPanel()
 OopsMeter(value: loss)   // 0...1
 ```
 
-When the art changes, Design re-runs `build_assets.py` and pushes; the Dev re-copies `design/tokens/`.
+When the art changes, Design re-runs `build_assets.py` and pushes; the Dev re-copies the files.
 
 ## 5. Title screen reference (`screens/01-title.png`), top to bottom
 
 - Sky bands: dusk (top 40 art px = 160 pt), lavender, cream from ~488 pt; a few `star` sprites and single glow pixels.
-- Logo "TINY" / "BRAIN": `PixelText`, `PixelScale.logo` (8 pt), glow / glowLight fill, 1-art-px ink shadow, centred.
-- Subtitle "Teach a little robot to think.": `Typography.headline`, ink.
+- Logo "PIP" / "LEARNS" (two lines; the accessible text of `title.name` must still be "Pip Learns"): `PixelText`, `PixelScale.logo` (8 pt), glow / glowLight fill, 1-art-px ink shadow, centred.
+- Subtitle "Teach a tiny robot brain": `Typography.headline`, ink (Dynamic Type).
 - Floating mini network (2-3-1) above Pip: neurons at `Network.neuronScale`, gently pulsing; one neuron off (stone).
-- Pip `pipHappy` at `PixelScale.hero`, standing on the grass line, idle bob.
-- Ground: 3 art px grass lip (leaf + leafDark), sand soil with paper speckles; basket with ripe berries (left),
-  compost bin with a rotten berry (right), two sprouts.
+- Pip `pip` at `PixelScale.hero`, standing on the grass line; blinks with `pipBlink`; idle bob (off with Reduce Motion).
+- Ground: 3 art px grass lip (leaf + leafDark), sand soil with paper speckles; basket with red apples (left),
+  crate with a green apple (right), two sprouts.
 - START: `PixelButtonStyle(.primary)`, ~216 pt wide, centred, on the ground; caption below in `Typography.callout`.
 - iPad: same composition, content capped at `Layout.maxContentWidth`, sky and ground fill the full width.
+
+## 6. Teach scene reference (`screens/03-teach-*.png`), top to bottom
+
+- Top band (0 to ~232 pt): lavender sky, grass line with sprouts. Pip at `PixelScale.sprite * 2` (8 pt) on the left,
+  `pip` during the intro, `pipThinking` while sorting, `pipHappy` for a short beat after each sort (optional).
+- Speech bubble (`teach.dialogue`): `.pixelPanel()` with a small tail towards Pip, `Typography.body`, grows with
+  Dynamic Type. During the intro a small teal arrow button (`teach.dialogueNext`) sits in its bottom-right corner.
+- Middle: the current apple (`teach.apple`) on a little wooden stump, `PixelArt.apple(redness:)` at
+  `AppleScale.forSize(size)`, bottom-aligned to the stump so bigger apples grow upwards.
+- Progress: 12 small square pips (sorted = teal centre) + `teach.progress` text in `Typography.callout`.
+- Baskets (`teach.ripe`, `teach.notYet`): two big square pixel panels side by side, basket / crate sprite at 8 pt +
+  `PixelText` label ("Ripe", "Not yet"). Disabled = lavender fill + dusk border/text. Optional: sorted apples peek out
+  of the top (1x sprites), and the apple hops into the chosen basket (~0.25 s).
+- Bottom row: `teach.undo` (secondary, small) + `teach.train` "Train Pip" (primary, wide). Disabled look as above.
+- Ground strip at the very bottom (grass + sand).

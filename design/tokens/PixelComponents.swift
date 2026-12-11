@@ -4,7 +4,7 @@
 import SwiftUI
 
 /// Rectangle with 1-art-pixel notched corners: the pixel-art "rounded rect".
-struct PixelNotchShape: Shape {
+nonisolated struct PixelNotchShape: Shape {
     var notch: CGFloat = AIRPGTheme.Shape.notch
 
     func path(in rect: CGRect) -> Path {
@@ -137,8 +137,8 @@ private extension Double {
         Button {} label: { PixelText("Back") }.buttonStyle(PixelButtonStyle(kind: .secondary))
         Button {} label: { PixelText("Test") }.buttonStyle(PixelButtonStyle()).disabled(true)
         HStack(alignment: .top, spacing: AIRPGTheme.Spacing.m) {
-            PixelSpriteView(sprite: .pipThinking)
-            Text("Hmm... is this berry ripe? Show me a few more!")
+            PixelSpriteView(sprite: PixelArt.pipThinking, pixelSize: AIRPGTheme.PixelScale.sprite)
+            Text("Ripe or not yet?")
                 .font(AIRPGTheme.Typography.body)
                 .foregroundStyle(AIRPGTheme.Colors.textPrimary)
         }

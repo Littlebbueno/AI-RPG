@@ -1,10 +1,11 @@
 //  AIRPGTheme.swift
 //  AI RPG design tokens. Copy the whole design/tokens folder into the app target.
-//  Colours live in AIRPGPalette.swift (generated). Visual direction: design/README.md.
+//  Colours live in AIRPGPalette.swift (generated), sprites in PixelArt.swift (generated).
+//  Visual direction: design/README.md.
 
 import SwiftUI
 
-enum AIRPGTheme {
+nonisolated enum AIRPGTheme {
 
     // MARK: Pixel grid
     /// Points per *art pixel*. Everything snaps to a 4 pt grid (1 art pixel at 1x sprite scale).
@@ -119,8 +120,8 @@ enum AIRPGTheme {
         static let oops = Palette.coral
         static let oopsEmpty = Palette.sand
         static let success = Palette.leafDark
-        static let ripe = Palette.berry
-        static let rotten = Palette.rotten
+        static let ripe = Palette.appleRed
+        static let notYet = Palette.appleGreen
     }
 
     // MARK: Network drawing
@@ -132,5 +133,17 @@ enum AIRPGTheme {
         static let negativeDash: [CGFloat] = [8, 8]
         /// Neuron sprite drawn at this scale (8 px -> 32 pt).
         static let neuronScale: CGFloat = 4
+    }
+
+    // MARK: Apples
+    /// Apple size is shown by integer sprite scale (12 px apple), same buckets as
+    /// Apple.spokenDescription: small < 1/3, medium < 2/3, else big.
+    enum AppleScale {
+        static let small: CGFloat = 6    // 72 pt
+        static let medium: CGFloat = 8   // 96 pt
+        static let big: CGFloat = 10     // 120 pt
+        static func forSize(_ size: Double) -> CGFloat {
+            size < 1.0 / 3.0 ? small : (size < 2.0 / 3.0 ? medium : big)
+        }
     }
 }

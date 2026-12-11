@@ -21,14 +21,15 @@ PALETTE = [
     ("glow",       "#FFD45C", "Y", "Neuron active, robot bulb"),
     ("glowLight",  "#FFF3B0", "y", "Robot eyes, neuron core"),
     ("coral",      "#FF8C6B", "C", "Cheeks, negative weight, oops meter"),
-    ("berry",      "#E8505B", "R", "Ripe fruit"),
-    ("berryShade", "#B03049", "r", "Ripe fruit shade"),
+    ("appleRed",   "#E8505B", "R", "Red apple"),
+    ("appleRedShade", "#B03049", "r", "Red apple shade"),
+    ("appleOrange", "#F7A541", "O", "Orange (half-ripe) apple"),
+    ("appleOrangeShade", "#C9702E", "o", "Orange apple shade"),
     ("leaf",       "#5FBF77", "L", "Leaves, success"),
     ("leafDark",   "#2F7D5B", "l", "Leaf shade, success text"),
-    ("unripe",     "#B5DB6A", "u", "Unripe fruit"),
-    ("rotten",     "#8A5A3C", "B", "Rotten fruit"),
-    ("rottenDark", "#5C3A2A", "b", "Rotten fruit shade"),
-    ("mold",       "#C9C46A", "M", "Mold spots"),
+    ("appleGreen", "#B5DB6A", "u", "Green (unripe) apple"),
+    ("wood",       "#8A5A3C", "B", "Basket and crate wood"),
+    ("woodDark",   "#5C3A2A", "b", "Wood shade"),
     ("stone",      "#B9B3C9", "G", "Robot feet, inactive neuron"),
     ("white",      "#FFFFFF", "w", "Shine pixels"),
 ]
@@ -66,6 +67,7 @@ _FACES = {  # 4 rows x 8 interior pixels
     "thinking": ["SSySSSyS", "SSySSSyS", "SSSSSSSS", "SSSSyySS"],
     "confused": ["SSSSSSSS", "SySSSSSS", "SySSSyyy", "SSySySSS"],
     "sleeping": ["SSSSSSSS", "SSSSSSSS", "SyySSyyS", "SSSSSSSS"],
+    "blink":    ["SSSSSSSS", "SSSSSSSS", "yySSSSyy", "SSSyySSS"],
 }
 _BULBS = {
     "idle":     ["KyyYYK", "KYYYYK"],
@@ -73,6 +75,7 @@ _BULBS = {
     "thinking": ["KyyyyK", "KyyyyK"],
     "confused": ["KYYYYK", "KYYYYK"],
     "sleeping": ["KGGGGK", "KGGGGK"],
+    "blink":    ["KyyYYK", "KYYYYK"],
 }
 
 
@@ -90,7 +93,7 @@ def _pip(mood):
 
 
 # ---------------------------------------------------------------- fruit 12x12
-_BERRY = [
+_APPLE = [
     "......KK....",
     ".....KLLK...",
     "..KKKKKLKK..",
@@ -108,15 +111,6 @@ _BERRY = [
 
 def _recolor(rows, mapping):
     return ["".join(mapping.get(ch, ch) for ch in r) for r in rows]
-
-
-def _rotten():
-    rows = _recolor(_BERRY, {"R": "B", "r": "b", "w": "B", "L": "M"})
-    spots = [(5, 6), (6, 7), (7, 3), (8, 7), (4, 8)]  # mold spots: never colour alone
-    rows = [list(r) for r in rows]
-    for (y, x) in spots:
-        rows[y][x] = "M"
-    return ["".join(r) for r in rows]
 
 
 # ---------------------------------------------------------------- small props
@@ -143,17 +137,18 @@ _BASKET = [  # 14 x 9, ripe goes here
     "..KbbbbbbbbK..",
     "...KKKKKKKK...",
 ]
-_COMPOST = [  # 14 x 10, rotten goes here
-    "..KKKKKKKKKK..",
-    ".KllllllllllK.",
+_CRATE = [  # 14 x 11, "Not yet" goes here
     "KKKKKKKKKKKKKK",
-    ".KLLLLLLLLLLK.",
-    ".KLlLLLLLLlLK.",
-    ".KLlLLLLLLlLK.",
-    ".KLLLLLLLLLLK.",
-    ".KLlLLLLLLlLK.",
-    ".KllllllllllK.",
-    "..KKKKKKKKKK..",
+    "KssssssssssssK",
+    "KbbbbbbbbbbbbK",
+    "KKKKKKKKKKKKKK",
+    "KsKssssssssKsK",
+    "KsKssssssssKsK",
+    "KbKbbbbbbbbKbK",
+    "KKKKKKKKKKKKKK",
+    "KsKssssssssKsK",
+    "KbKbbbbbbbbKbK",
+    "KKKKKKKKKKKKKK",
 ]
 _HEART = [
     ".KK.KK.",
@@ -179,18 +174,19 @@ _SPROUT = [
     "...l...",
 ]
 SPRITES = {
-    "pipIdle": _pip("idle"),
+    "pip": _pip("idle"),
     "pipHappy": _pip("happy"),
     "pipThinking": _pip("thinking"),
     "pipConfused": _pip("confused"),
     "pipSleeping": _pip("sleeping"),
-    "berryRipe": _BERRY,
-    "berryUnripe": _recolor(_BERRY, {"R": "u", "r": "L"}),
-    "berryRotten": _rotten(),
+    "pipBlink": _pip("blink"),
+    "appleRed": _APPLE,
+    "appleOrange": _recolor(_APPLE, {"R": "O", "r": "o"}),
+    "appleGreen": _recolor(_APPLE, {"R": "u", "r": "L"}),
     "neuronOn": _NEURON_ON,
     "neuronOff": _NEURON_OFF,
     "basket": _BASKET,
-    "compost": _COMPOST,
+    "crate": _CRATE,
     "heart": _HEART,
     "star": _STAR,
     "sprout": _SPROUT,
