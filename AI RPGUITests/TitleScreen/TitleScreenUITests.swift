@@ -113,13 +113,22 @@ final class TitleScreenUITests: XCTestCase {
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         start.tap()
 
-        // Walk forward through whatever stages are still placeholders.
         let order = ["teach", "train", "test", "wrapUp"]
+        var firstIndex = 0
+        if !element("placeholder.teach").waitForExistence(timeout: 3) {
+            // The teach scene is real (spec 003): jump to the train stage with spec 003's launch argument.
+            app.terminate()
+            app.launchArguments = ["-startStage", "train"]
+            app.launch()
+            firstIndex = 1
+        }
+
+        // Walk forward through whatever stages are still placeholders.
         var checkedTransitions = 0
-        for (index, stage) in order.enumerated() {
+        for index in firstIndex..<(order.count - 1) {
+            let stage = order[index]
             let placeholder = element("placeholder.\(stage)")
-            guard placeholder.waitForExistence(timeout: 3) else { break }
-            guard index + 1 < order.count else { break }
+            guard placeholder.waitForExistence(timeout: 5) else { break }
             let next = button("placeholder.next")
             XCTAssertTrue(next.waitForExistence(timeout: 3), "placeholder.next missing on \(stage)")
             XCTAssertEqual(next.label, "Next")
@@ -132,7 +141,7 @@ final class TitleScreenUITests: XCTestCase {
             checkedTransitions += 1
         }
         if checkedTransitions == 0 {
-            throw XCTSkip("teach stage is no longer a placeholder; placeholder chain covered by later specs")
+            throw XCTSkip("no placeholder stages left; transitions covered by later specs")
         }
     }
 
