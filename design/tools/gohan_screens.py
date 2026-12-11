@@ -158,6 +158,111 @@ def opening3():
     finish(a, "11-opening-3.png", "Beep! Hello, Gohan! I know nothing yet. Teach me?")
 
 
+# ------------------------------------------------------------ spec 012: story stage + title
+STORY = [  # (scene, Gohan pose in the scene, bar speaker sprite, name, text)
+    ("sunset", "gohanTired", "gohanPortraitTired", "GOHAN",
+     "So many tomatoes this year… and my old back is so slow."),
+    ("sunset", "gohanTalk", "gohanPortraitTalk", "GOHAN",
+     "Sorting good tomatoes from bad ones takes me all day."),
+    ("night", "gohanHappy", "gohanPortraitHappy", "GOHAN",
+     "I have an idea! A little robot could sort them for me."),
+    ("night", "gohanThinking", "gohanPortraitThinking", "GOHAN",
+     "A few screws, a tiny brain… and there!"),
+    ("morning", "gohanHappy", "wally", "WALLY",
+     "Beep! Hello? My brain is brand new. I know nothing yet."),
+    ("morning", "gohanHappy", "gohanPortraitHappy", "GOHAN",
+     "Good morning, Wally! Let's pick good tomatoes to teach you."),
+    ("morning", "gohanTalk", "gohanPortraitTalk", "GOHAN",
+     "Will you help me choose? Wally learns from examples."),
+]
+GOHAN_SCENE_Y = FIELD_BOTTOM - 56 + 2      # Gohan (scale 2) feet on the field edge
+
+
+def skip_button(a):
+    """story.skip: secondary pixel button, top right under the status bar, 11 art px = 44 pt tall."""
+    w = B.text_width("SKIP") + 10
+    x, y = W - 6 - w, B.TOP_Y
+    a.panel(x, y, w, 11, C["paper"], C["sand"])
+    a.text("SKIP", x + 5, y + 2, C["ink"])
+
+
+def story(i):
+    scene, pose, speaker, name, text = STORY[i]
+    a = Art(W, H, bg=C["cream"])
+    if scene == "sunset":
+        field(a)
+        a.sprite(art.SPRITES["basket"], 16, FIELD_BOTTOM - 14)
+        for j, n in enumerate(["tomatoRed", "tomatoRedMany", "tomatoGreen"]):
+            a.sprite(art.SPRITES[n], 14 + j * 7, FIELD_BOTTOM - 22)
+        a.sprite(art.SPRITES[pose], 50, GOHAN_SCENE_Y, scale=2)
+    elif scene == "night":
+        field(a, night=True)
+        a.sprite(art.SPRITES["crate"], 58, FIELD_BOTTOM - 22, scale=2)
+        if i == 2:   # the idea: an empty workbench, parts waiting
+            a.sprite(art.SPRITES["neuronOff"], 64, FIELD_BOTTOM - 30)
+            a.sprite(art.SPRITES["wrench"], 76, FIELD_BOTTOM - 31)
+        else:        # built: Wally asleep on the bench
+            a.sprite(art.SPRITES["wallySleeping"], 61, FIELD_BOTTOM - 22 - 21 * 2 + 4, scale=2)
+            a.sprite(art.SPRITES["wrench"], 46, FIELD_BOTTOM - 9)
+        a.sprite(art.SPRITES[pose], 6, GOHAN_SCENE_Y, scale=2)
+    else:
+        field(a, sun=(30, 84))
+        if i == 4:   # wake-up sparkle
+            for (x, y) in ((64, 116), (92, 112), (98, 128)):
+                a.sprite(art.SPRITES["star"], x, y)
+        a.sprite(art.SPRITES[pose], 8, GOHAN_SCENE_Y, scale=2)
+        a.sprite(art.SPRITES["wally"], 60, FIELD_BOTTOM - 42 + 2, scale=2)
+    skip_button(a)
+    speaker_bar(a, speaker, name)
+    finish(a, f"12-story-{i + 1}-{scene}.png", text)
+
+
+def title():
+    """12-title-start.png: Gohan left, Wally centre, a tomato plant right (amends 01-title)."""
+    a = Art(W, H)
+    ground = 176
+    B.sky(a, ground)
+    for (x, y) in [(10, 8), (88, 12), (6, 58), (94, 48), (84, 100)]:
+        a.sprite(art.SPRITES["star"], x, y)
+    for (x, y) in [(30, 6), (80, 4), (6, 26), (100, 30), (92, 70), (12, 92)]:
+        a.put(x, y, C["glowLight"])
+    a.rect(0, ground, W, H - ground, C["sand"])
+    a.rect(0, ground, W, 3, C["leaf"])
+    for x in range(W):
+        if x % 3 == 0:
+            a.put(x, ground - 1, C["leaf"])
+        a.put(x, ground + 3, C["leafDark"] if x % 2 else C["leaf"])
+    for y in range(ground + 8, H, 6):
+        for x in range((y // 6) % 5, W, 9):
+            a.put(x, y, C["paper"])
+    a.text("WALLY", (W - B.text_width("WALLY", 2)) // 2, 18, C["glow"], scale=2, shadow=C["ink"])
+    a.text("LEARNS", (W - B.text_width("LEARNS", 2)) // 2, 36, C["glowLight"], scale=2, shadow=C["ink"])
+    B.network(a, 38, 76)
+    a.sprite(art.SPRITES["gohan"], 0, ground - 56 + 2, scale=2)          # title.gohan
+    a.sprite(art.SPRITES["wally"], 38, ground - 21 * 3 + 2, scale=3)     # title.wally
+    a.sprite(art.SPRITES["tomatoPlant"], 88, ground - 24)                # plant, soil mound on the grass
+    a.sprite(art.SPRITES["sprout"], 30, ground - 5)
+    bw, bh = 54, 17
+    bx, by = (W - bw) // 2, 192
+    a.panel(bx, by, bw, bh, C["teal"], C["tealDark"])
+    a.rect(bx + 2, by + 1, bw - 4, 1, C["tealLight"])
+    a.text("START", bx + (bw - B.text_width("START")) // 2, by + 4, C["ink"])
+    path = os.path.join(B.OUT_SCREENS, "12-title-start.png")
+    a.export(path, EXPORT)
+    img = Image.open(path)
+    d = ImageDraw.Draw(img)
+    f = ImageFont.truetype(ROUNDED, 54)
+    t = "Teach a tiny robot brain"
+    d.text(((img.width - d.textlength(t, font=f)) / 2, 56 * EXPORT), t, fill=C["ink"], font=f)
+    f2 = ImageFont.truetype(B.ROUNDED_REG, 40)
+    t2 = "About 3 minutes · works offline"
+    d.text(((img.width - d.textlength(t2, font=f2)) / 2, 212 * EXPORT), t2, fill=C["ink"], font=f2)
+    img.save(path)
+
+
 def build_all():
     sheet(); opening1(); opening2(); opening3()
+    for i in range(len(STORY)):
+        story(i)
+    title()
     print("gohan refs ok")

@@ -392,3 +392,23 @@ button widths and the icon scale; do not squeeze the text.
 - A name tab sits on the bubble's top-left edge: GOHAN on indigo with cream text, WALLY on teal with ink text.
   Same bubble, same font and next arrow as spec 006.
 - The lines in the opening references are placeholders; Produto owns the final text.
+
+## Spec 012: opening story and new title
+
+References: `screens/12-story-1..7-<scene>.png` (one per line of `Story.opening`) and `screens/12-title-start.png`.
+
+| Line | Scene | Bar portrait | Gohan in scene | Scene props |
+|---|---|---|---|---|
+| 1 | sunset | `gohanPortraitTired` | `gohanTired` x50 | basket of tomatoes |
+| 2 | sunset | `gohanPortraitTalk` | `gohanTalk` x50 | basket of tomatoes |
+| 3 | night | `gohanPortraitHappy` | `gohanHappy` x6 | empty crate, `neuronOff` + `wrench` (the idea) |
+| 4 | night | `gohanPortraitThinking` | `gohanThinking` x6 | `wallySleeping` on the crate, wrench on the ground |
+| 5 | morning | `wally` (WALLY tab, teal) | `gohanHappy` x8 | `wally` awake x60, 3 sparkle stars |
+| 6 | morning | `gohanPortraitHappy` | `gohanHappy` x8 | `wally` x60 |
+| 7 | morning | `gohanPortraitTalk` | `gohanTalk` x8 | `wally` x60 |
+
+- Scenes reuse the field: sunset = sun low right (78,92), night = night/dusk bands + crescent moon, morning = sun left (30,84). Characters at scale 2, feet on the field edge.
+- `story.skip`: paper/sand secondary button top right under the status bar, 11 art px (44 pt) tall, visible text "SKIP", accessibility label "Skip story". It sits far above the bubble.
+- `story.dialogue` + `story.portrait` live in the bottom bar (lower half). Name tab: GOHAN indigo/cream, WALLY teal/ink. Next arrow bottom right of the bubble, 44 pt hit area.
+- Every line fits the bubble with the arrow reserve (build asserts).
+- Title: Gohan (`gohan`, scale 2) left on the grass, Wally (scale 3) centre, `tomatoPlant` right; the basket and crate are gone. Logo, subtitle, START and footer unchanged from `01-title.png`.
