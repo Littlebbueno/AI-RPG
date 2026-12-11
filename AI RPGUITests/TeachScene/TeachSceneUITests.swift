@@ -13,9 +13,9 @@ final class TeachSceneUITests: XCTestCase {
     private var app: XCUIApplication!
 
     private let intro = [
-        "Beep! I'm Wally. My brain is brand new… it knows nothing yet.",
-        "Can you teach me which tomatoes are good?",
-        "Tip: good tomatoes are red, big and have no holes. Drop each tomato in a basket!",
+        "Beep! I'm ready to learn. Which tomatoes are good?",
+        "Look at each tomato: how red it is, how big it is, and whether it has holes.",
+        "Good tomatoes are red, big and have no holes. Drop each tomato in a basket!",
     ]
     private let askLine = "Good or bad?"
     private let enoughLine = "I think I've got enough examples. Let's train!"

@@ -16,14 +16,14 @@ final class TestSceneUITests: XCTestCase {
     private let perfectLine = "6 of 6! I learned the idea, not just your examples!"
     private let badDataLine = "This Wally never saw a tomato with holes. Now it calls holey ones good!"
     private let wrapLines = [
-        "You trained a real neural network! My brain has 21 numbers, and training nudged them until my guesses got good.",
+        "You trained a real neural network! Wally's brain has 21 numbers, and training nudged them until his guesses got good.",
         "Good, varied examples matter. A robot that never saw a tomato with holes gets fooled.",
         "Chatbots use the same idea, with billions of numbers, trained on tons of text to guess the next word.",
         "Your turn! I read a few sentences. Which word comes next? Good tomatoes are red and…",
         "The end. Thanks for teaching me!",
     ]
     private let afterWordLine = "\"big\" came next most often in what I read. That's next-word guessing!"
-    private let teachIntro1 = "Beep! I'm Wally. My brain is brand new… it knows nothing yet."
+    private let teachIntro1 = "Beep! I'm ready to learn. Which tomatoes are good?"
 
     /// spokenDescription of Exam.newTomatoes, in order (derived from the spec 003 rule).
     private let newTomatoDescriptions = [

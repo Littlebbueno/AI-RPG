@@ -12,7 +12,7 @@ final class TrainSceneUITests: XCTestCase {
 
     private var app: XCUIApplication!
 
-    private let startLine = "Press Train and watch my brain learn!"
+    private let startLine = "Press Train and watch Wally's brain learn!"
     private let agreeLine = "I agree with all your examples now!"
     private let mixLine = "I still mix some up. Train me again?"
 
@@ -107,7 +107,7 @@ final class TrainSceneUITests: XCTestCase {
     @MainActor
     func testStaticLabels() throws {
         launchAtTrain()
-        XCTAssertEqual(element("train.wally").label, "Wally, a tiny robot")
+        XCTAssertEqual(element("train.gohan").label, "Gohan, an old farmer")
         XCTAssertEqual(element("train.brain").label, "Wally's brain: 3 inputs, 4 hidden neurons, 1 output")
         XCTAssertEqual(element("train.oops").label, "Oops meter")
         XCTAssertTrue(element("train.chart").exists, "train.chart missing")
