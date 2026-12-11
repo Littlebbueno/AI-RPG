@@ -89,6 +89,12 @@ Only the story and the characters do:
   apprentice.**
 - All art is 100% original.
 
+- **Holes.** A tomato has a third visible trait: **holes** (bug holes and spots). A
+  good tomato is red, big **and** has no holes, so a beautiful but holey tomato is bad.
+  Pip's old "Ripe / Not yet" labels become **Good / Bad**. The network now has 3 inputs
+  (red, size, holes).
+
 Round 3 specs, in order: 010 rename Pip→Wally and apples→tomatoes (new tomato art);
-011 Gohan and the new opening story; 012 dialogue split between Gohan and Wally in the
-scenes; 013 tomato app icon; 014 updated README.
+011 tomato holes: third input, Good/Bad labels, text updates; 012 Gohan and the new
+opening story; 013 dialogue split between Gohan and Wally in the scenes; 014 tomato app
+icon; 015 updated README.
