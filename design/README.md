@@ -34,6 +34,7 @@ Quality/feel references (looked at for **feel only**; no art, names, layout or s
 | `screens/06-wrap-line1.png`, `06-wrap-words.png`, `06-wrap-picked.png`, `06-wrap-end.png` | Wrap-up reference (spec 005). |
 | `screens/07-bubble-*.png` | **Spec 006 (current layout)**: Pip's dialogue bar at the bottom in Teach, Train, Test and Wrap-up (12 states). Supersedes the *layout* of 03–06; content and colours of 03–06 still apply. |
 | `screens/08-oops-*.png`, `09-brain-*.png` | **Specs 007 + 008 (current Train layout)**: labelled brain + legend + "?", Oops panel with caption + "?", the help sequences with highlights. Supersedes `07-bubble-train-*`. |
+| `icon/` | **App icon (spec 009)**: `sketch-1..3.png` + `previews.png` (60 px), the finals `AppIcon.png`, `AppIcon-Dark.png`, `AppIcon-Tinted.png` (1024) + `final-preview-60.png`. Drawn by `tools/icon.py`. |
 | `screens/00-components.png` | Buttons (normal/pressed/disabled/secondary), dialogue panel, oops meter, weight legend, fruit, robot moods. |
 | `tokens/*.swift` | **Drop-in Swift for the Dev** (see section 4). |
 | `tools/art.py` | Source of truth: palette, sprite grids, 5x7 pixel font. |
@@ -303,4 +304,34 @@ States:
 **Fit**: everything fits above the button row on iPhone Air with about 16 pt to spare.
 - On short iPhones, shrink only the chart, down to its 32 pt minimum.
 - On iPad, keep the brain panel at about 3:2 and scale it.
+
+## 12. App icon (spec 009): `icon/`
+
+Every icon is drawn on a 32x32 pixel grid with the game palette and scaled x32 (nearest
+neighbour) to 1024 px. To rebuild: `python3 -I design/tools/icon.py`.
+
+**Sketches** (`icon/previews.png` shows them at 60 px):
+1. **Cut apple, brain for seeds.** A red-skinned apple cut in half on a teal sky, with a tiny glowing network where the seeds would be.
+2. **Network to apple.** A 3-column pixel network whose links converge on a red apple, on a dusk sky.
+3. **Circuit-brain apple.** A red apple with circuit traces and Pip's antenna bulb instead of a stem.
+
+**Chosen: sketch 1, refined into `AppIcon.png`.**
+- **It tells the lesson in one image:** the brain lives *inside* the apple, so the game is "a tiny brain that learns about apples".
+- **It reads at 60 px:** one big shape (the cut apple) on a flat sky, plus 5 neurons with ink rings. Sketch 2 turns into thin lines at that size.
+- **It doesn't look like other icons:** no robot face and no "Pip in the middle". Sketch 3 read as a bomb or a Christmas ornament.
+
+**What changed from the sketch:**
+- The apple is a bit bigger, with two shoulders.
+- The network is cut to 2-2-1. The neurons get ink rings so they don't melt into the cream flesh.
+- The answer neuron is bigger and fully lit, the "ripe!" moment.
+
+**Three appearances, same drawing:**
+- **Standard** (`AppIcon.png`): teal sky dithered into tealDark, no alpha channel.
+- **Dark** (`AppIcon-Dark.png`): the same apple on an ink-to-night sky, with glowLight stars.
+- **Tinted** (`AppIcon-Tinted.png`): greyscale on transparent, with hand-picked greys rather than plain luminance. The flesh goes dark grey, and the skin, links and neurons go light, so the network still reads once iOS tints it.
+
+**Review checklist for the PR:**
+- The simulator home screen shows the icon crisp (no blur).
+- The apple and the 5 dots are readable.
+- Dark and tinted read as the same icon.
 
