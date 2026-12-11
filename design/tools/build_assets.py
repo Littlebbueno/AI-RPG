@@ -1,0 +1,496 @@
+"""Build AI RPG design assets from art.py.
+
+Usage:  python3 -I design/tools/build_assets.py   (from the repo root)
+Writes: design/sprites/*.png, design/screens/*.png, design/tokens/PixelSprites.swift,
+        design/tokens/PixelFont.swift
+"""
+import os
+import sys
+
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import art  # noqa: E402
+
+DESIGN = os.path.dirname(HERE)
+OUT_SPRITES = os.path.join(DESIGN, "sprites")
+OUT_SCREENS = os.path.join(DESIGN, "screens")
+OUT_TOKENS = os.path.join(DESIGN, "tokens")
+for d in (OUT_SPRITES, OUT_SCREENS, OUT_TOKENS):
+    os.makedirs(d, exist_ok=True)
+
+ROUNDED = "/Library/Fonts/SF-Pro-Rounded-Bold.otf"
+ROUNDED_REG = "/Library/Fonts/SF-Pro-Rounded-Medium.otf"
+
+
+def rgb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+C = {name: rgb(h) for (name, h, _, _) in art.PALETTE}
+
+
+# ------------------------------------------------------------ canvas helpers
+class Art:
+    """Canvas in *art pixels*; exported with nearest-neighbour scaling."""
+
+    def __init__(self, w, h, bg=None):
+        self.img = Image.new("RGBA", (w, h), (0, 0, 0, 0) if bg is None else bg + (255,))
+        self.px = self.img.load()
+        self.w, self.h = w, h
+
+    def put(self, x, y, color):
+        if 0 <= x < self.w and 0 <= y < self.h:
+            self.px[x, y] = color + (255,)
+
+    def rect(self, x, y, w, h, color):
+        for yy in range(y, y + h):
+            for xx in range(x, x + w):
+                self.put(xx, yy, color)
+
+    def sprite(self, rows, x, y, scale=1):
+        for j, r in enumerate(rows):
+            for i, ch in enumerate(r):
+                if ch != ".":
+                    self.rect(x + i * scale, y + j * scale, scale, scale, rgb(art.KEY[ch]))
+
+    def text(self, s, x, y, color, scale=1, shadow=None):
+        passes = ([(shadow, 1)] if shadow else []) + [(color, 0)]
+        for col, off in passes:  # whole shadow first, then fill, so fill is never covered
+            cx = x
+            for ch in s.upper():
+                g = art.FONT.get(ch, art.FONT["?"])
+                for j, r in enumerate(g):
+                    for i, b in enumerate(r):
+                        if b == "#":
+                            self.rect(cx + i * scale + off, y + j * scale + off, scale, scale, col)
+                cx += 6 * scale
+        return text_width(s, scale)
+
+    def line(self, x0, y0, x1, y1, color, dashed=False, thick=1):
+        dx, dy = abs(x1 - x0), -abs(y1 - y0)
+        sx, sy = (1 if x0 < x1 else -1), (1 if y0 < y1 else -1)
+        err, n = dx + dy, 0
+        while True:
+            if not dashed or (n // 2) % 2 == 0:
+                for t in range(thick):
+                    self.put(x0, y0 + t, color)
+            if x0 == x1 and y0 == y1:
+                break
+            e2 = 2 * err
+            if e2 >= dy:
+                err += dy
+                x0 += sx
+            if e2 <= dx:
+                err += dx
+                y0 += sy
+            n += 1
+
+    def panel(self, x, y, w, h, fill, shade, border=None):
+        """Pixel panel: 1px ink border with notched corners + 2px bottom shade."""
+        border = border or C["ink"]
+        self.rect(x + 1, y, w - 2, h, border)
+        self.rect(x, y + 1, w, h - 2, border)
+        self.rect(x + 1, y + 1, w - 2, h - 2, fill)
+        self.rect(x + 1, y + h - 3, w - 2, 2, shade)
+
+    def export(self, path, scale):
+        self.img.resize((self.w * scale, self.h * scale), Image.NEAREST).save(path)
+
+
+def text_width(s, scale=1):
+    return len(s) * 6 * scale - scale
+
+
+# ------------------------------------------------------------ sprites
+def build_sprites():
+    for name, rows in art.SPRITES.items():
+        a = Art(len(rows[0]), len(rows))
+        a.sprite(rows, 0, 0)
+        a.export(os.path.join(OUT_SPRITES, f"{name}.png"), 8)
+    # contact sheet
+    names = list(art.SPRITES)
+    cell = 26
+    cols = 5
+    rows_n = (len(names) + cols - 1) // cols
+    sheet = Art(cols * cell, rows_n * (cell + 8), bg=C["cream"])
+    for i, n in enumerate(names):
+        r = art.SPRITES[n]
+        cx, cy = (i % cols) * cell, (i // cols) * (cell + 8)
+        sheet.sprite(r, cx + (cell - len(r[0])) // 2, cy + (cell - len(r)) // 2 + 1)
+    sheet.export(os.path.join(OUT_SPRITES, "_sheet.png"), 8)
+
+
+def build_palette():
+    sw, n = 18, len(art.PALETTE)
+    cols = 6
+    a = Art(cols * sw, ((n + cols - 1) // cols) * (sw + 4), bg=C["cream"])
+    for i, (name, h, _, _) in enumerate(art.PALETTE):
+        x, y = (i % cols) * sw, (i // cols) * (sw + 4)
+        a.panel(x + 1, y + 1, sw - 2, sw - 2, rgb(h), rgb(h))
+    big = 10
+    a.export(os.path.join(DESIGN, "palette.png"), big)
+    # label pass at full res
+    img = Image.open(os.path.join(DESIGN, "palette.png"))
+    d = ImageDraw.Draw(img)
+    f = ImageFont.truetype(ROUNDED_REG, 22)
+    for i, (name, h, _, _) in enumerate(art.PALETTE):
+        x, y = (i % cols) * sw * big, (i // cols) * (sw + 4) * big
+        d.text((x + 12, y + sw * big + 2), f"{name} {h}", fill=C["ink"], font=f)
+    img.save(os.path.join(DESIGN, "palette.png"))
+
+
+# ------------------------------------------------------------ title screen reference
+W, H = 105, 228          # art pixels; 1 art px = 4 pt -> 420 x 912 pt (iPhone Air)
+EXPORT = 12              # 4 pt * 3x
+
+
+def sky(a, ground_y):
+    bands = [(0, "dusk"), (40, "lavender"), (122, "cream")]
+    for y in range(ground_y):
+        name = bands[0][1]
+        for start, n in bands:
+            if y >= start:
+                name = n
+        for x in range(W):
+            a.put(x, y, C[name])
+    # 4px checker dither at each band edge
+    for (start, n), (prev_start, prev) in zip(bands[1:], bands[:-1]):
+        for y in range(start - 4, start):
+            for x in range(W):
+                if (x + y) % 2 == 0 and (y - start) >= -2 or ((x + y) % 4 == 0):
+                    a.put(x, y, C[n])
+
+
+def network(a, x0, y0, active=True):
+    """Tiny 2-3-1 network glyph. Positive weights: solid teal. Negative: dashed coral."""
+    ins = [(x0, y0 + 6), (x0, y0 + 20)]
+    hid = [(x0 + 22, y0), (x0 + 22, y0 + 13), (x0 + 22, y0 + 26)]
+    out = [(x0 + 44, y0 + 13)]
+    w1 = [[1, -1, 1], [1, 1, -1]]
+    w2 = [1, -1, 1]
+    c = lambda p: (p[0] + 4, p[1] + 4)
+    for i, p in enumerate(ins):
+        for j, q in enumerate(hid):
+            (ax, ay), (bx, by) = c(p), c(q)
+            pos = w1[i][j] > 0
+            a.line(ax, ay, bx, by, C["tealDark"] if pos else C["coral"], dashed=not pos, thick=1 if not pos else 2)
+    for j, q in enumerate(hid):
+        (ax, ay), (bx, by) = c(q), c(out[0])
+        pos = w2[j] > 0
+        a.line(ax, ay, bx, by, C["tealDark"] if pos else C["coral"], dashed=not pos, thick=2 if pos else 1)
+    for k, p in enumerate(ins + hid + out):
+        on = active and k not in (3,)
+        a.sprite(art.SPRITES["neuronOn" if on else "neuronOff"], p[0], p[1])
+
+
+def build_title():
+    a = Art(W, H)
+    ground = 176
+    sky(a, ground)
+    # stars
+    for (x, y) in [(10, 8), (88, 12), (6, 58), (94, 48), (84, 100)]:
+        a.sprite(art.SPRITES["star"], x, y)
+    for (x, y) in [(30, 6), (80, 4), (6, 26), (100, 30), (92, 70), (12, 92)]:
+        a.put(x, y, C["glowLight"])
+    # ground: grass lip + soil rows with dither
+    a.rect(0, ground, W, H - ground, C["sand"])
+    a.rect(0, ground, W, 3, C["leaf"])
+    for x in range(W):
+        if x % 3 == 0:
+            a.put(x, ground - 1, C["leaf"])
+        a.put(x, ground + 3, C["leafDark"] if x % 2 else C["leaf"])
+    for y in range(ground + 8, H, 6):
+        for x in range((y // 6) % 5, W, 9):
+            a.put(x, y, C["paper"])
+    # sprouts + props on the ground
+    for x in (22, 76):
+        a.sprite(art.SPRITES["sprout"], x, ground - 5)
+    a.sprite(art.SPRITES["basket"], 4, ground - 8)
+    a.sprite(art.SPRITES["berryRipe"], 5, ground - 18)
+    a.sprite(art.SPRITES["berryRipe"], 12, ground - 15)
+    a.sprite(art.SPRITES["compost"], 87, ground - 9)
+    a.sprite(art.SPRITES["berryRotten"], 88, ground - 19)
+    # logo
+    t1, t2 = "TINY", "BRAIN"
+    a.text(t1, (W - text_width(t1, 2)) // 2, 18, C["glow"], scale=2, shadow=C["ink"])
+    a.text(t2, (W - text_width(t2, 2)) // 2, 36, C["glowLight"], scale=2, shadow=C["ink"])
+    # brain network floating above Pip
+    network(a, 28, 76)
+    # Pip
+    pip = art.SPRITES["pipHappy"]
+    a.sprite(pip, (W - 16 * 3) // 2, ground - 21 * 3 + 2, scale=3)
+    # START button
+    bw, bh = 54, 17
+    bx, by = (W - bw) // 2, 192
+    a.panel(bx, by, bw, bh, C["teal"], C["tealDark"])
+    a.rect(bx + 2, by + 1, bw - 4, 1, C["tealLight"])
+    a.text("START", bx + (bw - text_width("START")) // 2, by + 4, C["ink"])
+    path = os.path.join(OUT_SCREENS, "01-title.png")
+    a.export(path, EXPORT)
+    # subtitle in SF Rounded (Dynamic Type text in the app)
+    img = Image.open(path)
+    d = ImageDraw.Draw(img)
+    f = ImageFont.truetype(ROUNDED, 54)
+    s = "Teach a little robot to think."
+    tw = d.textlength(s, font=f)
+    d.text(((img.width - tw) / 2, 56 * EXPORT), s, fill=C["ink"], font=f)
+    f2 = ImageFont.truetype(ROUNDED_REG, 40)
+    s2 = "About 3 minutes · works offline"
+    tw2 = d.textlength(s2, font=f2)
+    d.text(((img.width - tw2) / 2, 212 * EXPORT), s2, fill=C["ink"], font=f2)
+    img.save(path)
+
+
+# ------------------------------------------------------------ components sheet
+def build_components():
+    a = Art(105, 180, bg=C["cream"])
+    y = 4
+    # buttons: primary, secondary, disabled, pressed
+    a.panel(4, y, 46, 17, C["teal"], C["tealDark"]); a.rect(6, y + 1, 42, 1, C["tealLight"])
+    a.text("TRAIN", 4 + (46 - text_width("TRAIN")) // 2, y + 4, C["ink"])
+    a.panel(55, y, 46, 17, C["paper"], C["sand"])
+    a.text("BACK", 55 + (46 - text_width("BACK")) // 2, y + 4, C["ink"])
+    y += 21
+    a.panel(4, y + 2, 46, 15, C["tealDark"], C["tealDark"])  # pressed: 2px lower, no shade
+    a.text("TRAIN", 4 + (46 - text_width("TRAIN")) // 2, y + 6, C["ink"])
+    a.panel(55, y, 46, 17, C["lavender"], C["lavender"], border=C["dusk"])
+    a.text("TEST", 55 + (46 - text_width("TEST")) // 2, y + 4, C["dusk"])
+    y += 23
+    # dialogue panel with Pip
+    a.panel(4, y, 97, 30, C["paper"], C["sand"])
+    a.sprite(art.SPRITES["pipThinking"], 8, y + 4)
+    a.text("HMM...", 30, y + 6, C["ink"])
+    for i in range(6):
+        a.rect(30, y + 16 + (i // 3) * 4, 0, 0, C["ink"])
+    a.rect(30, y + 16, 60, 1, C["stone"]); a.rect(30, y + 20, 44, 1, C["stone"])
+    y += 34
+    # oops meter (loss): segmented bar, coral filled, numbers + icon (not colour alone)
+    a.text("OOPS", 4, y + 1, C["ink"])
+    a.panel(30, y - 1, 71, 11, C["paper"], C["paper"])
+    for i in range(11):
+        a.rect(32 + i * 6, y + 1, 5, 6, C["coral"] if i < 7 else C["sand"])
+    y += 16
+    a.text("OOPS", 4, y + 1, C["ink"])
+    a.panel(30, y - 1, 63, 11, C["paper"], C["paper"])
+    for i in range(10):
+        a.rect(32 + i * 6, y + 1, 5, 6, C["coral"] if i < 2 else C["sand"])
+    a.sprite(art.SPRITES["heart"], 96, y + 1)
+    y += 16
+    # weights legend: thick solid = strong positive, dashed = negative, thin = weak
+    a.sprite(art.SPRITES["neuronOn"], 4, y)
+    a.sprite(art.SPRITES["neuronOff"], 4, y + 12)
+    a.line(14, y + 4, 44, y + 4, C["tealDark"], thick=3)
+    a.line(14, y + 15, 44, y + 15, C["coral"], dashed=True, thick=2)
+    a.line(50, y + 4, 80, y + 4, C["tealDark"], thick=1)
+    a.line(50, y + 15, 80, y + 15, C["stone"], dashed=True, thick=1)
+    y += 26
+    # fruit + destinations
+    for i, n in enumerate(["berryUnripe", "berryRipe", "berryRotten"]):
+        a.sprite(art.SPRITES[n], 6 + i * 16, y)
+    a.sprite(art.SPRITES["basket"], 58, y + 3)
+    a.sprite(art.SPRITES["compost"], 80, y + 2)
+    y += 18
+    # robot moods
+    for i, n in enumerate(["pipIdle", "pipHappy", "pipThinking", "pipConfused", "pipSleeping"]):
+        a.sprite(art.SPRITES[n], 3 + i * 20, y)
+    a.export(os.path.join(OUT_SCREENS, "00-components.png"), 8)
+
+
+# ------------------------------------------------------------ Swift generation
+def swift_color(h):
+    r, g, b = rgb(h)
+    return f"Color(red: {r / 255:.3f}, green: {g / 255:.3f}, blue: {b / 255:.3f})"
+
+
+def build_swift_sprites():
+    lines = [
+        "//  PixelSprites.swift  (GENERATED by design/tools/build_assets.py, do not edit by hand)",
+        "//  AI RPG: original pixel art drawn as character grids. Copy into the app target.",
+        "",
+        "import SwiftUI",
+        "",
+        "/// A sprite is rows of palette keys; '.' is transparent.",
+        "struct PixelSprite: Equatable, Sendable {",
+        "    let name: String",
+        "    let rows: [String]",
+        "    var width: Int { rows.first?.count ?? 0 }",
+        "    var height: Int { rows.count }",
+        "",
+        "    /// Palette key -> colour (see AIRPGTheme.Palette).",
+        "    static let keyColors: [Character: Color] = [",
+    ]
+    for (name, _, k, _) in art.PALETTE:
+        lines.append(f'        "{k}": AIRPGTheme.Palette.{name},')
+    lines += ["    ]", ""]
+    for name, rows in art.SPRITES.items():
+        lines.append(f"    static let {name} = PixelSprite(name: \"{name}\", rows: [")
+        for r in rows:
+            lines.append(f'        "{r}",')
+        lines.append("    ])")
+    lines.append("")
+    lines.append("    static let all: [PixelSprite] = [" + ", ".join(art.SPRITES) + "]")
+    lines += [
+        "}",
+        "",
+        "/// Draws a PixelSprite crisply. `pixelSize` is points per art pixel",
+        "/// (use AIRPGTheme.PixelScale). Decorative by default; add an accessibilityLabel when it carries meaning.",
+        "struct PixelSpriteView: View {",
+        "    let sprite: PixelSprite",
+        "    var pixelSize: CGFloat = AIRPGTheme.PixelScale.sprite",
+        "    /// Optional colour override per key, e.g. tinting fruit by ripeness: [\"R\": someColor].",
+        "    var recolor: [Character: Color] = [:]",
+        "",
+        "    var body: some View {",
+        "        Canvas { context, _ in",
+        "            for (y, row) in sprite.rows.enumerated() {",
+        "                for (x, key) in row.enumerated() where key != \".\" {",
+        "                    guard let color = recolor[key] ?? PixelSprite.keyColors[key] else { continue }",
+        "                    let rect = CGRect(x: CGFloat(x) * pixelSize, y: CGFloat(y) * pixelSize,",
+        "                                      width: pixelSize, height: pixelSize)",
+        "                    context.fill(Path(rect.insetBy(dx: -0.01, dy: -0.01)), with: .color(color))",
+        "                }",
+        "            }",
+        "        }",
+        "        .frame(width: CGFloat(sprite.width) * pixelSize, height: CGFloat(sprite.height) * pixelSize)",
+        "        .accessibilityHidden(true)",
+        "    }",
+        "}",
+        "",
+        "#Preview(\"Sprites\") {",
+        "    ScrollView {",
+        "        LazyVGrid(columns: [GridItem(.adaptive(minimum: 90))]) {",
+        "            ForEach(PixelSprite.all, id: \\.name) { s in",
+        "                VStack { PixelSpriteView(sprite: s); Text(s.name).font(AIRPGTheme.Typography.caption) }",
+        "            }",
+        "        }.padding()",
+        "    }.background(AIRPGTheme.Palette.cream)",
+        "}",
+        "",
+    ]
+    with open(os.path.join(OUT_TOKENS, "PixelSprites.swift"), "w") as f:
+        f.write("\n".join(lines))
+
+
+def build_swift_font():
+    lines = [
+        "//  PixelFont.swift  (GENERATED by design/tools/build_assets.py, do not edit by hand)",
+        "//  AI RPG original 5x7 bitmap font for the logo, headings and button labels.",
+        "//  Body text uses AIRPGTheme.Typography (SF Rounded, Dynamic Type).",
+        "",
+        "import SwiftUI",
+        "",
+        "enum PixelFont {",
+        "    static let glyphWidth = 5",
+        "    static let glyphHeight = 7",
+        "    static let advance = 6",
+        "    static let glyphs: [Character: [String]] = [",
+    ]
+    for ch, rows in art.FONT.items():
+        key = "\\'" if ch == "'" else ch
+        lines.append(f'        "{key}": [' + ", ".join(f'"{r}"' for r in rows) + "],")
+    lines += [
+        "    ]",
+        "",
+        "    static func width(of text: String) -> Int {",
+        "        max(0, text.count * advance - 1)",
+        "    }",
+        "}",
+        "",
+        "/// Pixel-font text. Scales with Dynamic Type through @ScaledMetric and carries",
+        "/// the plain string as its accessibility label.",
+        "struct PixelText: View {",
+        "    let text: String",
+        "    var color: Color = AIRPGTheme.Palette.ink",
+        "    var shadow: Color? = nil",
+        "    @ScaledMetric(relativeTo: .title) private var scaledPixel: CGFloat = 1",
+        "    var pixelSize: CGFloat = AIRPGTheme.PixelScale.text",
+        "",
+        "    init(_ text: String, color: Color = AIRPGTheme.Palette.ink, shadow: Color? = nil,",
+        "         pixelSize: CGFloat = AIRPGTheme.PixelScale.text) {",
+        "        self.text = text.uppercased()",
+        "        self.color = color",
+        "        self.shadow = shadow",
+        "        self.pixelSize = pixelSize",
+        "    }",
+        "",
+        "    private var p: CGFloat { (pixelSize * scaledPixel).rounded(.down).clamped(min: 1) }",
+        "",
+        "    var body: some View {",
+        "        let p = self.p",
+        "        let offset: CGFloat = shadow == nil ? 0 : Swift.max(1, (p / 2).rounded(.down))",
+        "        Canvas { context, _ in",
+        "            // Whole shadow first, then the fill, so the fill is never covered.",
+        "            var passes: [(Color, CGFloat)] = []",
+        "            if let shadow { passes.append((shadow, offset)) }",
+        "            passes.append((color, 0))",
+        "            for (fill, shift) in passes {",
+        "                for (i, ch) in text.enumerated() {",
+        "                    guard let rows = PixelFont.glyphs[ch] ?? PixelFont.glyphs[\"?\"] else { continue }",
+        "                    let originX = CGFloat(i * PixelFont.advance) * p + shift",
+        "                    for (y, row) in rows.enumerated() {",
+        "                        for (x, bit) in row.enumerated() where bit == \"#\" {",
+        "                            let r = CGRect(x: originX + CGFloat(x) * p, y: CGFloat(y) * p + shift,",
+        "                                           width: p, height: p)",
+        "                            context.fill(Path(r), with: .color(fill))",
+        "                        }",
+        "                    }",
+        "                }",
+        "            }",
+        "        }",
+        "        .frame(width: CGFloat(PixelFont.width(of: text)) * p + offset,",
+        "               height: CGFloat(PixelFont.glyphHeight) * p + offset)",
+        "        .accessibilityElement()",
+        "        .accessibilityLabel(text.capitalized)",
+        "    }",
+        "}",
+        "",
+        "private extension CGFloat {",
+        "    func clamped(min lower: CGFloat) -> CGFloat { Swift.max(lower, self) }",
+        "}",
+        "",
+        "#Preview(\"Pixel font\") {",
+        "    VStack(spacing: 16) {",
+        "        PixelText(\"Tiny Brain\", color: AIRPGTheme.Palette.glow, shadow: AIRPGTheme.Palette.ink,",
+        "                  pixelSize: AIRPGTheme.PixelScale.logo)",
+        "        PixelText(\"ABCDEFGHIJKLMNOPQRSTUVWXYZ\", pixelSize: 2)",
+        "        PixelText(\"0123456789 !?.,'-:%\", pixelSize: 2)",
+        "    }",
+        "    .padding()",
+        "    .background(AIRPGTheme.Palette.lavender)",
+        "}",
+        "",
+    ]
+    with open(os.path.join(OUT_TOKENS, "PixelFont.swift"), "w") as f:
+        f.write("\n".join(lines))
+
+
+def build_swift_palette():
+    lines = [
+        "//  AIRPGPalette.swift  (GENERATED by design/tools/build_assets.py, do not edit by hand)",
+        "",
+        "import SwiftUI",
+        "",
+        "extension AIRPGTheme {",
+        "    /// The whole game palette. Never add colours outside this list.",
+        "    enum Palette {",
+    ]
+    for (n, h, k, role) in art.PALETTE:
+        lines.append(f"        /// {h}, sprite key '{k}': {role}")
+        lines.append(f"        static let {n} = {swift_color(h)}")
+    lines += ["    }", "}", ""]
+    with open(os.path.join(OUT_TOKENS, "AIRPGPalette.swift"), "w") as f:
+        f.write("\n".join(lines))
+
+
+if __name__ == "__main__":
+    build_sprites()
+    build_palette()
+    build_title()
+    build_components()
+    build_swift_sprites()
+    build_swift_font()
+    build_swift_palette()
+    print("ok")
