@@ -16,7 +16,9 @@ struct ContentView: View {
                 TitleView(onStart: flow.advance)
             case .teach:
                 TeachView(flow: flow)
-            case .train, .test, .wrapUp:
+            case .train:
+                TrainView(flow: flow)
+            case .test, .wrapUp:
                 StagePlaceholderView(stage: flow.stage, onNext: flow.advance)
             }
         }
