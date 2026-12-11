@@ -54,6 +54,8 @@ static let answerSpeaker: Speaker     // .wally
 - Train start line (gohan): `Press Train and watch Wally's brain learn!`
 - Train running line (wally): `Thinking… nudging my connections!`
 - Train agree line (wally): `I agree with all your examples now!`
+- Train retry line (the existing "still mix some up, train again?" line, any wording kept as is): wally.
+- `-skipIntros` also skips the Teach intro (criterion 3 needs it); QA updates old tests that tapped it.
 - Train help (`.brain` 6 lines, `.oops` lines): unchanged, all wally.
 - Test start (wally): `New tomatoes I've never seen! Let's see what I learned.`
 - Test perfect (wally): `6 of 6! I learned the idea, not just your examples!`
