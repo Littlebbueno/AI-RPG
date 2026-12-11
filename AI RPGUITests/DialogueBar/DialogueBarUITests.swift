@@ -5,6 +5,7 @@
 //  Spec 006 · Pip's speech bubble at the bottom of the screen. Acceptance criteria 1–7.
 //  Written blind from docs/specs/006-speech-bubble-bottom.md (and the identifiers of
 //  specs 003–005). AC8 is covered by the existing tests; AC9–10 are visual reviews.
+//  The Train launch adds `-skipIntros` (spec 007) so the Train help intro does not block `train.train`.
 //
 
 import XCTest
@@ -40,7 +41,7 @@ final class DialogueBarUITests: XCTestCase {
 
     @MainActor
     private func launch(_ stage: String, screen: String) {
-        app.launchArguments = ["-startStage", stage]
+        app.launchArguments = ["-startStage", stage] + (stage == "train" ? ["-skipIntros"] : [])
         app.launch()
         XCTAssertTrue(element(screen).waitForExistence(timeout: 10), "\(screen) not shown for -startStage \(stage)")
     }
@@ -48,7 +49,7 @@ final class DialogueBarUITests: XCTestCase {
     /// AC1–AC6 for one scene in its current state.
     /// - Lower half: `frame.minY >= window.midY` for the bubble text and Pip.
     /// - Side by side: the vertical ranges of Pip and the bubble text overlap.
-    /// - No on-screen button intersects the bubble text, except `teach.dialogueNext`
+    /// - No on-screen button intersects the bubble text, except `<scene>.dialogueNext`
     ///   and a button that wraps the whole bubble (the tappable bubble itself).
     @MainActor
     private func assertDialogueBar(_ scene: String, _ state: String,
@@ -78,7 +79,7 @@ final class DialogueBarUITests: XCTestCase {
         let inner = d.insetBy(dx: 1, dy: 1)
         for b in app.buttons.allElementsBoundByIndex where b.exists && b.isHittable {
             let id = b.identifier
-            if id == "teach.dialogueNext" || id == "\(scene).dialogue" { continue }
+            if id == "\(scene).dialogueNext" || id == "\(scene).dialogue" { continue }
             let f = b.frame
             if f.insetBy(dx: -1, dy: -1).contains(d) { continue } // the tappable bubble itself
             XCTAssertFalse(f.intersects(inner),
