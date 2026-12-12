@@ -6,21 +6,18 @@ struct WrapUpView: View {
     @Bindable var flow: GameFlow
 
     static let lines = [
-        "You trained a real neural network! Wally's brain has 21 numbers, and training nudged them until his guesses got good.",
-        "Good, varied examples matter. A robot that never saw a tomato with holes gets fooled.",
+        "You trained a real neural network! My brain has 17 numbers, and training nudged them until my guesses got good.",
+        "Good, varied examples matter. A robot that never saw a green apple gets fooled.",
         "Chatbots use the same idea, with billions of numbers, trained on tons of text to guess the next word.",
-        "Your turn! I read a few sentences. Which word comes next? Good tomatoes are red and…",
+        "Your turn! I read a few sentences. Which word comes next? Ripe apples are red and…",
         "The end. Thanks for teaching me!",
     ]
-    /// Who says each line (parallel to `lines`).
-    static let speakers: [Speaker] = [.gohan, .gohan, .gohan, .wally, .wally]
-    static let answerSpeaker: Speaker = .wally
     static let wordLineIndex = 3
     static func answerLine(_ top: String) -> String {
         "\"\(top)\" came next most often in what I read. That's next-word guessing!"
     }
 
-    static let wordGuesses = NextWordModel(sentences: NextWordModel.wallySentences).guesses(after: "and")
+    static let wordGuesses = NextWordModel(sentences: NextWordModel.pipSentences).guesses(after: "and")
 
     @State private var lineIndex = 0
     @State private var picked: String?
@@ -34,26 +31,13 @@ struct WrapUpView: View {
         return Self.lines[lineIndex]
     }
 
-    private var speaker: Speaker {
-        if onWordLine, picked != nil { return Self.answerSpeaker }
-        return Self.speakers[lineIndex]
-    }
-
-    private var gohanFace: PixelSprite {
+    private var pipFace: PixelSprite {
         switch lineIndex {
-        case 0: PixelArt.gohanPortraitHappy
-        case 1: PixelArt.gohanPortraitTalk
-        default: PixelArt.gohanPortraitThinking
-        }
-    }
-
-    private var wallyFace: PixelSprite {
-        switch lineIndex {
-        case 0: PixelArt.wallyHappy
-        case 1: PixelArt.wallyConfused
-        case 2: PixelArt.wallyThinking
-        case Self.wordLineIndex: picked == nil ? PixelArt.wallyThinking : PixelArt.wallyHappy
-        default: PixelArt.wallyHappy
+        case 0: PixelArt.pipHappy
+        case 1: PixelArt.pipConfused
+        case 2: PixelArt.pipThinking
+        case Self.wordLineIndex: picked == nil ? PixelArt.pipThinking : PixelArt.pipHappy
+        default: PixelArt.pipHappy
         }
     }
 
@@ -80,10 +64,9 @@ struct WrapUpView: View {
                 .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
                 .frame(maxWidth: .infinity)
 
-                DialogueBar(speaker: speaker, face: wallyFace, gohanFace: gohanFace, dialogue: dialogue,
-                            wallyIdentifier: "wrap.wally", gohanIdentifier: "wrap.gohan",
-                            speakerIdentifier: "wrap.speaker", dialogueIdentifier: "wrap.dialogue",
-                            wallyScale: DialogueLayout.wallyScale(proxy.size))
+                DialogueBar(face: pipFace, dialogue: dialogue,
+                            pipIdentifier: "wrap.pip", dialogueIdentifier: "wrap.dialogue",
+                            pipScale: DialogueLayout.pipScale(proxy.size))
             }
         }
         .background(AIRPGTheme.Colors.background.ignoresSafeArea())
@@ -125,7 +108,7 @@ struct WrapUpView: View {
                     .padding(.vertical, AIRPGTheme.Spacing.m)
                     .frame(maxHeight: .infinity)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Wally's brain: 3 inputs, 4 hidden neurons, 1 output, 21 numbers: 16 weights + 5 biases")
+                    .accessibilityLabel("Pip's brain: 2 inputs, 4 hidden neurons, 1 output, 17 numbers: 12 weights + 5 biases")
                     .accessibilityIdentifier("wrap.brain")
                     .transition(.opacity)
             }
@@ -138,7 +121,7 @@ struct WrapUpView: View {
     @ViewBuilder private var middle: some View {
         switch lineIndex {
         case 0:
-            Text("21 numbers: 16 weights + 5 biases")
+            Text("17 numbers: 12 weights + 5 biases")
                 .font(AIRPGTheme.Typography.caption)
                 .foregroundStyle(AIRPGTheme.Colors.textSecondary)
                 .accessibilityHidden(true)
@@ -222,14 +205,14 @@ struct WrapUpView: View {
 
 // MARK: - Parts
 
-/// Basket or crate standing on the sky's grass line with one tomato on top.
+/// Basket or crate standing on the sky's grass line with one apple on top.
 private struct Prop: View {
     let container: PixelSprite
     let redness: Double
 
     var body: some View {
         VStack(spacing: -AIRPGTheme.PixelScale.unit * 2) {
-            PixelSpriteView(sprite: PixelArt.tomato(redness: redness), pixelSize: AIRPGTheme.PixelScale.icon)
+            PixelSpriteView(sprite: PixelArt.apple(redness: redness), pixelSize: AIRPGTheme.PixelScale.icon)
             PixelSpriteView(sprite: container, pixelSize: AIRPGTheme.PixelScale.icon)
         }
     }
@@ -282,24 +265,18 @@ private struct WordBar: View {
     }
 }
 
-/// Wally's real 3-4-1 brain on cream: solid teal for positive weights, dashed coral for negative, stone when weak.
+/// Pip's real 2-4-1 brain on cream: solid teal for positive weights, dashed coral for negative, stone when weak.
 private struct WrapBrain: View {
     let network: NeuralNetwork
-    private let sample: [Double] = [0.9, 0.85, 0]
-
-    /// Largest neuron scale (4 / 3 / 2) that keeps at least 8 pt between the hidden neurons.
-    private func scale(forPitch pitch: CGFloat) -> CGFloat {
-        for s in [AIRPGTheme.Network.neuronScale, 3] where pitch >= 8 * s + 8 { return s }
-        return 2
-    }
+    private let sample: [Double] = [0.9, 0.85]
+    private let scale = AIRPGTheme.Network.neuronScale
 
     var body: some View {
         GeometryReader { proxy in
             let w = proxy.size.width, h = proxy.size.height
-            let scale = scale(forPitch: 0.8 * h / CGFloat(max(network.hiddenWeights.count - 1, 1)))
             let snap = { (v: CGFloat) in (v / AIRPGTheme.PixelScale.unit).rounded() * AIRPGTheme.PixelScale.unit }
             let hiddenCount = network.hiddenWeights.count
-            let inputs = [0.2, 0.5, 0.8].map { CGPoint(x: snap(w * 0.1), y: snap(h * $0)) }
+            let inputs = [CGPoint(x: snap(w * 0.1), y: snap(h * 0.3)), CGPoint(x: snap(w * 0.1), y: snap(h * 0.7))]
             let hidden = (0..<hiddenCount).map {
                 CGPoint(x: snap(w * 0.5), y: snap(h * (0.1 + 0.8 * CGFloat($0) / CGFloat(max(hiddenCount - 1, 1)))))
             }
@@ -315,12 +292,12 @@ private struct WrapBrain: View {
                         line(context, hidden[j], output, weight)
                     }
                 }
-                ForEach(0..<inputs.count, id: \.self) { i in neuron(on: true, scale: scale).position(inputs[i]) }
-                ForEach(0..<hiddenCount, id: \.self) { j in neuron(on: activations[j] >= 0.35, scale: scale).position(hidden[j]) }
-                neuron(on: ripe >= 0.35, scale: scale).position(output)
+                ForEach(0..<2, id: \.self) { i in neuron(on: true).position(inputs[i]) }
+                ForEach(0..<hiddenCount, id: \.self) { j in neuron(on: activations[j] >= 0.35).position(hidden[j]) }
+                neuron(on: ripe >= 0.35).position(output)
             }
         }
-        .accessibilityLabel("Wally's brain: 3 inputs, 4 hidden neurons, 1 output")
+        .accessibilityLabel("Pip's brain: 2 inputs, 4 hidden neurons, 1 output")
     }
 
     private func line(_ context: GraphicsContext, _ a: CGPoint, _ b: CGPoint, _ weight: Double) {
@@ -336,7 +313,7 @@ private struct WrapBrain: View {
                                           dash: positive ? [] : AIRPGTheme.Network.negativeDash))
     }
 
-    private func neuron(on: Bool, scale: CGFloat) -> some View {
+    private func neuron(on: Bool) -> some View {
         PixelSpriteView(sprite: on ? PixelArt.neuronOn : PixelArt.neuronOff, pixelSize: scale)
     }
 }

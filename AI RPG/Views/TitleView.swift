@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// First screen: game name, subtitle, Wally idling under a tiny glowing network, one Start button.
+/// First screen: game name, subtitle, Pip idling under a tiny glowing network, one Start button.
 struct TitleView: View {
     let onStart: () -> Void
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -8,18 +8,17 @@ struct TitleView: View {
     /// Pixel scales for this size class (bigger art on iPad, still integer multiples).
     private struct Scales {
         let logo: CGFloat
-        let gohan: CGFloat
-        let wally: CGFloat
-        let plant: CGFloat
+        let hero: CGFloat
         let neuron: CGFloat
+        let prop: CGFloat
         var network: CGSize { CGSize(width: neuron * 54, height: neuron * 32) }
     }
 
     private var scales: Scales {
         sizeClass == .regular
-            ? Scales(logo: 12, gohan: 10, wally: 15, plant: 6, neuron: 6)
-            : Scales(logo: AIRPGTheme.PixelScale.logo, gohan: 7, wally: 10, plant: AIRPGTheme.PixelScale.sprite,
-                     neuron: AIRPGTheme.Network.neuronScale)
+            ? Scales(logo: 12, hero: 16, neuron: 6, prop: AIRPGTheme.PixelScale.icon * 2)
+            : Scales(logo: AIRPGTheme.PixelScale.logo, hero: AIRPGTheme.PixelScale.hero,
+                     neuron: AIRPGTheme.Network.neuronScale, prop: AIRPGTheme.PixelScale.icon)
     }
 
     var body: some View {
@@ -60,13 +59,13 @@ struct TitleView: View {
     private func skyColumn(_ scales: Scales) -> some View {
         VStack(spacing: AIRPGTheme.Spacing.m) {
             VStack(spacing: AIRPGTheme.Spacing.xs) {
-                PixelText("Wally", color: AIRPGTheme.Palette.glow, shadow: AIRPGTheme.Palette.ink,
+                PixelText("Pip", color: AIRPGTheme.Palette.glow, shadow: AIRPGTheme.Palette.ink,
                           pixelSize: scales.logo)
                 PixelText("Learns", color: AIRPGTheme.Palette.glowLight, shadow: AIRPGTheme.Palette.ink,
                           pixelSize: scales.logo)
             }
             .accessibilityRepresentation {
-                Text("Wally Learns")
+                Text("Pip Learns")
                     .accessibilityAddTraits(.isHeader)
             }
             .accessibilityIdentifier("title.name")
@@ -84,23 +83,32 @@ struct TitleView: View {
         }
     }
 
-    /// Gohan on the left, Wally in the middle, a tomato plant on the right; feet on the grass line.
+    /// Pip and the props, bottom pixels resting on the grass line.
     private func stage(_ scales: Scales) -> some View {
         HStack(alignment: .bottom, spacing: 0) {
-            PixelSpriteView(sprite: PixelArt.gohanHappy, pixelSize: scales.gohan)
-                .accessibilityElement()
-                .accessibilityLabel("Gohan, an old farmer")
-                .accessibilityAddTraits(.isImage)
-                .accessibilityIdentifier("title.gohan")
+            ZStack(alignment: .bottom) {
+                // Apples sit inside the basket: drawn first so the basket rim covers their bottoms.
+                HStack(spacing: -scales.prop * 4) {
+                    PixelSpriteView(sprite: PixelArt.appleRed, pixelSize: scales.prop)
+                    PixelSpriteView(sprite: PixelArt.appleRed, pixelSize: scales.prop)
+                        .offset(y: scales.prop * 2)
+                }
+                .padding(.bottom, scales.prop * 4)
+                PixelSpriteView(sprite: PixelArt.basket, pixelSize: scales.prop)
+            }
+            PixelSpriteView(sprite: PixelArt.sprout, pixelSize: scales.prop)
             Spacer(minLength: 0)
-            WallyIdleView(pixelSize: scales.wally, face: PixelArt.wally)
+            PipIdleView(pixelSize: scales.hero, face: PixelArt.pip)
                 .accessibilityElement()
-                .accessibilityLabel("Wally, a tiny robot")
+                .accessibilityLabel("Pip, a tiny robot")
                 .accessibilityAddTraits(.isImage)
-                .accessibilityIdentifier("title.wally")
+                .accessibilityIdentifier("title.pip")
             Spacer(minLength: 0)
-            PixelSpriteView(sprite: PixelArt.tomatoPlant, pixelSize: scales.plant)
-                .accessibilityHidden(true)
+            PixelSpriteView(sprite: PixelArt.sprout, pixelSize: scales.prop)
+            VStack(spacing: 0) {
+                PixelSpriteView(sprite: PixelArt.appleGreen, pixelSize: scales.prop)
+                PixelSpriteView(sprite: PixelArt.crate, pixelSize: scales.prop)
+            }
         }
     }
 

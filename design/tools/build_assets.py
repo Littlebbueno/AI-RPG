@@ -41,7 +41,6 @@ class Art:
         self.img = Image.new("RGBA", (w, h), (0, 0, 0, 0) if bg is None else bg + (255,))
         self.px = self.img.load()
         self.w, self.h = w, h
-        self.labels = []  # pixel text drawn at app scale (3 pt per glyph px) after export
 
     def put(self, x, y, color):
         if 0 <= x < self.w and 0 <= y < self.h:
@@ -98,29 +97,8 @@ class Art:
         self.rect(x + 1, y + 1, w - 2, h - 2, fill)
         self.rect(x + 1, y + h - 3, w - 2, 2, shade)
 
-    def label(self, s, x, y, w, color, glyph_h=7):
-        """Centre pixel text in a box at x..x+w. Long labels drop to the app's
-        PixelScale.icon size (3 pt per glyph pixel instead of 4), like PixelText."""
-        tw = text_width(s)
-        if tw <= w - 6:
-            return self.text(s, x + (w - tw) // 2, y, color)
-        self.labels.append((s, x + w / 2, y + glyph_h / 2, color))
-
     def export(self, path, scale):
-        out = self.img.resize((self.w * scale, self.h * scale), Image.NEAREST)
-        if self.labels:
-            px = out.load(); g = scale * 3 // 4
-            for s, cx, cy, col in self.labels:
-                x0 = round(cx * scale - text_width(s) * g / 2); y0 = round(cy * scale - 7 * g / 2)
-                for ch in s.upper():
-                    for j, r in enumerate(art.FONT.get(ch, art.FONT["?"])):
-                        for i, b in enumerate(r):
-                            if b == "#":
-                                for yy in range(y0 + j * g, y0 + (j + 1) * g):
-                                    for xx in range(x0 + i * g, x0 + (i + 1) * g):
-                                        px[xx, yy] = col + (255,) if len(col) == 3 else col
-                    x0 += adv(ch) * g
-        out.save(path)
+        self.img.resize((self.w * scale, self.h * scale), Image.NEAREST).save(path)
 
 
 def adv(ch):
@@ -236,18 +214,18 @@ def build_title():
     for x in (22, 76):
         a.sprite(art.SPRITES["sprout"], x, ground - 5)
     a.sprite(art.SPRITES["basket"], 4, ground - 8)
-    a.sprite(art.SPRITES["tomatoRed"], 5, ground - 18)
-    a.sprite(art.SPRITES["tomatoRed"], 12, ground - 15)
+    a.sprite(art.SPRITES["appleRed"], 5, ground - 18)
+    a.sprite(art.SPRITES["appleRed"], 12, ground - 15)
     a.sprite(art.SPRITES["crate"], 87, ground - 10)
-    a.sprite(art.SPRITES["tomatoGreen"], 88, ground - 21)
+    a.sprite(art.SPRITES["appleGreen"], 88, ground - 21)
     # logo
-    t1, t2 = "WALLY", "LEARNS"
+    t1, t2 = "PIP", "LEARNS"
     a.text(t1, (W - text_width(t1, 2)) // 2, 18, C["glow"], scale=2, shadow=C["ink"])
     a.text(t2, (W - text_width(t2, 2)) // 2, 36, C["glowLight"], scale=2, shadow=C["ink"])
-    # brain network floating above Wally
+    # brain network floating above Pip
     network(a, 28, 76)
-    # Wally
-    pip = art.SPRITES["wally"]
+    # Pip
+    pip = art.SPRITES["pip"]
     a.sprite(pip, (W - 16 * 3) // 2, ground - 21 * 3 + 2, scale=3)
     # START button
     bw, bh = 54, 17
@@ -286,9 +264,9 @@ def build_components():
     a.panel(55, y, 46, 17, C["lavender"], C["lavender"], border=C["dusk"])
     a.text("TEST", 55 + (46 - text_width("TEST")) // 2, y + 4, C["dusk"])
     y += 23
-    # dialogue panel with Wally
+    # dialogue panel with Pip
     a.panel(4, y, 97, 30, C["paper"], C["sand"])
-    a.sprite(art.SPRITES["wallyThinking"], 8, y + 4)
+    a.sprite(art.SPRITES["pipThinking"], 8, y + 4)
     a.text("HMM...", 30, y + 6, C["ink"])
     for i in range(6):
         a.rect(30, y + 16 + (i // 3) * 4, 0, 0, C["ink"])
@@ -315,13 +293,13 @@ def build_components():
     a.line(50, y + 15, 80, y + 15, C["stone"], dashed=True, thick=1)
     y += 26
     # fruit + destinations
-    for i, n in enumerate(["tomatoGreen", "tomatoOrange", "tomatoRed"]):
+    for i, n in enumerate(["appleGreen", "appleOrange", "appleRed"]):
         a.sprite(art.SPRITES[n], 6 + i * 16, y)
     a.sprite(art.SPRITES["basket"], 58, y + 3)
     a.sprite(art.SPRITES["crate"], 84, y + 1)
     y += 18
     # robot moods
-    for i, n in enumerate(["wally", "wallyBlink", "wallyHappy", "wallyThinking", "wallyConfused"]):
+    for i, n in enumerate(["pip", "pipBlink", "pipHappy", "pipThinking", "pipConfused"]):
         a.sprite(art.SPRITES[n], 3 + i * 20, y)
     a.export(os.path.join(OUT_SCREENS, "00-components.png"), 8)
 
@@ -344,7 +322,7 @@ def wrap(d, text, font, width):
 def build_teach(state):
     """state: 'intro' (line 1, baskets disabled, Next) or 'sorting' (7 sorted, Train enabled)."""
     a = Art(W, H, bg=C["cream"])
-    # sky band + field hills
+    # sky band + orchard hills
     a.rect(0, 0, W, 58, C["lavender"])
     for y in range(54, 58):
         for x in range(W):
@@ -356,12 +334,12 @@ def build_teach(state):
     for x in (4, 30, 70, 96):
         a.sprite(art.SPRITES["sprout"], x, 53)
     sorting = state == "sorting"
-    # Wally + speech bubble
-    pip = art.SPRITES["wallyThinking" if sorting else "wally"]
+    # Pip + speech bubble
+    pip = art.SPRITES["pipThinking" if sorting else "pip"]
     a.sprite(pip, 6, 12, scale=2)
     bx, by, bw, bh = 42, 10, 57, 34
     a.panel(bx, by, bw, bh, C["paper"], C["sand"])
-    for i in range(4):  # tail towards Wally
+    for i in range(4):  # tail towards Pip
         a.rect(bx - 1 - i, by + 14 + i, 1 + i, 1, C["paper"])
         a.put(bx - 2 - i, by + 14 + i, C["ink"])
     a.rect(bx - 5, by + 18, 5, 1, C["ink"])
@@ -369,14 +347,14 @@ def build_teach(state):
         a.panel(bx + bw - 14, by + bh - 14, 11, 10, C["teal"], C["tealDark"])
         for i in range(3):
             a.rect(bx + bw - 10 + i, by + bh - 12 + i, 1, 5 - 2 * i, C["ink"])
-    # current tomato on a little stump
+    # current apple on a little stump
     a.rect(38, 106, 29, 4, C["woodDark"])
     a.rect(36, 104, 33, 3, C["wood"])
     a.rect(36, 103, 33, 1, C["ink"])
-    tomato = art.SPRITES["tomatoOrange" if sorting else "tomatoRed"]
+    apple = art.SPRITES["appleOrange" if sorting else "appleRed"]
     sc = 3 if sorting else 2
     aw = 12 * sc
-    a.sprite(tomato, (W - aw) // 2, 103 - aw + sc, scale=sc)
+    a.sprite(apple, (W - aw) // 2, 103 - aw + sc, scale=sc)
     # progress dots (12) + text below
     sorted_n = 7 if sorting else 0
     for i in range(12):
@@ -394,23 +372,23 @@ def build_teach(state):
         sp = art.SPRITES[spr]
         sx = px + (pw - len(sp[0]) * 2) // 2
         a.sprite(sp, sx, py + 6, scale=2)
-        if enabled:  # sorted tomatoes peeking out
-            for j, n in enumerate(["tomatoRed", "tomatoRed", "tomatoOrange"] if k == 0 else ["tomatoGreen", "tomatoOrange"]):
+        if enabled:  # sorted apples peeking out
+            for j, n in enumerate(["appleRed", "appleRed", "appleOrange"] if k == 0 else ["appleGreen", "appleOrange"]):
                 a.sprite(art.SPRITES[n], sx + 1 + j * 8, py + 1)
         tw = text_width(label)
         a.text(label, px + (pw - tw) // 2, py + ph - 14, C["ink"] if enabled else C["dusk"])
-    # Undo + Train Wally
+    # Undo + Train Pip
     uy = 190
     if sorting:
         a.panel(6, uy, 30, 17, C["paper"], C["sand"])
         a.text("UNDO", 6 + (30 - text_width("UNDO")) // 2, uy + 4, C["ink"])
         a.panel(39, uy, 60, 17, C["teal"], C["tealDark"]); a.rect(41, uy + 1, 56, 1, C["tealLight"])
-        a.label("TRAIN WALLY", 39, uy + 4, 60, C["ink"])
+        a.text("TRAIN PIP", 39 + (60 - text_width("TRAIN PIP")) // 2, uy + 4, C["ink"])
     else:
         a.panel(6, uy, 30, 17, C["lavender"], C["lavender"], border=C["dusk"])
         a.text("UNDO", 6 + (30 - text_width("UNDO")) // 2, uy + 4, C["dusk"])
         a.panel(39, uy, 60, 17, C["lavender"], C["lavender"], border=C["dusk"])
-        a.label("TRAIN WALLY", 39, uy + 4, 60, C["dusk"])
+        a.text("TRAIN PIP", 39 + (60 - text_width("TRAIN PIP")) // 2, uy + 4, C["dusk"])
     # ground
     a.rect(0, 214, W, H - 214, C["sand"])
     a.rect(0, 214, W, 2, C["leaf"])
@@ -420,13 +398,13 @@ def build_teach(state):
     d = ImageDraw.Draw(img)
     f = ImageFont.truetype(ROUNDED, 44)
     line = ("I think I've got enough examples. Let's train!" if sorting
-            else "Beep! I'm Wally. My brain is brand new\u2026 it knows nothing yet.")
+            else "Beep! I'm Pip. My brain is brand new\u2026 it knows nothing yet.")
     ty = (by + 4) * EXPORT
     for ln in wrap(d, line, f, (bw - 8) * EXPORT - (0 if sorting else 120)):
         d.text(((bx + 4) * EXPORT, ty), ln, fill=C["ink"], font=f)
         ty += 54
     f2 = ImageFont.truetype(ROUNDED, 42)
-    prog = f"{sorted_n} of 12 tomatoes sorted"
+    prog = f"{sorted_n} of 12 apples sorted"
     tw = d.textlength(prog, font=f2)
     d.text(((img.width - tw) / 2, 123 * EXPORT), prog, fill=C["ink"], font=f2)
     img.save(path)
@@ -519,11 +497,11 @@ def build_train(state):
     a.rect(0, 44, W, 2, C["leaf"])
     for x in range(0, W, 2):
         a.put(x, 46, C["leafDark"])
-    pip = "wallyThinking" if running else ("wallyHappy" if acc1 and steps > 0 else "wally")
+    pip = "pipThinking" if running else ("pipHappy" if acc1 and steps > 0 else "pip")
     a.sprite(art.SPRITES[pip], 6, 2, scale=2)  # feet on the grass line (y 44)
     bx, by, bw, bh = 42, 4, 57, 33
     a.panel(bx, by, bw, bh, C["paper"], C["sand"])
-    for i in range(4):  # tail towards Wally
+    for i in range(4):  # tail towards Pip
         a.rect(bx - 1 - i, by + 12 + i, 1 + i, 1, C["paper"])
         a.put(bx - 2 - i, by + 12 + i, C["ink"])
     a.rect(bx - 5, by + 16, 5, 1, C["ink"])
@@ -561,7 +539,7 @@ def build_train(state):
                 a.put(p[0] + dx, p[1] + dy, C["glow"])   # halo = strongly lit
         a.sprite(art.SPRITES["neuronOn" if v >= 0.35 else "neuronOff"], p[0], p[1])
 
-    # taught-tomato row (train.example.<i>): tomato on top, agreement badge under it
+    # taught-apple row (train.example.<i>): apple on top, agreement badge under it
     ry = 115
     cw, gap, chh = 14, 2, 26
     x0 = (W - (6 * cw + 5 * gap)) // 2
@@ -572,7 +550,7 @@ def build_train(state):
             a.panel(cx, ry - 1, cw, chh + 1, C["tealLight"], C["teal"])
         else:
             a.panel(cx, ry, cw, chh, C["paper"], C["sand"])
-        a.sprite(art.SPRITES["tomatoGreen" if r < 1/3 else ("tomatoOrange" if r < 2/3 else "tomatoRed")],
+        a.sprite(art.SPRITES["appleGreen" if r < 1/3 else ("appleOrange" if r < 2/3 else "appleRed")],
                  cx + 1, ry + 1 - lift)
         a.sprite(art.SPRITES["markYes" if agree[i] else "markNo"], cx + 2, ry + 14 - lift)
 
@@ -611,9 +589,9 @@ def build_train(state):
         else:
             a.panel(x, uy, w, 17, C["paper"], C["sand"])
             col = C["ink"]
-        a.label(label, x, uy + 4, w, col)
+        a.text(label, x + (w - text_width(label)) // 2, uy + 4, col)
     button(6, 40, "TRAIN", "primary", not running)
-    button(49, 50, "TEST WALLY", "secondary", steps > 0 and not running)
+    button(49, 50, "TEST PIP", "secondary", steps > 0 and not running)
     a.rect(0, 214, W, H - 214, C["sand"])
     a.rect(0, 214, W, 2, C["leaf"])
 
@@ -659,8 +637,8 @@ def exam_guesses(net):
     return out
 
 
-def tomato_name(r):
-    return "tomatoGreen" if r < 1 / 3 else ("tomatoOrange" if r < 2 / 3 else "tomatoRed")
+def apple_name(r):
+    return "appleGreen" if r < 1 / 3 else ("appleOrange" if r < 2 / 3 else "appleRed")
 
 
 def size_bucket(s_):
@@ -680,7 +658,7 @@ def paste_sprite(img, name, x, y, ppx):
 
 
 def scene_top(a, pip, bubble_h=33):
-    """Sky + grass line + Wally (scale 2) + bubble, shared by Teach/Train/Test."""
+    """Sky + grass line + Pip (scale 2) + bubble, shared by Teach/Train/Test."""
     a.rect(0, 0, W, 44, C["lavender"])
     for y in range(40, 44):
         for x in range(W):
@@ -712,7 +690,7 @@ def pbutton(a, x, y, w, kind="primary", enabled=True, label=None, h=17):
     else:
         a.panel(x, y, w, h, C["paper"], C["sand"]); col = C["ink"]
     if label:
-        a.label(label, x, y + 4, w, col)
+        a.text(label, x + (w - text_width(label)) // 2, y + 4, col)
 
 
 def bubble_text(img, line, bx, by, bw, size=44):
@@ -739,12 +717,12 @@ def build_test(state):
     bad = exam_guesses(un)
     score, bscore = sum(g["ok"] for g in good), sum(g["ok"] for g in bad)
     shown = state != "start"
-    pip = {"start": "wally", "revealed": "wallyHappy" if score == 6 else "wally", "baddata": "wallyThinking"}[state]
+    pip = {"start": "pip", "revealed": "pipHappy" if score == 6 else "pip", "baddata": "pipThinking"}[state]
     a = Art(W, H, bg=C["cream"])
     bx, by, bw, bh = scene_top(a, pip)
     cards = []
     if not shown:
-        # face-down crate of mystery tomatoes + reveal button
+        # face-down crate of mystery apples + reveal button
         a.rect((W - 32) // 2, 113, 32, 2, C["sand"])   # soft shadow
         a.sprite(art.SPRITES["crate"], (W - 28) // 2, 92, scale=2)
         for k, (x, y) in enumerate(((36, 86), (46, 83), (56, 86))):
@@ -756,7 +734,7 @@ def build_test(state):
         for i, g in enumerate(good):
             cx, cy = x0 + (i % 3) * (cw + gap), y0 + (i // 3) * (ch + gap)
             a.panel(cx, cy, cw, ch, C["paper"], C["sand"])
-            a.rect(cx + 2, cy + 21, cw - 4, 1, C["sand"])           # divider under the tomato stage
+            a.rect(cx + 2, cy + 21, cw - 4, 1, C["sand"])           # divider under the apple stage
             a.sprite(art.SPRITES["markYes" if g["ok"] else "markNo"], cx + cw - 11, cy + 24)
             cards.append((cx, cy, cw, g, "big"))
         if state == "revealed":
@@ -775,10 +753,10 @@ def build_test(state):
     path = os.path.join(OUT_SCREENS, f"05-test-{state}.png")
     a.export(path, EXPORT)
     img = Image.open(path).convert("RGBA")
-    line = {"start": "New tomatoes I've never seen! Let's see what I learned.",
+    line = {"start": "New apples I've never seen! Let's see what I learned.",
             "revealed": ("6 of 6! I learned the idea, not just your examples!" if score == 6
                          else f"I got {score} of 6. More good examples would help me learn!"),
-            "baddata": "This Wally only ever saw red tomatoes. Now it thinks big means ripe!"}[state]
+            "baddata": "This Pip only ever saw red apples. Now it thinks big means ripe!"}[state]
     bubble_text(img, line, bx, by, bw, size=42 if state == "baddata" else 44)
     d = ImageDraw.Draw(img)
     fh, fc, fm = (ImageFont.truetype(ROUNDED, 44), ImageFont.truetype(ROUNDED_REG, 36),
@@ -789,7 +767,7 @@ def build_test(state):
             ppx = ppt * PX_PER_PT
             ax = (cx + cw / 2) * EXPORT - 6 * ppx
             ay = (cy + 20) * EXPORT - 12 * ppx
-            paste_sprite(img, tomato_name(g["r"]), ax, ay, ppx)
+            paste_sprite(img, apple_name(g["r"]), ax, ay, ppx)
             d.text(((cx + 3) * EXPORT, (cy + 22.5) * EXPORT), "Ripe" if g["says"] else "Not yet", fill=C["ink"], font=fh)
             d.text(((cx + 3) * EXPORT, (cy + 28.5) * EXPORT), f"{g['conf']}% sure", fill=C["dusk"], font=fc)
         else:
@@ -797,25 +775,25 @@ def build_test(state):
             ppx = ppt * PX_PER_PT
             ax = (cx + cw / 2) * EXPORT - 6 * ppx
             ay = (cy + 14) * EXPORT - 12 * ppx
-            paste_sprite(img, tomato_name(g["r"]), ax, ay, ppx)
+            paste_sprite(img, apple_name(g["r"]), ax, ay, ppx)
             centered(d, "Ripe" if g["says"] else "Not yet", cy + 15, fm, C["ink"], cx, cw)
     if not shown:
-        centered(d, "Show new tomatoes", 144, fh, C["ink"])
+        centered(d, "Show new apples", 144, fh, C["ink"])
     else:
-        centered(d, f"Wally got {score} of 6 right", 129.5, fh, C["ink"])
+        centered(d, f"Pip got {score} of 6 right", 129.5, fh, C["ink"])
         if state == "revealed":
             centered(d, "What if my examples were bad?", 144, fh, C["ink"])
         else:
-            centered(d, f"Unvaried Wally got {bscore} of 6 right", 138.5, ImageFont.truetype(ROUNDED, 38), C["dusk"])
+            centered(d, f"Unvaried Pip got {bscore} of 6 right", 138.5, ImageFont.truetype(ROUNDED, 38), C["dusk"])
     img.save(path)
     return score, bscore, [(g["says"], g["conf"]) for g in bad]
 
 
 WRAP_LINES = [
     "You trained a real neural network! My brain has 17 numbers, and training nudged them until my guesses got good.",
-    "Good, varied examples matter. A robot that never saw a green tomato gets fooled.",
+    "Good, varied examples matter. A robot that never saw a green apple gets fooled.",
     "Chatbots use the same idea, with billions of numbers, trained on tons of text to guess the next word.",
-    "Your turn! I read a few sentences. Which word comes next? Ripe tomatoes are red and…",
+    "Your turn! I read a few sentences. Which word comes next? Ripe apples are red and…",
     "“big” came next most often in what I read. That's next-word guessing!",
     "The end. Thanks for teaching me!",
 ]
@@ -834,7 +812,7 @@ def build_wrap(state):
     a.rect(0, 133, W, 2, C["leaf"])
     for x in range(0, W, 2):
         a.put(x, 135, C["leafDark"])
-    pip = {"line1": "wallyHappy", "words": "wallyThinking", "picked": "wallyHappy", "end": "wallyHappy"}[state]
+    pip = {"line1": "pipHappy", "words": "pipThinking", "picked": "pipHappy", "end": "pipHappy"}[state]
     a.sprite(art.SPRITES[pip], (W - 48) // 2, 133 - 63, scale=3)
     if state == "end":
         for (x, y) in ((16, 92), (82, 86), (22, 112), (78, 108)):
@@ -843,9 +821,9 @@ def build_wrap(state):
     _d = ImageDraw.Draw(Image.new("RGB", (1, 1)))
     n_lines = len(wrap(_d, line, ImageFont.truetype(ROUNDED, 50), (93 - 8) * EXPORT))
     bh = 9 + -(-n_lines * 62 // EXPORT)                     # bubble hugs the text
-    bx, by, bw = 6, 62 - bh, 93                              # bottom edge stays above Wally
+    bx, by, bw = 6, 62 - bh, 93                              # bottom edge stays above Pip
     a.panel(bx, by, bw, bh, C["paper"], C["sand"])
-    for i in range(4):  # tail down to Wally's bulb
+    for i in range(4):  # tail down to Pip's bulb
         a.rect(51 - (3 - i), by + bh - 1 + i, 2 * (3 - i) + 1, 1, C["paper"])
         a.put(51 - (3 - i) - 1, by + bh - 1 + i, C["ink"]); a.put(51 + (3 - i) + 1, by + bh - 1 + i, C["ink"])
     a.put(51, by + bh + 3, C["ink"])
@@ -868,7 +846,7 @@ def build_wrap(state):
                 a.sprite(art.SPRITES["star"], 34, y + 5)
     if state in ("line1", "picked"):
         pbutton(a, 30, 194, 45, "primary", label="NEXT")
-    if state == "line1":   # Wally's real 2-4-1 brain = 8 weights + 4 weights + 5 biases = 17 numbers
+    if state == "line1":   # Pip's real 2-4-1 brain = 8 weights + 4 weights + 5 biases = 17 numbers
         ins = [(28, 150), (28, 166)]
         hid = [(48, 140), (48, 151), (48, 162), (48, 173)]
         out = [(68, 158)]
@@ -884,7 +862,7 @@ def build_wrap(state):
             a.line(q[0] + 4, q[1] + 4, out[0][0] + 4, out[0][1] + 4, C["tealDark"] if pos else C["coral"],
                    dashed=not pos, thick=2 if pos else 1)
         for i, p_ in enumerate(ins + hid + out):
-            a.sprite(art.SPRITES["neuronOff" if i in (2, 5) else "neuronOn"], p_[0], p_[1])
+            a.sprite(art.SPRITES["neuronOff" if i == 4 else "neuronOn"], p_[0], p_[1])
     if state == "end":
         pbutton(a, 17, 160, 71, "primary", label="PLAY AGAIN")
     ground(a)
@@ -898,16 +876,16 @@ def build_wrap(state):
         for k, (wd, pc) in enumerate(words):
             d.text((83 * EXPORT, (139 + k * 17 + 4) * EXPORT), f"{pc}%", fill=C["ink"], font=fn)
     if state == "line1":
-        centered(d, "21 numbers: 16 weights + 5 biases", 183, ImageFont.truetype(ROUNDED_REG, 36), C["dusk"])
+        centered(d, "17 numbers: 12 weights + 5 biases", 183, ImageFont.truetype(ROUNDED_REG, 36), C["dusk"])
     img.save(path)
 
 
 # ------------------------------------------------------------ bottom dialogue bar (spec 006)
-# One shared bar for Teach / Train / Test / Wrap-up: Wally stands on a grass strip at the
+# One shared bar for Teach / Train / Test / Wrap-up: Pip stands on a grass strip at the
 # bottom-left, the bubble sits to his right with its tail pointing at his face. Action
 # buttons always sit in one row just ABOVE the bar (BTN_Y), content fills the top.
 GROUND_Y = 218            # grass strip (872 pt), below it the home-indicator margin
-BAR_PIP = (3, 176)        # Wally scale 2 (32 x 42), feet on the grass
+BAR_PIP = (3, 176)        # Pip scale 2 (32 x 42), feet on the grass
 BAR_BUBBLE = (39, 174, 62, 42)   # x, y, w, min h (bubble grows upward if text needs it)
 BTN_Y = 151               # action-button row: 6 art px (24 pt) above the bar
 TOP_Y = 16                # first content row under the status bar
@@ -931,7 +909,7 @@ def dialogue_bar(a, pip, next_arrow=False):
     a.sprite(art.SPRITES[pip], BAR_PIP[0], BAR_PIP[1], scale=2)
     bx, by, bw, bh = BAR_BUBBLE
     a.panel(bx, by, bw, bh, C["paper"], C["sand"])
-    for i in range(4):  # tail pointing left at Wally's face
+    for i in range(4):  # tail pointing left at Pip's face
         a.rect(bx - 1 - i, by + 16 + i, 1 + i, 1, C["paper"])
         a.put(bx - 2 - i, by + 16 + i, C["ink"])
     a.rect(bx - 5, by + 20, 5, 1, C["ink"])
@@ -964,7 +942,7 @@ def save_bubble(a, name):
 def bubble_teach(state):
     sorting = state == "sorting"
     a = Art(W, H, bg=C["cream"])
-    gy = 64                                       # field sky with the tomato on its stump
+    gy = 64                                       # orchard sky with the apple on its stump
     a.rect(0, 0, W, gy, C["lavender"])
     for y in range(gy - 4, gy):
         for x in range(W):
@@ -979,7 +957,7 @@ def bubble_teach(state):
     a.rect(36, gy - 6, 33, 3, C["wood"])
     a.rect(36, gy - 7, 33, 1, C["ink"])
     sc = 3 if sorting else 2
-    a.sprite(art.SPRITES["tomatoOrange" if sorting else "tomatoRed"], (W - 12 * sc) // 2,
+    a.sprite(art.SPRITES["appleOrange" if sorting else "appleRed"], (W - 12 * sc) // 2,
              gy - 7 - 12 * sc + sc, scale=sc)
     sorted_n = 7 if sorting else 0
     for i in range(12):
@@ -996,18 +974,18 @@ def bubble_teach(state):
         sx = px + (pw - len(sp[0]) * 2) // 2
         a.sprite(sp, sx, py + 6, scale=2)
         if sorting:
-            for j, n in enumerate(["tomatoRed", "tomatoRed", "tomatoOrange"] if k == 0 else ["tomatoGreen", "tomatoOrange"]):
+            for j, n in enumerate(["appleRed", "appleRed", "appleOrange"] if k == 0 else ["appleGreen", "appleOrange"]):
                 a.sprite(art.SPRITES[n], sx + 1 + j * 8, py + 1)
         a.text(label, px + (pw - text_width(label)) // 2, py + ph - 14, C["ink"] if sorting else C["dusk"])
     pbutton(a, 6, BTN_Y, 30, "secondary", sorting, "UNDO")
-    pbutton(a, 39, BTN_Y, 60, "primary", sorting, "TRAIN WALLY")
-    dialogue_bar(a, "wallyThinking" if sorting else "wally", next_arrow=not sorting)
+    pbutton(a, 39, BTN_Y, 60, "primary", sorting, "TRAIN PIP")
+    dialogue_bar(a, "pipThinking" if sorting else "pip", next_arrow=not sorting)
     path, img = save_bubble(a, f"teach-{state}")
     line = ("I think I've got enough examples. Let's train!" if sorting
-            else "Beep! I'm Wally. My brain is brand new… it knows nothing yet.")
+            else "Beep! I'm Pip. My brain is brand new… it knows nothing yet.")
     n = bar_text(img, line, reserve=0 if sorting else 168)
     d = ImageDraw.Draw(img)
-    centered(d, f"{sorted_n} of 12 tomatoes sorted", 80, ImageFont.truetype(ROUNDED, 42), C["ink"])
+    centered(d, f"{sorted_n} of 12 apples sorted", 80, ImageFont.truetype(ROUNDED, 42), C["ink"])
     img.save(path)
     return n
 
@@ -1055,7 +1033,7 @@ def bubble_train(state):
             a.panel(cx, ry - 1, cw, chh + 1, C["tealLight"], C["teal"])
         else:
             a.panel(cx, ry, cw, chh, C["paper"], C["sand"])
-        a.sprite(art.SPRITES[tomato_name(r)], cx + 1, ry + 1 - lift)
+        a.sprite(art.SPRITES[apple_name(r)], cx + 1, ry + 1 - lift)
         a.sprite(art.SPRITES["markYes" if agree[i] else "markNo"], cx + 2, ry + 14 - lift)
     oy = ry + chh + 4
     a.text("OOPS", 6, oy + 2, C["ink"])
@@ -1073,8 +1051,8 @@ def bubble_train(state):
     a.rect(pts[-1][0] - 1, pts[-1][1] - 1, 3, 4, C["ink"])
     a.put(pts[-1][0], pts[-1][1], C["coral"]); a.put(pts[-1][0], pts[-1][1] + 1, C["coral"])
     pbutton(a, 6, BTN_Y, 40, "primary", not running, "TRAIN")
-    pbutton(a, 49, BTN_Y, 50, "secondary", steps > 0 and not running, "TEST WALLY")
-    pip = "wallyThinking" if running else ("wallyHappy" if acc1 and steps > 0 else "wally")
+    pbutton(a, 49, BTN_Y, 50, "secondary", steps > 0 and not running, "TEST PIP")
+    pip = "pipThinking" if running else ("pipHappy" if acc1 and steps > 0 else "pip")
     dialogue_bar(a, pip)
     path, img = save_bubble(a, f"train-{state}")
     line = {"start": "Press Train and watch my brain learn!",
@@ -1102,7 +1080,7 @@ def bubble_test(state):
     bad = exam_guesses(un)
     score, bscore = sum(g["ok"] for g in good), sum(g["ok"] for g in bad)
     shown = state != "start"
-    pip = {"start": "wally", "revealed": "wallyHappy" if score == 6 else "wally", "baddata": "wallyThinking"}[state]
+    pip = {"start": "pip", "revealed": "pipHappy" if score == 6 else "pip", "baddata": "pipThinking"}[state]
     a = Art(W, H, bg=C["cream"])
     top_band(a)
     cards = []
@@ -1134,10 +1112,10 @@ def bubble_test(state):
         pbutton(a, 30, BTN_Y, 45, "primary", label="NEXT")
     dialogue_bar(a, pip)
     path, img = save_bubble(a, f"test-{state}")
-    line = {"start": "New tomatoes I've never seen! Let's see what I learned.",
+    line = {"start": "New apples I've never seen! Let's see what I learned.",
             "revealed": ("6 of 6! I learned the idea, not just your examples!" if score == 6
                          else f"I got {score} of 6. More good examples would help me learn!"),
-            "baddata": "This Wally only ever saw red tomatoes. Now it thinks big means ripe!"}[state]
+            "baddata": "This Pip only ever saw red apples. Now it thinks big means ripe!"}[state]
     n = bar_text(img, line)
     d = ImageDraw.Draw(img)
     fh, fc, fm = (ImageFont.truetype(ROUNDED, 44), ImageFont.truetype(ROUNDED_REG, 36),
@@ -1145,7 +1123,7 @@ def bubble_test(state):
     for (cx, cy, cw_, g, kind) in cards:
         big = kind == "big"
         ppx = ((4, 5, 6) if big else (2, 3, 3))[size_bucket(g["s"])] * PX_PER_PT
-        paste_sprite(img, tomato_name(g["r"]), (cx + cw_ / 2) * EXPORT - 6 * ppx,
+        paste_sprite(img, apple_name(g["r"]), (cx + cw_ / 2) * EXPORT - 6 * ppx,
                      (cy + (20 if big else 14)) * EXPORT - 12 * ppx, ppx)
         if big:
             d.text(((cx + 3) * EXPORT, (cy + 22.5) * EXPORT), "Ripe" if g["says"] else "Not yet", fill=C["ink"], font=fh)
@@ -1153,13 +1131,13 @@ def bubble_test(state):
         else:
             centered(d, "Ripe" if g["says"] else "Not yet", cy + 15, fm, C["ink"], cx, cw_)
     if not shown:
-        centered(d, "Show new tomatoes", BTN_Y + 4, fh, C["ink"])
+        centered(d, "Show new apples", BTN_Y + 4, fh, C["ink"])
     else:
-        centered(d, f"Wally got {score} of 6 right", y0 + 2 * ch + gap + 3.5, fh, C["ink"])
+        centered(d, f"Pip got {score} of 6 right", y0 + 2 * ch + gap + 3.5, fh, C["ink"])
         if state == "revealed":
             centered(d, "What if my examples were bad?", BTN_Y - 19, fh, C["ink"])
         else:
-            centered(d, f"Unvaried Wally got {bscore} of 6 right", y0 + 2 * ch + gap + 10,
+            centered(d, f"Unvaried Pip got {bscore} of 6 right", y0 + 2 * ch + gap + 10,
                      ImageFont.truetype(ROUNDED, 38), C["dusk"])
     img.save(path)
     return n
@@ -1167,7 +1145,7 @@ def bubble_test(state):
 
 def bubble_wrap(state):
     a = Art(W, H, bg=C["cream"])
-    gy = 90                                       # sky keeps stars + hearts, Wally has left it
+    gy = 90                                       # sky keeps stars + hearts, Pip has left it
     a.rect(0, 0, W, gy, C["lavender"])
     a.rect(0, 0, W, 30, C["dusk"])
     for y in range(26, 30):
@@ -1186,24 +1164,24 @@ def bubble_wrap(state):
     for x in range(0, W, 2):
         a.put(x, gy + 3, C["leafDark"])
     a.sprite(art.SPRITES["basket"], 4, gy - 8)
-    a.sprite(art.SPRITES["tomatoRed"], 5, gy - 18)
+    a.sprite(art.SPRITES["appleRed"], 5, gy - 18)
     a.sprite(art.SPRITES["crate"], 87, gy - 10)
-    a.sprite(art.SPRITES["tomatoGreen"], 88, gy - 21)
+    a.sprite(art.SPRITES["appleGreen"], 88, gy - 21)
     if state == "end":
         for (x, y) in ((22, 34), (76, 30), (32, 62), (66, 58), (49, 44)):
             a.sprite(art.SPRITES["heart"], x, y)
-    if state == "line1":   # Wally's real 3-4-1 brain floating in the sky: 21 numbers (spec 011)
+    if state == "line1":   # Pip's real 2-4-1 brain floating in the sky: 17 numbers
         a.panel(24, 22, 57, 58, C["night"], C["night"])
-        ins = [(34, 31), (34, 47), (34, 63)]
+        ins = [(34, 38), (34, 56)]
         hid = [(52, 27), (52, 40), (52, 53), (52, 66)]
         out = [(70, 47)]
-        sign = [1, -1, 1, 1, -1, 1, 1, -1, -1, -1, 1, -1, 1, -1, 1, 1]
+        sign = [1, -1, 1, 1, -1, 1, 1, -1, 1, -1, 1, 1]
         pairs = [(p, q) for p in ins for q in hid] + [(q, out[0]) for q in hid]
         for (p_, q), s in zip(pairs, sign):
             a.line(p_[0] + 4, p_[1] + 4, q[0] + 4, q[1] + 4, C["tealLight"] if s > 0 else C["coral"],
                    dashed=s < 0, thick=2 if s > 0 else 1)
         for i, p_ in enumerate(ins + hid + out):
-            a.sprite(art.SPRITES["neuronOff" if i in (2, 5) else "neuronOn"], p_[0], p_[1])
+            a.sprite(art.SPRITES["neuronOff" if i == 4 else "neuronOn"], p_[0], p_[1])
     words = [("big", 50), ("shiny", 25), ("sour", 25)]
     if state in ("words", "picked"):
         for k, (wd, pc) in enumerate(words):
@@ -1224,7 +1202,7 @@ def bubble_wrap(state):
         pbutton(a, 30, BTN_Y, 45, "primary", label="NEXT")
     if state == "end":
         pbutton(a, 17, BTN_Y, 71, "primary", label="PLAY AGAIN")
-    pip = {"line1": "wallyHappy", "words": "wallyThinking", "picked": "wallyHappy", "end": "wallyHappy"}[state]
+    pip = {"line1": "pipHappy", "words": "pipThinking", "picked": "pipHappy", "end": "pipHappy"}[state]
     dialogue_bar(a, pip)
     path, img = save_bubble(a, f"wrap-{state}")
     line = {"line1": WRAP_LINES[0], "words": WRAP_LINES[3], "picked": WRAP_LINES[4], "end": WRAP_LINES[5]}[state]
@@ -1234,7 +1212,7 @@ def bubble_wrap(state):
         for k, (wd, pc) in enumerate(words):
             d.text((83 * EXPORT, (98 + k * 17 + 4) * EXPORT), f"{pc}%", fill=C["ink"], font=ImageFont.truetype(ROUNDED, 40))
     if state == "line1":
-        centered(d, "21 numbers: 16 weights + 5 biases", 100, ImageFont.truetype(ROUNDED_REG, 36), C["dusk"])
+        centered(d, "17 numbers: 12 weights + 5 biases", 100, ImageFont.truetype(ROUNDED_REG, 36), C["dusk"])
     img.save(path)
     return n
 
@@ -1246,7 +1224,7 @@ OOPS_LINES = [
 ]
 BRAIN_LINES = [
     "This is my brain! Each dot is a neuron, a tiny part that holds a number.",
-    "Left dots: what I see in a tomato, how red it is and how big it is.",
+    "Left dots: what I see in an apple, how red it is and how big it is.",
     "Middle dots: my thinking. Each one mixes red and size in its own way.",
     "Right dot: my answer. When it glows, I say ripe!",
     "Lines are connections. Thicker means stronger. Solid pushes toward ripe, dashed toward not yet.",
@@ -1306,7 +1284,7 @@ def build_train_help(name, state="start", topic=None, idx=0):
     ins = [(px + 16, py + 14), (px + 16, py + 36)]
     hid = [(px + 44, py + 8 + 11 * j) for j in range(4)]
     out = [(px + 72, py + 25)]
-    cols = {"inputs": (px + 20, "What Wally sees"), "hidden": (px + 48, "Thinking"), "output": (px + 76, "Answer")}
+    cols = {"inputs": (px + 20, "What Pip sees"), "hidden": (px + 48, "Thinking"), "output": (px + 76, "Answer")}
     cen = lambda p: (p[0] + 4, p[1] + 4)
 
     def wline(p, q, w):
@@ -1352,7 +1330,7 @@ def build_train_help(name, state="start", topic=None, idx=0):
         dim(a, px + 1, py + 1, px + pw - 1, py + ph - 3)
     help_button(a, px + pw - 13, py + ph - 14, enabled=not helping and not running)
 
-    # taught-tomato row
+    # taught-apple row
     ry, cw, gap, chh = py + ph + 5, 14, 2, 26
     x0c = (W - (6 * cw + 5 * gap)) // 2
     for i, ((r, s_), t) in enumerate(data):
@@ -1362,7 +1340,7 @@ def build_train_help(name, state="start", topic=None, idx=0):
             a.panel(cx, ry - 1, cw, chh + 1, C["tealLight"], C["teal"])
         else:
             a.panel(cx, ry, cw, chh, C["paper"], C["sand"])
-        a.sprite(art.SPRITES[tomato_name(r)], cx + 1, ry + 1 - lift)
+        a.sprite(art.SPRITES[apple_name(r)], cx + 1, ry + 1 - lift)
         a.sprite(art.SPRITES["markYes" if agree[i] else "markNo"], cx + 2, ry + 14 - lift)
 
     # Oops panel: meter + percent + '?' / caption + steps / mini chart (train.chart)
@@ -1387,8 +1365,8 @@ def build_train_help(name, state="start", topic=None, idx=0):
         brackets(a, 4, oy - 2, 97, oh + 3)
 
     pbutton(a, 6, BTN_Y, 40, "primary", not running and not helping, "TRAIN")
-    pbutton(a, 49, BTN_Y, 50, "secondary", steps > 0 and not running and not helping, "TEST WALLY")
-    pip = "wallyThinking" if running else ("wallyHappy" if (acc1 and steps > 0) or (topic and idx == 0) else "wally")
+    pbutton(a, 49, BTN_Y, 50, "secondary", steps > 0 and not running and not helping, "TEST PIP")
+    pip = "pipThinking" if running else ("pipHappy" if (acc1 and steps > 0) or (topic and idx == 0) else "pip")
     dialogue_bar(a, pip, next_arrow=helping)
     path = os.path.join(OUT_SCREENS, f"{name}.png")
     a.export(path, EXPORT)
@@ -1402,7 +1380,7 @@ def build_train_help(name, state="start", topic=None, idx=0):
     n = bar_text(img, line, reserve=168 if helping else 0)
     d = ImageDraw.Draw(img)
     soft = (C["stone"] if topic else C["cream"])
-    # column labels (train.brainLabel.*): a glow pill marks the column Wally is talking about
+    # column labels (train.brainLabel.*): a glow pill marks the column Pip is talking about
     fl = ImageFont.truetype(ROUNDED, 34)
     for key, (cx, txt) in cols.items():
         tw = d.textlength(txt, font=fl)
@@ -1425,7 +1403,7 @@ def build_train_help(name, state="start", topic=None, idx=0):
     d.text((75 * EXPORT, (oy + 4.5) * EXPORT), f"{oops}%", fill=C["ink"] if oops_on else C["stone"],
            font=ImageFont.truetype(ROUNDED, 36))
     fc = ImageFont.truetype(ROUNDED_REG, 34)
-    d.text((9 * EXPORT, (oy + 15.5) * EXPORT), "Oops = how wrong Wally is", fill=C["dusk"] if oops_on else C["stone"], font=fc)
+    d.text((9 * EXPORT, (oy + 15.5) * EXPORT), "Oops = how wrong Pip is", fill=C["dusk"] if oops_on else C["stone"], font=fc)
     st = f"Steps: {steps}"
     fst = ImageFont.truetype(ROUNDED, 32)
     d.text((96 * EXPORT - d.textlength(st, font=fst), (oy + 15.8) * EXPORT), st, fill=C["ink"] if oops_on else C["stone"], font=fst)
@@ -1491,17 +1469,9 @@ def build_swift_pixelart():
     lines.append("    static let all: [(name: String, sprite: PixelSprite)] = [")
     for name in art.SPRITES:
         lines.append(f'        ("{name}", {name}),')
-    lines += ["    ]", "", "    /// Tomato sprite for a redness value, same buckets as Tomato.spokenDescription.",
-              "    static func tomato(redness: Double) -> PixelSprite {",
-              "        redness < 1.0 / 3.0 ? tomatoGreen : (redness < 2.0 / 3.0 ? tomatoOrange : tomatoRed)",
-              "    }", "",
-              "    /// Spec 011. holes < 1/3 -> clean sprite (same as tomato(redness:)), < 2/3 -> 1-2 holes, else many.",
-              "    static func tomato(redness: Double, holes: Double = 0) -> PixelSprite {",
-              "        guard holes >= 1.0 / 3.0 else { return tomato(redness: redness) }",
-              "        let many = holes >= 2.0 / 3.0",
-              "        if redness < 1.0 / 3.0 { return many ? tomatoGreenMany : tomatoGreenFew }",
-              "        if redness < 2.0 / 3.0 { return many ? tomatoOrangeMany : tomatoOrangeFew }",
-              "        return many ? tomatoRedMany : tomatoRedFew",
+    lines += ["    ]", "", "    /// Apple sprite for a redness value, same buckets as Apple.spokenDescription.",
+              "    static func apple(redness: Double) -> PixelSprite {",
+              "        redness < 1.0 / 3.0 ? appleGreen : (redness < 2.0 / 3.0 ? appleOrange : appleRed)",
               "    }", "}", ""]
     with open(os.path.join(OUT_TOKENS, "PixelArt.swift"), "w") as f:
         f.write("\n".join(lines))
@@ -1592,7 +1562,7 @@ def build_swift_font():
         "",
         "#Preview(\"Pixel font\") {",
         "    VStack(spacing: 16) {",
-        "        PixelText(\"Wally Learns\", color: AIRPGTheme.Palette.glow, shadow: AIRPGTheme.Palette.ink,",
+        "        PixelText(\"Pip Learns\", color: AIRPGTheme.Palette.glow, shadow: AIRPGTheme.Palette.ink,",
         "                  pixelSize: AIRPGTheme.PixelScale.logo)",
         "        PixelText(\"ABCDEFGHIJKLMNOPQRSTUVWXYZ\", pixelSize: 2)",
         "        PixelText(\"0123456789 !?.,'-:%\", pixelSize: 2)",
@@ -1639,12 +1609,6 @@ if __name__ == "__main__":
         build_wrap(st)
     build_bubble_all()
     build_help_all()
-    import holes_screens
-    holes_screens.build_all()
-    import gohan_screens
-    gohan_screens.build_all()
-    import dialogue_screens
-    dialogue_screens.build_all()
     build_swift_pixelart()
     build_swift_font()
     build_swift_palette()

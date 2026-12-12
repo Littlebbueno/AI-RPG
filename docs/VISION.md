@@ -68,33 +68,3 @@ At most **5 features**, in this order of value:
 3. "Teach" scene: the robot, the items, labelling examples.
 4. "Train" scene: live network visualisation + oops meter while training.
 5. "Test" scene + short narrative wrap-up (LLM bridge can be a stretch goal).
-
-## Story v2 (round 3, supersedes the robot/apple details above)
-The learning goals, the core loop and the technical non-negotiables do **not** change.
-Only the story and the characters do:
-- **Protagonist: Gohan**, a kind, wise, tired old farmer with features reminiscent of an
-  older East Asian man. Cute and respectful pixel art, no caricature and no stereotypes
-  (no slit eyes, no written accent, no cliché hat without a reason).
-- Gohan grows **tomatoes**. He is getting old, has no more time or energy, and is tired
-  of sorting the good tomatoes from the bad ones by hand.
-- So he builds a little robot, **Wally**, who replaces Pip everywhere. Wally's look is
-  the current robot design (renamed). It must never resemble Pixar's WALL-E (no box
-  body with treads, no binocular eyes).
-- The player picks the best tomatoes **together with Gohan** to teach Wally. Apples
-  become **tomatoes** everywhere, icon included (the apple brain becomes a tomato brain).
-- The didactic flow stays: teach by examples, train (real network, Oops meter, brain
-  diagram with the round 2 explanations), test on new tomatoes, wrap-up with good data
-  and the bridge to LLMs.
-- Dialogue is split: **Gohan tells the story and guides the player; Wally speaks as the
-  apprentice.**
-- All art is 100% original.
-
-- **Holes.** A tomato has a third visible trait: **holes** (bug holes and spots). A
-  good tomato is red, big **and** has no holes, so a beautiful but holey tomato is bad.
-  Pip's old "Ripe / Not yet" labels become **Good / Bad**. The network now has 3 inputs
-  (red, size, holes).
-
-Round 3 specs, in order: 010 rename Pip→Wally and apples→tomatoes (new tomato art);
-011 tomato holes: third input, Good/Bad labels, text updates; 012 Gohan and the new
-opening story; 013 dialogue split between Gohan and Wally in the scenes; 014 tomato app
-icon; 015 updated README.

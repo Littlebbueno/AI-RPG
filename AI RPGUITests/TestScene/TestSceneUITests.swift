@@ -12,27 +12,27 @@ final class TestSceneUITests: XCTestCase {
 
     private var app: XCUIApplication!
 
-    private let startLine = "New tomatoes I've never seen! Let's see what I learned."
+    private let startLine = "New apples I've never seen! Let's see what I learned."
     private let perfectLine = "6 of 6! I learned the idea, not just your examples!"
-    private let badDataLine = "This Wally never saw a tomato with holes. Now it calls holey ones good!"
+    private let badDataLine = "This Pip only ever saw red apples. Now it thinks big means ripe!"
     private let wrapLines = [
-        "You trained a real neural network! Wally's brain has 21 numbers, and training nudged them until his guesses got good.",
-        "Good, varied examples matter. A robot that never saw a tomato with holes gets fooled.",
+        "You trained a real neural network! My brain has 17 numbers, and training nudged them until my guesses got good.",
+        "Good, varied examples matter. A robot that never saw a green apple gets fooled.",
         "Chatbots use the same idea, with billions of numbers, trained on tons of text to guess the next word.",
-        "Your turn! I read a few sentences. Which word comes next? Good tomatoes are red and…",
+        "Your turn! I read a few sentences. Which word comes next? Ripe apples are red and…",
         "The end. Thanks for teaching me!",
     ]
     private let afterWordLine = "\"big\" came next most often in what I read. That's next-word guessing!"
-    private let teachIntro1 = "Beep! I'm ready to learn. Which tomatoes are good?"
+    private let teachIntro1 = "Beep! I'm Pip. My brain is brand new… it knows nothing yet."
 
-    /// spokenDescription of Exam.newTomatoes, in order (derived from the spec 003 rule).
-    private let newTomatoDescriptions = [
-        "Tomato: red, big, no holes",     // 100 (0.90, 0.85, 0.00)
-        "Tomato: red, big, many holes",   // 101 (0.85, 0.80, 0.85)
-        "Tomato: red, small, no holes",   // 102 (0.90, 0.25, 0.10)
-        "Tomato: green, small, no holes", // 103 (0.20, 0.20, 0.00)
-        "Tomato: red, medium, no holes",  // 104 (0.75, 0.60, 0.15)
-        "Tomato: red, big, many holes",   // 105 (0.80, 0.90, 0.70)
+    /// spokenDescription of Exam.newApples, in order (derived from the spec 003 rule).
+    private let newAppleDescriptions = [
+        "Apple: red, big",      // 100 (0.90, 0.85)
+        "Apple: green, big",    // 101 (0.10, 0.75)
+        "Apple: red, small",    // 102 (0.90, 0.25)
+        "Apple: green, small",  // 103 (0.20, 0.20)
+        "Apple: red, medium",   // 104 (0.75, 0.60)
+        "Apple: orange, small", // 105 (0.40, 0.30)
     ]
 
     override func setUpWithError() throws {
@@ -79,13 +79,13 @@ final class TestSceneUITests: XCTestCase {
 
     /// Splits a card label into (description, says ripe, percent, correct), or nil if malformed.
     private func parseCard(_ label: String) -> (description: String, saysRipe: Bool, percent: Int, correct: Bool)? {
-        let pattern = #"^(Tomato: (?:green|orange|red), (?:small|medium|big), (?:no|some|many) holes?)\. Wally says (good|bad), (\d+)% sure\. (Correct|Wrong)$"#
+        let pattern = #"^(Apple: (?:green|orange|red), (?:small|medium|big))\. Pip says (ripe|not yet), (\d+)% sure\. (Correct|Wrong)$"#
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let match = regex.firstMatch(in: label, range: NSRange(label.startIndex..., in: label)),
               match.numberOfRanges == 5 else { return nil }
         func group(_ i: Int) -> String { String(label[Range(match.range(at: i), in: label)!]) }
         guard let percent = Int(group(3)) else { return nil }
-        return (group(1), group(2) == "good", percent, group(4) == "Correct")
+        return (group(1), group(2) == "ripe", percent, group(4) == "Correct")
     }
 
     /// Checks six cards with the given prefix and returns how many say Correct.
@@ -99,11 +99,11 @@ final class TestSceneUITests: XCTestCase {
                 XCTFail("\(prefix).\(i) label malformed: \(card.label)", file: file, line: line)
                 continue
             }
-            XCTAssertEqual(parsed.description, newTomatoDescriptions[i], "\(prefix).\(i) tomato", file: file, line: line)
+            XCTAssertEqual(parsed.description, newAppleDescriptions[i], "\(prefix).\(i) apple", file: file, line: line)
             XCTAssertTrue((50...100).contains(parsed.percent), "\(prefix).\(i) percent \(parsed.percent)", file: file, line: line)
             let isRipe = [true, false, true, false, true, false][i]
             XCTAssertEqual(parsed.correct, parsed.saysRipe == isRipe,
-                           "\(prefix).\(i) Correct/Wrong does not match what Wally says: \(card.label)", file: file, line: line)
+                           "\(prefix).\(i) Correct/Wrong does not match what Pip says: \(card.label)", file: file, line: line)
             if parsed.correct { correct += 1 }
         }
         XCTAssertFalse(element("\(prefix).6").exists, "more than 6 \(prefix) cards", file: file, line: line)
@@ -160,8 +160,8 @@ final class TestSceneUITests: XCTestCase {
         XCTAssertTrue(waitForLabel(element("test.dialogue"), startLine))
         let reveal = button("test.reveal")
         XCTAssertTrue(reveal.exists, "test.reveal missing")
-        XCTAssertEqual(reveal.label, "Show new tomatoes")
-        XCTAssertEqual(element("test.wally").label, "Wally, a tiny robot")
+        XCTAssertEqual(reveal.label, "Show new apples")
+        XCTAssertEqual(element("test.pip").label, "Pip, a tiny robot")
         XCTAssertFalse(element("test.card.0").exists, "cards shown before reveal")
         let anyCard = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'test.card.'"))
         XCTAssertEqual(anyCard.count, 0, "test.card.* shown before reveal")
@@ -175,7 +175,7 @@ final class TestSceneUITests: XCTestCase {
     func testRevealShowsCardsAndScore() throws {
         launchAtTest()
         let correct = reveal()
-        XCTAssertTrue(waitForLabel(element("test.score"), "Wally got \(correct) of 6 right"),
+        XCTAssertTrue(waitForLabel(element("test.score"), "Pip got \(correct) of 6 right"),
                       "score: got \(element("test.score").label), cards say \(correct)")
         XCTAssertTrue(waitForLabel(element("test.dialogue"), scoreLine(correct)),
                       "dialogue: got \(element("test.dialogue").label)")
@@ -201,22 +201,22 @@ final class TestSceneUITests: XCTestCase {
 
         let correct = checkCards("test.badCard")
         XCTAssertEqual(correct, 3, "unvaried cards marked Correct")
-        XCTAssertTrue(waitForLabel(element("test.badScore"), "Unvaried Wally got 3 of 6 right"),
+        XCTAssertTrue(waitForLabel(element("test.badScore"), "Unvaried Pip got 3 of 6 right"),
                       "badScore: got \(element("test.badScore").label)")
         XCTAssertTrue(waitForLabel(element("test.dialogue"), badDataLine), "dialogue: got \(element("test.dialogue").label)")
 
         let card1 = element("test.badCard.1").label
-        XCTAssertTrue(card1.hasPrefix("Tomato: red, big, many holes. Wally says good, "), card1)
+        XCTAssertTrue(card1.hasPrefix("Apple: green, big. Pip says ripe, "), card1)
         XCTAssertTrue(card1.hasSuffix("% sure. Wrong"), card1)
         let expected: [(saysRipe: Bool, correct: Bool)] = [
             (true, true), (true, false), (false, false), (false, true), (true, true), (true, false),
         ]
         for (i, exp) in expected.enumerated() {
             let parsed = try XCTUnwrap(parseCard(element("test.badCard.\(i)").label))
-            XCTAssertEqual(parsed.saysRipe, exp.saysRipe, "Unvaried Wally on card \(i)")
-            XCTAssertEqual(parsed.correct, exp.correct, "Unvaried Wally correct on card \(i)")
+            XCTAssertEqual(parsed.saysRipe, exp.saysRipe, "Unvaried Pip on card \(i)")
+            XCTAssertEqual(parsed.correct, exp.correct, "Unvaried Pip correct on card \(i)")
         }
-        // The real Wally's cards and score stay.
+        // The real Pip's cards and score stay.
         XCTAssertTrue(element("test.card.0").exists)
         XCTAssertTrue(element("test.score").exists)
         XCTAssertTrue(button("test.next").exists)
@@ -290,10 +290,9 @@ final class TestSceneUITests: XCTestCase {
         let start = button("title.start")
         XCTAssertTrue(start.waitForExistence(timeout: 5))
         start.tap()
-        if element("story.screen").waitForExistence(timeout: 2) { button("story.skip").tap() } // spec 012: story unseen when started mid-game
         XCTAssertTrue(element("teach.screen").waitForExistence(timeout: 5), "teach.screen not shown after restart")
         XCTAssertTrue(waitForLabel(element("teach.dialogue"), teachIntro1), "Teach intro not restarted")
-        XCTAssertTrue(waitForLabel(element("teach.progress"), "0 of 12 tomatoes sorted"), "progress not reset")
+        XCTAssertTrue(waitForLabel(element("teach.progress"), "0 of 12 apples sorted"), "progress not reset")
     }
 
     // MARK: AC16
@@ -309,44 +308,47 @@ final class TestSceneUITests: XCTestCase {
         XCTAssertTrue(start.waitForExistence(timeout: 10), "title.start missing")
         start.tap()
 
-        // Teach: intro, then 6 tomatoes
+        // Teach: intro, then 6 apples
         XCTAssertTrue(element("teach.screen").waitForExistence(timeout: 5), "teach.screen missing")
-        // Spec 013: -skipIntros starts Teach at the ask line, there is no intro to walk.
-        XCTAssertFalse(button("teach.dialogueNext").exists, "Teach intro shown despite -skipIntros")
+        let introNext = button("teach.dialogueNext")
+        for _ in 0..<3 {
+            XCTAssertTrue(introNext.waitForExistence(timeout: 5), "teach.dialogueNext missing")
+            introNext.tap()
+        }
+        XCTAssertTrue(waitForDisappearance(introNext))
         for _ in 0..<6 {
-            let tomato = element("teach.tomato")
-            XCTAssertTrue(tomato.waitForExistence(timeout: 5))
-            // Sort truthfully as far as words tell: red (not small) or orange and big, and no holes → Good, otherwise Bad.
-            let label = tomato.label
-            let ripe = (label.contains("red") && !label.contains("small") || label.contains("orange, big"))
-                && label.hasSuffix("no holes")
+            let apple = element("teach.apple")
+            XCTAssertTrue(apple.waitForExistence(timeout: 5))
+            // Sort truthfully as far as words tell: red → Ripe, else big → Ripe, otherwise Not yet.
+            let label = apple.label
+            let ripe = label.contains("red") && !label.contains("small") || label.contains("orange, big")
             let basket = button(ripe ? "teach.ripe" : "teach.notYet")
             XCTAssertTrue(waitFor(basket, "enabled == true"))
             basket.tap()
         }
-        XCTAssertTrue(waitForLabel(element("teach.progress"), "6 of 12 tomatoes sorted"))
-        let trainWally = button("teach.train")
-        XCTAssertTrue(waitFor(trainWally, "enabled == true"))
-        trainWally.tap()
+        XCTAssertTrue(waitForLabel(element("teach.progress"), "6 of 12 apples sorted"))
+        let trainPip = button("teach.train")
+        XCTAssertTrue(waitFor(trainPip, "enabled == true"))
+        trainPip.tap()
 
         // Train: one round
         let train = button("train.train")
         XCTAssertTrue(train.waitForExistence(timeout: 5), "train.train missing")
         train.tap()
         XCTAssertTrue(waitForLabel(element("train.steps"), "Steps: 300", timeout: 15), "round did not finish")
-        let testWally = button("train.test")
-        XCTAssertTrue(waitFor(testWally, "enabled == true", timeout: 3))
-        testWally.tap()
+        let testPip = button("train.test")
+        XCTAssertTrue(waitFor(testPip, "enabled == true", timeout: 3))
+        testPip.tap()
 
         // Test
         XCTAssertTrue(element("test.screen").waitForExistence(timeout: 5), "test.screen missing")
         XCTAssertTrue(waitForLabel(element("test.dialogue"), startLine))
         let correct = reveal()
-        XCTAssertTrue(waitForLabel(element("test.score"), "Wally got \(correct) of 6 right"))
+        XCTAssertTrue(waitForLabel(element("test.score"), "Pip got \(correct) of 6 right"))
         let bad = button("test.badData")
         XCTAssertTrue(bad.waitForExistence(timeout: 5))
         bad.tap()
-        XCTAssertTrue(waitForLabel(element("test.badScore"), "Unvaried Wally got 3 of 6 right"))
+        XCTAssertTrue(waitForLabel(element("test.badScore"), "Unvaried Pip got 3 of 6 right"))
         goToWrap()
 
         // Wrap-up and play again

@@ -15,8 +15,8 @@ struct GameFlowTests {
 
     @Test("GameStage cases are in story order")
     func stageOrder() {
-        #expect(GameStage.allCases == [.title, .story, .teach, .train, .test, .wrapUp])
-        #expect(GameStage.allCases.map(\.rawValue) == [0, 1, 2, 3, 4, 5])
+        #expect(GameStage.allCases == [.title, .teach, .train, .test, .wrapUp])
+        #expect(GameStage.allCases.map(\.rawValue) == [0, 1, 2, 3, 4])
     }
 
     @Test("AC6: starts at .title and advances in order, staying at .wrapUp")
@@ -24,11 +24,11 @@ struct GameFlowTests {
         let flow = GameFlow()
         #expect(flow.stage == .title)
         var visited: [GameStage] = []
-        for _ in 0..<5 {
+        for _ in 0..<4 {
             flow.advance()
             visited.append(flow.stage)
         }
-        #expect(visited == [.story, .teach, .train, .test, .wrapUp])
+        #expect(visited == [.teach, .train, .test, .wrapUp])
         flow.advance()
         #expect(flow.stage == .wrapUp)
         flow.advance()
@@ -49,7 +49,7 @@ struct GameFlowTests {
         flow.restart()
         #expect(flow.stage == .title)
         flow.advance()
-        #expect(flow.stage == .story)   // spec 012: a new flow has not seen the story
+        #expect(flow.stage == .teach)
     }
 
     @Test("advance() from a middle stage goes to the next one")
@@ -57,52 +57,5 @@ struct GameFlowTests {
         let flow = GameFlow(stage: .train)
         flow.advance()
         #expect(flow.stage == .test)
-    }
-
-    // MARK: Spec 012 AC2–AC4
-
-    @Test("Spec 012 AC2: launchName story gives .story")
-    func storyLaunchName() {
-        #expect(GameStage(launchName: "story") == .story)
-    }
-
-    @Test("Spec 012 AC3: story plays once; advance title → story → teach marks it seen")
-    func storyOncePerFlow() {
-        let flow = GameFlow()
-        #expect(flow.hasSeenStory == false)
-        flow.advance()
-        #expect(flow.stage == .story)
-        #expect(flow.hasSeenStory == false)
-        flow.advance()
-        #expect(flow.stage == .teach)
-        #expect(flow.hasSeenStory == true)
-    }
-
-    @Test("Spec 012 AC3: restart keeps hasSeenStory and the next Start goes straight to Teach")
-    func restartKeepsStorySeen() {
-        let flow = GameFlow()
-        flow.advance()
-        flow.advance()
-        flow.restart()
-        #expect(flow.stage == .title)
-        #expect(flow.hasSeenStory == true)
-        flow.advance()
-        #expect(flow.stage == .teach)
-    }
-
-    @Test("Spec 012 AC4: with hasSeenStory advance from title goes to Teach")
-    func seenStorySkipsStory() {
-        let flow = GameFlow(stage: .title, hasSeenStory: true)
-        flow.advance()
-        #expect(flow.stage == .teach)
-    }
-
-    @Test("Spec 012: markStorySeen sets the flag")
-    func markStorySeen() {
-        let flow = GameFlow()
-        flow.markStorySeen()
-        #expect(flow.hasSeenStory)
-        flow.advance()
-        #expect(flow.stage == .teach)
     }
 }
