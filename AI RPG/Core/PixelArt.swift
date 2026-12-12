@@ -232,6 +232,56 @@ nonisolated enum PixelArt {
         ".KGGGGK.",
         "..KKKK..",
     ], palette: palette)
+    static let neuron0 = PixelSprite(rows: [
+        "..KKKK..",
+        ".KGGGGK.",
+        "KGVVVGGK",
+        "KGVVVGGK",
+        "KGVVVGGK",
+        "KGGGGGGK",
+        ".KGGGGK.",
+        "..KKKK..",
+    ], palette: palette)
+    static let neuron1 = PixelSprite(rows: [
+        "..KKKK..",
+        ".KGGGGK.",
+        "KGVVVGGK",
+        "KGVVVGGK",
+        "KGVVVGGK",
+        "KGGGGGGK",
+        ".KYYYYK.",
+        "..KKKK..",
+    ], palette: palette)
+    static let neuron2 = PixelSprite(rows: [
+        "..KKKK..",
+        ".KGGGGK.",
+        "KGVVVGGK",
+        "KGVVVGGK",
+        "KYYYYYYK",
+        "KYYYYYYK",
+        ".KYYYYK.",
+        "..KKKK..",
+    ], palette: palette)
+    static let neuron3 = PixelSprite(rows: [
+        "..KKKK..",
+        ".KGGGGK.",
+        "KYYYYYYK",
+        "KYYYYYYK",
+        "KYYYYYYK",
+        "KYYYYYYK",
+        ".KYYYYK.",
+        "..KKKK..",
+    ], palette: palette)
+    static let neuron4 = PixelSprite(rows: [
+        "..KKKK..",
+        ".KYYYYK.",
+        "KYyyyYYK",
+        "KYywyYYK",
+        "KYyyyYYK",
+        "KYYYYYYK",
+        ".KYYYYK.",
+        "..KKKK..",
+    ], palette: palette)
     static let basket = PixelSprite(rows: [
         "..KKKKKKKKKK..",
         ".KssssssssssK.",
@@ -315,6 +365,11 @@ nonisolated enum PixelArt {
         ("appleGreen", appleGreen),
         ("neuronOn", neuronOn),
         ("neuronOff", neuronOff),
+        ("neuron0", neuron0),
+        ("neuron1", neuron1),
+        ("neuron2", neuron2),
+        ("neuron3", neuron3),
+        ("neuron4", neuron4),
         ("basket", basket),
         ("crate", crate),
         ("heart", heart),

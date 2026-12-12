@@ -297,6 +297,8 @@ private struct BrainPanel: View {
     private var neuronSize: CGFloat { neuronScale * 8 }
     private let dimmed: Double = 0.3
     private let labelY: CGFloat = 8
+    /// Gap between a neuron sprite and its readout: 2 art px (clears the halo).
+    private let readoutGap: CGFloat = 8
 
     var body: some View {
         GeometryReader { proxy in
@@ -332,12 +334,18 @@ private struct BrainPanel: View {
                     .position(layout.outputs[0])
                     .opacity(opacity(for: .output))
 
-                label("red", part: .inputs)
-                    .position(x: layout.inputs[0].x - neuronSize - 4, y: layout.inputs[0].y)
-                label("size", part: .inputs)
-                    .position(x: layout.inputs[1].x - neuronSize - 4, y: layout.inputs[1].y)
-                label("ripe?", part: .output)
-                    .position(x: layout.outputs[0].x + neuronSize + 8, y: layout.outputs[0].y)
+                readout(name: "redness", value: input[0], part: .inputs, alignment: .trailing,
+                        width: layout.inputReadoutWidth, identifier: "train.brainInput.red")
+                    .position(x: layout.inputs[0].x - neuronSize / 2 - readoutGap - layout.inputReadoutWidth / 2,
+                              y: layout.inputs[0].y)
+                readout(name: "size", value: input[1], part: .inputs, alignment: .trailing,
+                        width: layout.inputReadoutWidth, identifier: "train.brainInput.size")
+                    .position(x: layout.inputs[1].x - neuronSize / 2 - readoutGap - layout.inputReadoutWidth / 2,
+                              y: layout.inputs[1].y)
+                readout(name: "ripe?", value: output[0], part: .output, alignment: .leading,
+                        width: layout.outputReadoutWidth, identifier: "train.brainOutput")
+                    .position(x: layout.outputs[0].x + neuronSize / 2 + readoutGap + layout.outputReadoutWidth / 2,
+                              y: layout.outputs[0].y)
 
                 columnLabel("What Pip sees", part: .inputs, identifier: "train.brainLabel.inputs")
                     .position(x: layout.inputs[0].x, y: labelY)
@@ -389,6 +397,9 @@ private struct BrainPanel: View {
         let inputs: [CGPoint]
         let hidden: [CGPoint]
         let outputs: [CGPoint]
+        /// Room for the readouts: left of the input neurons and right of the output neuron.
+        let inputReadoutWidth: CGFloat
+        let outputReadoutWidth: CGFloat
 
         init(size: CGSize, hidden count: Int) {
             func snap(_ v: CGFloat) -> CGFloat { (v / AIRPGTheme.PixelScale.unit).rounded() * AIRPGTheme.PixelScale.unit }
@@ -398,6 +409,9 @@ private struct BrainPanel: View {
             inputs = [CGPoint(x: xIn, y: snap(h * 0.42)), CGPoint(x: xIn, y: snap(h * 0.74))]
             hidden = (0..<count).map { CGPoint(x: xHidden, y: snap(h * (0.38 + 0.48 * CGFloat($0) / CGFloat(max(count - 1, 1))))) }
             outputs = [CGPoint(x: xOut, y: snap(h * 0.56))]
+            let half = AIRPGTheme.Network.neuronScale * 4, gap: CGFloat = 8
+            inputReadoutWidth = max(0, xIn - half - gap)
+            outputReadoutWidth = max(0, w - (xOut + half + gap))
         }
     }
 
@@ -415,10 +429,38 @@ private struct BrainPanel: View {
         context.stroke(path, with: .color(color), style: style)
     }
 
+    /// Five looks from the value (spec 010): empty, sliver, half, almost full, full with core.
     private func neuron(activation: Double) -> some View {
-        PixelSpriteView(sprite: activation >= 0.35 ? PixelArt.neuronOn : PixelArt.neuronOff, pixelSize: neuronScale)
+        let level = BrainReadout.level(for: activation)
+        return PixelSpriteView(sprite: Self.neuronSprites[level], pixelSize: neuronScale)
             .padding(neuronScale * 2)
-            .overlay { if activation >= 0.5 { Halo(unit: neuronScale) } }
+            .overlay { if level >= 3 { Halo(unit: neuronScale, level: level) } }
+    }
+
+    private static let neuronSprites: [PixelSprite] = [
+        PixelArt.neuron0, PixelArt.neuron1, PixelArt.neuron2, PixelArt.neuron3, PixelArt.neuron4,
+    ]
+
+    /// Two-line readout (name over number) for one neuron: `redness` / `50%`. One VoiceOver element: "redness 50%".
+    private func readout(name: String, value: Double, part: BrainPart, alignment: Alignment,
+                         width: CGFloat, identifier: String) -> some View {
+        let dimmedPart = focus != nil && focus != part
+        let text = BrainReadout.inputText(name: name, value: value)
+        // One Text (name, line break, number) so VoiceOver and UI tests see a single static text.
+        let top = Text(name)
+            .foregroundStyle(dimmedPart ? AIRPGTheme.Palette.stone : AIRPGTheme.Colors.brainLabel)
+        let bottom = Text("\(BrainReadout.percent(value))%")
+            .fontWeight(.bold)
+            .monospacedDigit()
+            .foregroundStyle(dimmedPart ? AIRPGTheme.Palette.stone : AIRPGTheme.Palette.glowLight)
+        return (top + Text("\n") + bottom)
+            .font(AIRPGTheme.Typography.caption)
+            .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
+            .lineLimit(2)
+            .minimumScaleFactor(0.7)
+            .frame(width: width, alignment: alignment)
+            .accessibilityLabel(text)
+            .accessibilityIdentifier(identifier)
     }
 
     private func label(_ text: String, part: BrainPart) -> some View {
@@ -519,17 +561,28 @@ private struct BrainLegend: View {
     }
 }
 
-/// 1 art px glow ticks around a lit neuron (top, bottom, left, right pairs).
+/// Halo around a bright neuron (1 art px ticks), drawn on a 12 art px square (8 px neuron + 2 px margin).
+/// Level 3: 8 orange ticks, tight. Level 4: 12 glow ticks, the full ring with its corners.
 private struct Halo: View {
     let unit: CGFloat
+    let level: Int
+
+    /// Tick offsets from the sprite's top-left corner, in art px.
+    private static let level3: [(CGFloat, CGFloat)] = [
+        (3, -1), (4, -1), (3, 8), (4, 8), (-1, 3), (-1, 4), (8, 3), (8, 4),
+    ]
+    private static let level4: [(CGFloat, CGFloat)] = [
+        (2, -1), (5, -1), (2, 8), (5, 8), (-1, 2), (-1, 5), (8, 2), (8, 5),
+        (-1, -1), (8, -1), (-1, 8), (8, 8),
+    ]
+
     var body: some View {
         Canvas(rendersAsynchronously: false) { context, size in
-            let c = 12 * unit // canvas is 12 art px square (8 px neuron + 2 px margin each side)
-            let s = size.width / c * unit
-            let ticks: [(CGFloat, CGFloat)] = [(4, 0), (7, 0), (4, 11), (7, 11), (0, 4), (0, 7), (11, 4), (11, 7)]
+            let s = size.width / 12 // art px size; the sprite starts 2 art px in
+            let ticks = level >= 4 ? Self.level4 : Self.level3
+            let color = level >= 4 ? AIRPGTheme.Colors.neuronActive : AIRPGTheme.Palette.appleOrange
             for (x, y) in ticks {
-                context.fill(Path(CGRect(x: x * s, y: y * s, width: s, height: s)),
-                             with: .color(AIRPGTheme.Colors.neuronActive))
+                context.fill(Path(CGRect(x: (x + 2) * s, y: (y + 2) * s, width: s, height: s)), with: .color(color))
             }
         }
         .accessibilityHidden(true)
