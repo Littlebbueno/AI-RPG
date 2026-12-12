@@ -12,7 +12,7 @@ final class TrainSceneUITests: XCTestCase {
 
     private var app: XCUIApplication!
 
-    private let startLine = "Press Train and watch my brain learn!"
+    private let startLine = "Press Train and watch Wally's brain learn!"
     private let agreeLine = "I agree with all your examples now!"
     private let mixLine = "I still mix some up. Train me again?"
 
@@ -107,7 +107,7 @@ final class TrainSceneUITests: XCTestCase {
     @MainActor
     func testStaticLabels() throws {
         launchAtTrain()
-        XCTAssertEqual(element("train.wally").label, "Wally, a tiny robot")
+        XCTAssertEqual(element("train.gohan").label, "Gohan, an old farmer")
         XCTAssertEqual(element("train.brain").label, "Wally's brain: 3 inputs, 4 hidden neurons, 1 output")
         XCTAssertEqual(element("train.oops").label, "Oops meter")
         XCTAssertTrue(element("train.chart").exists, "train.chart missing")
@@ -178,12 +178,7 @@ final class TrainSceneUITests: XCTestCase {
         app.launchArguments = ["-startStage", "teach", "-skipIntros"]
         app.launch()
         XCTAssertTrue(element("teach.screen").waitForExistence(timeout: 10))
-        let next = button("teach.dialogueNext")
-        for _ in 0..<3 {
-            XCTAssertTrue(next.waitForExistence(timeout: 5))
-            next.tap()
-        }
-        XCTAssertTrue(waitForDisappearance(next))
+        // Spec 013: -skipIntros starts Teach at the ask line, there is no intro to walk.
         let ripe = button("teach.ripe")
         for _ in 0..<7 {
             XCTAssertTrue(waitFor(ripe, "enabled == true"))

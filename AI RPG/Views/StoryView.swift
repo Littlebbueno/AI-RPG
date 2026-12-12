@@ -364,7 +364,7 @@ private struct StoryDialogueBar: View {
             }
         }
         .accessibilityElement()
-        .accessibilityLabel(line.speaker == .wally ? "Wally, a tiny robot" : "Gohan, an old farmer")
+        .accessibilityLabel(line.speaker.portraitLabel)
         .accessibilityAddTraits(.isImage)
         .accessibilityIdentifier("story.portrait")
     }
@@ -397,7 +397,7 @@ private struct StoryDialogueBar: View {
                         y: min(AIRPGTheme.Spacing.xxl + AIRPGTheme.Spacing.m, slotHeight * 0.38))
         }
         .overlay(alignment: .topLeading) {
-            nameTab
+            SpeakerNameTab(speaker: line.speaker, identifier: "story.speaker")
                 .offset(x: AIRPGTheme.Spacing.s, y: -22)
         }
         .contentShape(Rectangle())
@@ -411,19 +411,6 @@ private struct StoryDialogueBar: View {
             .foregroundStyle(AIRPGTheme.Colors.textPrimary)
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .fixedSize(horizontal: false, vertical: true)
-    }
-
-    private var nameTab: some View {
-        let isGohan = line.speaker == .gohan
-        let fill = isGohan ? AIRPGTheme.Palette.indigo : AIRPGTheme.Colors.primary
-        return PixelText(line.speaker.displayName,
-                         color: isGohan ? AIRPGTheme.Palette.cream : AIRPGTheme.Palette.ink,
-                         pixelSize: 3)
-            .padding(.horizontal, AIRPGTheme.Spacing.s)
-            .padding(.vertical, AIRPGTheme.Spacing.xs)
-            .background(PixelPanelBackground(fill: fill, shade: fill))
-            .accessibilityRepresentation { Text(line.speaker.displayName) }
-            .accessibilityIdentifier("story.speaker")
     }
 }
 

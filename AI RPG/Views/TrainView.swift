@@ -5,7 +5,10 @@ import SwiftUI
 struct TrainView: View {
     @Bindable var flow: GameFlow
 
-    static let startLine = "Press Train and watch my brain learn!"
+    static let startLine = "Press Train and watch Wally's brain learn!"
+    static let startSpeaker: Speaker = .gohan
+    static let runningSpeaker: Speaker = .wally
+    static let agreeSpeaker: Speaker = .wally
     static let runningLine = "Thinking… nudging my connections!"
     static let agreeLine = "I agree with all your examples now!"
     static let mixedLine = "I still mix some up. Train me again?"
@@ -43,6 +46,14 @@ struct TrainView: View {
         return accuracy == 1 ? Self.agreeLine : Self.mixedLine
     }
 
+    /// Gohan opens the scene; from there on Wally talks (help lines, thinking, agreeing, still mixing up).
+    private var speaker: Speaker {
+        if helpStep != nil { return .wally }
+        if running { return Self.runningSpeaker }
+        if stepCount == 0 { return Self.startSpeaker }
+        return Self.agreeSpeaker
+    }
+
     private var wallyFace: PixelSprite {
         if let helpStep { return helpStep.line == 0 ? PixelArt.wallyHappy : PixelArt.wally }
         if running { return PixelArt.wallyThinking }
@@ -75,8 +86,9 @@ struct TrainView: View {
                 .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
                 .frame(maxWidth: .infinity)
 
-                DialogueBar(face: wallyFace, dialogue: dialogue,
-                            wallyIdentifier: "train.wally", dialogueIdentifier: "train.dialogue",
+                DialogueBar(speaker: speaker, face: wallyFace, dialogue: dialogue,
+                            wallyIdentifier: "train.wally", gohanIdentifier: "train.gohan",
+                            speakerIdentifier: "train.speaker", dialogueIdentifier: "train.dialogue",
                             wallyScale: DialogueLayout.wallyScale(proxy.size),
                             onTap: { advanceHelp() }) {
                     if helping { DialogueNextButton(identifier: "train.dialogueNext", action: advanceHelp) }

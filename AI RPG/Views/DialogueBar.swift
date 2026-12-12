@@ -1,13 +1,24 @@
 import SwiftUI
 
-/// The RPG-style dialogue bar at the bottom of every dialogue scene (spec 006, design README §10):
-/// Wally standing on the grass on the left, the paper speech bubble on the right with its tail
-/// pointing at Wally's face. The scene's buttons sit 24 pt above it; grass and sand fill the
-/// home-indicator area. The bubble is at least Wally's height and grows upward with Dynamic Type.
+/// The RPG-style dialogue bar at the bottom of every dialogue scene (spec 006, design README §10,
+/// spec 013): the speaker (Gohan or Wally) standing on the grass on the left, the paper speech
+/// bubble on the right with its tail pointing at the speaker's face and a name plate on the
+/// portrait (design README, spec 013). The scene's buttons sit 24 pt above it, so nothing pokes
+/// out above the bubble. Grass and sand fill the home-indicator area.
+/// The bubble is at least Wally's height and grows upward with Dynamic Type.
 struct DialogueBar<Accessory: View>: View {
+    let speaker: Speaker
+    /// Wally's face (idle, happy…) when Wally speaks.
     let face: PixelSprite
+    /// Gohan's portrait when Gohan speaks (`PixelArt.gohanPortrait*`).
+    var gohanFace: PixelSprite = PixelArt.gohanPortraitTalk
     let dialogue: String
+    /// Identifier of Wally's portrait (`<scene>.wally`); only exists while Wally speaks.
     let wallyIdentifier: String
+    /// Identifier of Gohan's portrait (`<scene>.gohan`); only exists while Gohan speaks.
+    let gohanIdentifier: String
+    /// Identifier of the name plate (`<scene>.speaker`).
+    let speakerIdentifier: String
     let dialogueIdentifier: String
     /// Wally's pixel scale: 8 on iPhone, 12 on iPad, smaller on short windows (`DialogueLayout.wallyScale`).
     var wallyScale: CGFloat = AIRPGTheme.PixelScale.large
@@ -19,15 +30,13 @@ struct DialogueBar<Accessory: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var wallyHeight: CGFloat { CGFloat(PixelArt.wally.height + 1) * wallyScale }
+    /// Gohan's portrait is 18 px wide against Wally's 16: scaled down a little to keep the same slot.
+    private var gohanScale: CGFloat { (wallyScale * 7 / 8).rounded(.down) }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(alignment: .bottom, spacing: AIRPGTheme.Spacing.m) {
-                WallyIdleView(pixelSize: wallyScale, face: face)
-                    .accessibilityElement()
-                    .accessibilityLabel("Wally, a tiny robot")
-                    .accessibilityAddTraits(.isImage)
-                    .accessibilityIdentifier(wallyIdentifier)
+                portrait
 
                 bubble
                     .padding(.bottom, AIRPGTheme.Spacing.xs)
@@ -46,6 +55,31 @@ struct DialogueBar<Accessory: View>: View {
                 .background(alignment: .top) {
                     GroundStrip().ignoresSafeArea(edges: .bottom)
                 }
+        }
+    }
+
+    private var portrait: some View {
+        portraitImage
+            .overlay(alignment: .bottom) {
+                SpeakerNamePlate(speaker: speaker, identifier: speakerIdentifier)
+                    .padding(.bottom, SpeakerNamePlate.groundGap)
+            }
+    }
+
+    @ViewBuilder private var portraitImage: some View {
+        switch speaker {
+        case .wally:
+            WallyIdleView(pixelSize: wallyScale, face: face)
+                .accessibilityElement()
+                .accessibilityLabel(speaker.portraitLabel)
+                .accessibilityAddTraits(.isImage)
+                .accessibilityIdentifier(wallyIdentifier)
+        case .gohan:
+            PixelSpriteView(sprite: gohanFace, pixelSize: gohanScale)
+                .accessibilityElement()
+                .accessibilityLabel(speaker.portraitLabel)
+                .accessibilityAddTraits(.isImage)
+                .accessibilityIdentifier(gohanIdentifier)
         }
     }
 
@@ -77,10 +111,60 @@ struct DialogueBar<Accessory: View>: View {
 }
 
 extension DialogueBar where Accessory == EmptyView {
-    init(face: PixelSprite, dialogue: String, wallyIdentifier: String, dialogueIdentifier: String,
-         wallyScale: CGFloat = AIRPGTheme.PixelScale.large) {
-        self.init(face: face, dialogue: dialogue, wallyIdentifier: wallyIdentifier,
-                  dialogueIdentifier: dialogueIdentifier, wallyScale: wallyScale, onTap: nil) { EmptyView() }
+    init(speaker: Speaker, face: PixelSprite, gohanFace: PixelSprite = PixelArt.gohanPortraitTalk,
+         dialogue: String, wallyIdentifier: String, gohanIdentifier: String, speakerIdentifier: String,
+         dialogueIdentifier: String, wallyScale: CGFloat = AIRPGTheme.PixelScale.large) {
+        self.init(speaker: speaker, face: face, gohanFace: gohanFace, dialogue: dialogue,
+                  wallyIdentifier: wallyIdentifier, gohanIdentifier: gohanIdentifier,
+                  speakerIdentifier: speakerIdentifier, dialogueIdentifier: dialogueIdentifier,
+                  wallyScale: wallyScale, onTap: nil) { EmptyView() }
+    }
+}
+
+/// The speaker's name on the portrait, centred, 4 pt above the grass (design README, spec 013):
+/// GOHAN on indigo with cream text, WALLY on teal with ink text. Pixel text, so Dynamic Type
+/// never touches it and it can never clip the bubble text.
+struct SpeakerNamePlate: View {
+    let speaker: Speaker
+    let identifier: String
+
+    static let height: CGFloat = 44
+    static let groundGap: CGFloat = 4
+
+    var body: some View {
+        let isGohan = speaker == .gohan
+        let fill = isGohan ? AIRPGTheme.Palette.indigo : AIRPGTheme.Colors.primary
+        PixelText(speaker.displayName,
+                  color: isGohan ? AIRPGTheme.Palette.cream : AIRPGTheme.Palette.ink,
+                  pixelSize: 4)
+            .padding(.horizontal, AIRPGTheme.Spacing.s)
+            .frame(height: Self.height)
+            .background(PixelPanelBackground(fill: fill, shade: fill))
+            .fixedSize()
+            .accessibilityRepresentation { Text(speaker.displayName) }
+            .accessibilityIdentifier(identifier)
+    }
+}
+
+/// The speaker's name on the bubble's top-left edge (the 012 story only): GOHAN on indigo with cream text, WALLY on teal with ink text.
+struct SpeakerNameTab: View {
+    let speaker: Speaker
+    let identifier: String
+
+    /// How far the tab rises above the bubble's top edge.
+    static let overhang: CGFloat = 12
+
+    var body: some View {
+        let isGohan = speaker == .gohan
+        let fill = isGohan ? AIRPGTheme.Palette.indigo : AIRPGTheme.Colors.primary
+        PixelText(speaker.displayName,
+                  color: isGohan ? AIRPGTheme.Palette.cream : AIRPGTheme.Palette.ink,
+                  pixelSize: 3)
+            .padding(.horizontal, AIRPGTheme.Spacing.s)
+            .padding(.vertical, AIRPGTheme.Spacing.xs)
+            .background(PixelPanelBackground(fill: fill, shade: fill))
+            .accessibilityRepresentation { Text(speaker.displayName) }
+            .accessibilityIdentifier(identifier)
     }
 }
 
@@ -171,7 +255,7 @@ struct BubbleTail: View {
 #Preview {
     VStack {
         Spacer()
-        DialogueBar(face: PixelArt.wally, dialogue: "Press Train and watch my brain learn!",
-                    wallyIdentifier: "p", dialogueIdentifier: "d")
+        DialogueBar(speaker: .gohan, face: PixelArt.wally, dialogue: "Press Train and watch Wally's brain learn!",
+                    wallyIdentifier: "w", gohanIdentifier: "g", speakerIdentifier: "s", dialogueIdentifier: "d")
     }
 }

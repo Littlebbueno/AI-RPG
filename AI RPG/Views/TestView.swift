@@ -9,6 +9,10 @@ struct TestView: View {
     static let perfectLine = "6 of 6! I learned the idea, not just your examples!"
     static func partialLine(_ score: Int) -> String { "I got \(score) of 6. More good examples would help me learn!" }
     static let badDataLine = "This Wally never saw a tomato with holes. Now it calls holey ones good!"
+    static let startSpeaker: Speaker = .wally
+    static let perfectSpeaker: Speaker = .wally
+    static let partialSpeaker: Speaker = .wally
+    static let badDataSpeaker: Speaker = .gohan
 
     @State private var revealed = false
     @State private var showBadData = false
@@ -24,6 +28,12 @@ struct TestView: View {
         if showBadData { return Self.badDataLine }
         if revealed { return score == 6 ? Self.perfectLine : Self.partialLine(score) }
         return Self.startLine
+    }
+
+    private var speaker: Speaker {
+        if showBadData { return Self.badDataSpeaker }
+        if revealed { return score == 6 ? Self.perfectSpeaker : Self.partialSpeaker }
+        return Self.startSpeaker
     }
 
     private var wallyFace: PixelSprite {
@@ -74,8 +84,10 @@ struct TestView: View {
                 .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
                 .frame(maxWidth: .infinity)
 
-                DialogueBar(face: wallyFace, dialogue: dialogue,
-                            wallyIdentifier: "test.wally", dialogueIdentifier: "test.dialogue",
+                DialogueBar(speaker: speaker, face: wallyFace, gohanFace: PixelArt.gohanPortraitThinking,
+                            dialogue: dialogue,
+                            wallyIdentifier: "test.wally", gohanIdentifier: "test.gohan",
+                            speakerIdentifier: "test.speaker", dialogueIdentifier: "test.dialogue",
                             wallyScale: DialogueLayout.wallyScale(proxy.size))
             }
         }

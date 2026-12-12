@@ -6,12 +6,15 @@ struct WrapUpView: View {
     @Bindable var flow: GameFlow
 
     static let lines = [
-        "You trained a real neural network! My brain has 21 numbers, and training nudged them until my guesses got good.",
+        "You trained a real neural network! Wally's brain has 21 numbers, and training nudged them until his guesses got good.",
         "Good, varied examples matter. A robot that never saw a tomato with holes gets fooled.",
         "Chatbots use the same idea, with billions of numbers, trained on tons of text to guess the next word.",
         "Your turn! I read a few sentences. Which word comes next? Good tomatoes are red and…",
         "The end. Thanks for teaching me!",
     ]
+    /// Who says each line (parallel to `lines`).
+    static let speakers: [Speaker] = [.gohan, .gohan, .gohan, .wally, .wally]
+    static let answerSpeaker: Speaker = .wally
     static let wordLineIndex = 3
     static func answerLine(_ top: String) -> String {
         "\"\(top)\" came next most often in what I read. That's next-word guessing!"
@@ -29,6 +32,19 @@ struct WrapUpView: View {
     private var dialogue: String {
         if onWordLine, picked != nil, let top = Self.wordGuesses.first { return Self.answerLine(top.word) }
         return Self.lines[lineIndex]
+    }
+
+    private var speaker: Speaker {
+        if onWordLine, picked != nil { return Self.answerSpeaker }
+        return Self.speakers[lineIndex]
+    }
+
+    private var gohanFace: PixelSprite {
+        switch lineIndex {
+        case 0: PixelArt.gohanPortraitHappy
+        case 1: PixelArt.gohanPortraitTalk
+        default: PixelArt.gohanPortraitThinking
+        }
     }
 
     private var wallyFace: PixelSprite {
@@ -64,8 +80,9 @@ struct WrapUpView: View {
                 .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
                 .frame(maxWidth: .infinity)
 
-                DialogueBar(face: wallyFace, dialogue: dialogue,
-                            wallyIdentifier: "wrap.wally", dialogueIdentifier: "wrap.dialogue",
+                DialogueBar(speaker: speaker, face: wallyFace, gohanFace: gohanFace, dialogue: dialogue,
+                            wallyIdentifier: "wrap.wally", gohanIdentifier: "wrap.gohan",
+                            speakerIdentifier: "wrap.speaker", dialogueIdentifier: "wrap.dialogue",
                             wallyScale: DialogueLayout.wallyScale(proxy.size))
             }
         }

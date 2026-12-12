@@ -13,9 +13,9 @@ final class TeachSceneUITests: XCTestCase {
     private var app: XCUIApplication!
 
     private let intro = [
-        "Beep! I'm Wally. My brain is brand new… it knows nothing yet.",
-        "Can you teach me which tomatoes are good?",
-        "Tip: good tomatoes are red, big and have no holes. Drop each tomato in a basket!",
+        "Beep! I'm ready to learn. Which tomatoes are good?",
+        "Look at each tomato: how red it is, how big it is, and whether it has holes.",
+        "Good tomatoes are red, big and have no holes. Drop each tomato in a basket!",
     ]
     private let askLine = "Good or bad?"
     private let enoughLine = "I think I've got enough examples. Let's train!"
@@ -119,11 +119,14 @@ final class TeachSceneUITests: XCTestCase {
 
     @MainActor
     func testStartFromTitleShowsTeachWithIntroLine1() throws {
-        app.launchArguments = ["-skipIntros"] // spec 012: without it the opening story comes first
+        // Spec 012/013: -skipIntros would also skip the Teach intro, so reach Teach through the story's Skip.
         app.launch()
         let start = button("title.start")
         XCTAssertTrue(start.waitForExistence(timeout: 10))
         start.tap()
+        let skip = button("story.skip")
+        XCTAssertTrue(skip.waitForExistence(timeout: 5), "story.skip missing")
+        skip.tap()
         XCTAssertTrue(element("teach.screen").waitForExistence(timeout: 5), "teach.screen not shown after Start")
         XCTAssertTrue(waitForLabel(element("teach.dialogue"), intro[0]), "dialogue is not intro line 1")
     }

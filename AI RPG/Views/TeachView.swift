@@ -5,15 +5,24 @@ struct TeachView: View {
     @Bindable var flow: GameFlow
 
     static let introLines = [
-        "Beep! I'm Wally. My brain is brand new… it knows nothing yet.",
-        "Can you teach me which tomatoes are good?",
-        "Tip: good tomatoes are red, big and have no holes. Drop each tomato in a basket!",
+        "Beep! I'm ready to learn. Which tomatoes are good?",
+        "Look at each tomato: how red it is, how big it is, and whether it has holes.",
+        "Good tomatoes are red, big and have no holes. Drop each tomato in a basket!",
     ]
+    /// Who says each intro line (parallel to `introLines`).
+    static let introSpeakers: [Speaker] = [.wally, .gohan, .gohan]
     static let askLine = "Good or bad?"
+    static let askSpeaker: Speaker = .gohan
     static let readyLine = "I think I've got enough examples. Let's train!"
+    static let readySpeaker: Speaker = .wally
 
-    @State private var introIndex = 0
+    @State private var introIndex: Int
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(flow: GameFlow) {
+        self.flow = flow
+        _introIndex = State(initialValue: flow.skipsTeachIntro ? Self.introLines.count : 0)
+    }
 
     private var session: TeachingSession { flow.teaching }
     private var inIntro: Bool { introIndex < Self.introLines.count }
@@ -21,6 +30,16 @@ struct TeachView: View {
     private var dialogue: String {
         if inIntro { return Self.introLines[introIndex] }
         return session.canTrain ? Self.readyLine : Self.askLine
+    }
+
+    /// Gohan's mood: happy on "Good tomatoes are red, big and have no holes", talking otherwise.
+    private var gohanFace: PixelSprite {
+        inIntro && introIndex == 2 ? PixelArt.gohanPortraitHappy : PixelArt.gohanPortraitTalk
+    }
+
+    private var speaker: Speaker {
+        if inIntro { return Self.introSpeakers[introIndex] }
+        return session.canTrain ? Self.readySpeaker : Self.askSpeaker
     }
 
     private var wallyFace: PixelSprite {
@@ -31,6 +50,7 @@ struct TeachView: View {
     var body: some View {
         GeometryReader { proxy in
             let compact = proxy.size.height < 760
+            let narrow = proxy.size.width < 420
             VStack(spacing: 0) {
                 // TomatoField sky: the current tomato on its stump, down to the grass line.
                 tomatoStage(compact: compact)
@@ -42,8 +62,8 @@ struct TeachView: View {
 
                 VStack(spacing: compact ? AIRPGTheme.Spacing.s : AIRPGTheme.Spacing.m) {
                     progress
-                    baskets(compact: compact)
-                    actions
+                    baskets(compact: compact, narrow: narrow)
+                    actions(narrow: narrow)
                 }
                 .padding(.horizontal, AIRPGTheme.Spacing.screen)
                 .padding(.top, compact ? AIRPGTheme.Spacing.s : AIRPGTheme.Spacing.m)
@@ -52,8 +72,9 @@ struct TeachView: View {
                 .frame(maxWidth: .infinity)
                 .layoutPriority(1)
 
-                DialogueBar(face: wallyFace, dialogue: dialogue,
-                            wallyIdentifier: "teach.wally", dialogueIdentifier: "teach.dialogue",
+                DialogueBar(speaker: speaker, face: wallyFace, gohanFace: gohanFace, dialogue: dialogue,
+                            wallyIdentifier: "teach.wally", gohanIdentifier: "teach.gohan",
+                            speakerIdentifier: "teach.speaker", dialogueIdentifier: "teach.dialogue",
                             wallyScale: DialogueLayout.wallyScale(proxy.size),
                             onTap: { if inIntro { nextLine() } }) {
                     if inIntro { nextButton }
@@ -121,16 +142,16 @@ struct TeachView: View {
 
     // MARK: Baskets
 
-    private func baskets(compact: Bool) -> some View {
+    private func baskets(compact: Bool, narrow: Bool) -> some View {
         let enabled = !inIntro && !session.isFinished
         return HStack(spacing: AIRPGTheme.Spacing.m) {
             BasketButton(title: "Good", container: PixelArt.basket,
                          sorted: session.labelled.filter(\.saidRipe).map(\.tomato),
-                         compact: compact) { sort(ripe: true) }
+                         compact: compact, narrow: narrow) { sort(ripe: true) }
                 .accessibilityIdentifier("teach.ripe")
             BasketButton(title: "Bad", container: PixelArt.crate,
                          sorted: session.labelled.filter { !$0.saidRipe }.map(\.tomato),
-                         compact: compact) { sort(ripe: false) }
+                         compact: compact, narrow: narrow) { sort(ripe: false) }
                 .accessibilityIdentifier("teach.notYet")
         }
         .disabled(!enabled)
@@ -142,13 +163,16 @@ struct TeachView: View {
 
     // MARK: Undo / Train
 
-    private var actions: some View {
+    /// On narrow phones (iPhone 17) Undo keeps its natural width: with its 140 pt cap it took more than its share
+    /// and "Train Wally" pushed the whole screen sideways.
+    private func actions(narrow: Bool) -> some View {
         HStack(spacing: AIRPGTheme.Spacing.m) {
             Button { flow.teaching.undo() } label: {
                 PixelText("Undo", pixelSize: AIRPGTheme.PixelScale.icon)
             }
             .buttonStyle(PixelButtonStyle(kind: .secondary))
-            .frame(maxWidth: 140)
+            .frame(maxWidth: narrow ? nil : 140)
+            .fixedSize(horizontal: narrow, vertical: false)
             .disabled(session.labelled.isEmpty || inIntro)
             .accessibilityLabel("Undo")
             .accessibilityIdentifier("teach.undo")
@@ -172,9 +196,11 @@ private struct BasketButton: View {
     let container: PixelSprite
     let sorted: [Tomato]
     let compact: Bool
+    /// Phone width under 420 pt: the container sprite drops a size so two baskets fit in a row.
+    let narrow: Bool
     let action: () -> Void
 
-    private var containerScale: CGFloat { compact ? AIRPGTheme.PixelScale.sprite : AIRPGTheme.PixelScale.sprite + AIRPGTheme.PixelScale.unit }
+    private var containerScale: CGFloat { compact || narrow ? AIRPGTheme.PixelScale.sprite : AIRPGTheme.PixelScale.sprite + AIRPGTheme.PixelScale.unit }
 
     var body: some View {
         Button(action: action) {

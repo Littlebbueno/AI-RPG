@@ -11,6 +11,14 @@ nonisolated enum Speaker: String, Sendable {
         case .wally: "WALLY"
         }
     }
+
+    /// Accessibility label of the speaker's portrait.
+    var portraitLabel: String {
+        switch self {
+        case .gohan: "Gohan, an old farmer"
+        case .wally: "Wally, a tiny robot"
+        }
+    }
 }
 
 /// The three backdrops of the opening story, in play order.
