@@ -126,6 +126,25 @@ _NEURON_ON = [
 ]
 _NEURON_OFF = _recolor(_NEURON_ON, {"Y": "G", "y": "V", "w": "V"})
 
+# spec 010: five brightness levels. The glow fills the neuron from the bottom
+# like a gauge (0 empty, 2 half, 4 full with a light core + shine), so 2 and 4 read
+# apart at a glance. Halo ticks (drawn by the view) only at levels 3 and 4.
+_NEURON_FILL_ROWS = {0: 0, 1: 1, 2: 3, 3: 5, 4: 6}   # lit interior rows (of 6), bottom up
+
+
+def _neuron_level(level):
+    if level == 4:
+        return list(_NEURON_ON)
+    rows = []
+    lit_from = 7 - _NEURON_FILL_ROWS[level]   # interior rows are 1..6
+    for j, (on, off) in enumerate(zip(_NEURON_ON, _NEURON_OFF)):
+        if 1 <= j <= 6 and j >= lit_from:
+            r = on.replace("w", "Y").replace("y", "Y")   # bright core + shine only at 4
+            rows.append(r)
+        else:
+            rows.append(off)
+    return rows
+
 _BASKET = [  # 14 x 9, ripe goes here
     "..KKKKKKKKKK..",
     ".KssssssssssK.",
@@ -209,6 +228,11 @@ SPRITES = {
     "appleGreen": _recolor(_APPLE, {"R": "u", "r": "L", "w": "u"}),  # matte: no shine
     "neuronOn": _NEURON_ON,
     "neuronOff": _NEURON_OFF,
+    "neuron0": _neuron_level(0),
+    "neuron1": _neuron_level(1),
+    "neuron2": _neuron_level(2),
+    "neuron3": _neuron_level(3),
+    "neuron4": _neuron_level(4),
     "basket": _BASKET,
     "crate": _CRATE,
     "heart": _HEART,

@@ -335,3 +335,38 @@ neighbour) to 1024 px. To rebuild: `python3 -I design/tools/icon.py`.
 - The apple and the 5 dots are readable.
 - Dark and tinted read as the same icon.
 
+
+## 13. Readable neurons (spec 010): `screens/10-neuron-levels.png`, `10-readout-*.png`
+
+**Five neuron looks = a gauge.** The glow fills the neuron from the bottom, so the amount reads
+as "how full", not only as colour. Sprites `neuron0` ... `neuron4` (in `tokens/PixelArt.swift`,
+same 8x8 size as `neuronOn`/`neuronOff`; `neuron0` = `neuronOff`, `neuron4` = `neuronOn`):
+
+| Level | Value | Look | Halo (drawn by the view, 1 art px ticks) |
+|---|---|---|---|
+| 0 | < 15% | empty (stone + lavender) | none |
+| 1 | 15-34% | thin glow sliver at the bottom | none |
+| 2 | 35-54% | half full | none |
+| 3 | 55-79% | almost full, flat glow, no core | 8 **appleOrange** ticks, tight: pairs centred on each side, offsets (3,-1) (4,-1) (3,8) (4,8) (-1,3) (-1,4) (8,3) (8,4) |
+| 4 | 80-100% | full + light core + white shine | 12 **glow** ticks, wide: today's 8 ticks + the 4 corners (-1,-1) (8,-1) (-1,8) (8,8) |
+
+Level 2 (half, no halo) vs level 4 (full, bright core, wide halo) differ in fill, core and halo,
+so an orange apple (`redness 40-60%`) never looks like a red one (`90%`). Pick the sprite with
+`BrainReadout.level(for:)` for every neuron (inputs, hidden, output).
+
+**Readouts** (`train.brainInput.red`, `train.brainInput.size`, `train.brainOutput`), replacing the
+`red` / `size` / `ripe?` labels:
+- Two lines, centred on the neuron: the name on top (`redness`, `size`, `ripe?`; caption,
+  `brainLabel` cream) and the number under it (`50%`; caption size, **bold**, `glowLight`,
+  `.monospacedDigit()` so it does not jump while training).
+- Inputs: right-aligned, trailing edge 2 art px (8 pt) left of the neuron sprite (clears the halo).
+  Output: left-aligned, 2 art px right of the sprite.
+- One element per readout for VoiceOver: label `redness 50%` (the spec text), even though it is
+  drawn on two lines.
+- When the help tour dims a column, its readout dims like the label did (stone).
+- Widest cases fit with room to spare on the team's iPhones: `redness` / `100%` uses about 46 pt,
+  and the input side has about 60 pt.
+
+References: `10-readout-start` (initial net, red apple selected), `10-readout-red`, `-orange`,
+`-green` (trained net, apple of that colour selected), `10-readout-help-inputs` (brain tour,
+inputs in focus), `10-neuron-levels` (the five looks at game size and 2x).

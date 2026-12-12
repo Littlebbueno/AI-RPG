@@ -4,6 +4,7 @@ Usage:  python3 -I design/tools/build_assets.py   (from the repo root)
 Writes: design/sprites/*.png, design/screens/*.png, design/tokens/PixelSprites.swift,
         design/tokens/PixelFont.swift
 """
+import math
 import os
 import sys
 
@@ -1264,14 +1265,46 @@ def dim(a, x0, y0, x1, y1, keep=lambda x, y: False, col="night"):
                 a.put(x, y, C[col])
 
 
-def build_train_help(name, state="start", topic=None, idx=0):
-    """Round-2 Train layout (specs 006-008): labelled brain + legend + '?', Oops panel with caption + '?'."""
+# spec 010: neuron brightness levels (BrainReadout.level) and halo ticks per level
+def neuron_level(v):
+    v = min(1.0, max(0.0, v))
+    return 0 if v < 0.15 else 1 if v < 0.35 else 2 if v < 0.55 else 3 if v < 0.8 else 4
+
+
+HALO_TICKS = {  # art px offsets from the 8x8 sprite's top-left
+    3: ((3, -1), (4, -1), (3, 8), (4, 8), (-1, 3), (-1, 4), (8, 3), (8, 4)),          # tight ring
+    4: ((-1, 2), (8, 2), (2, -1), (2, 8), (-1, 5), (8, 5), (5, -1), (5, 8),           # wide ring
+        (-1, -1), (8, -1), (-1, 8), (8, 8)),                                              # + corners
+}
+
+
+def draw_neuron(a, p, v, levels):
+    if not levels:   # pre-010 on/off look
+        if v >= 0.5:
+            for (dx, dy) in HALO_TICKS[4][:8]:
+                a.put(p[0] + dx, p[1] + dy, C["glow"])
+        a.sprite(art.SPRITES["neuronOn" if v >= 0.35 else "neuronOff"], p[0], p[1])
+        return
+    lv = neuron_level(v)
+    for (dx, dy) in HALO_TICKS.get(lv, ()):
+        a.put(p[0] + dx, p[1] + dy, C["glow"] if lv == 4 else C["appleOrange"])
+    a.sprite(art.SPRITES[f"neuron{lv}"], p[0], p[1])
+
+
+def pct(v):
+    return int(math.floor(min(1.0, max(0.0, v)) * 100 + 0.5))
+
+
+def build_train_help(name, state="start", topic=None, idx=0, selected=None, readout=False):
+    """Round-2 Train layout (specs 006-008): labelled brain + legend + '?', Oops panel with caption + '?'.
+    readout=True: spec 010 neuron levels + `redness NN%` / `size NN%` / `ripe? NN%` readouts."""
     data, states = train_states()
     net, steps, hist = states[state]
     oops = round(min(1, net.loss(data) / 0.25) * 100)
     agree = [(net.forward(x)[1] >= 0.5) == (t >= 0.5) for x, t in data]
     acc1 = all(agree)
-    selected = 3 if state == "trained" else 0
+    if selected is None:
+        selected = 3 if state == "trained" else 0
     running = state == "running"
     helping = topic is not None
     focus = BRAIN_FOCUS[idx] if topic == "brain" else None
@@ -1300,10 +1333,7 @@ def build_train_help(name, state="start", topic=None, idx=0):
         wline(q, out[0], net.w2[j])
     h, o = net.forward(data[selected][0])
     for p, v in zip(ins + hid + out, list(data[selected][0]) + h + [o]):
-        if v >= 0.5:
-            for (dx, dy) in ((-1, 2), (8, 2), (2, -1), (2, 8), (-1, 5), (8, 5), (5, -1), (5, 8)):
-                a.put(p[0] + dx, p[1] + dy, C["glow"])
-        a.sprite(art.SPRITES["neuronOn" if v >= 0.35 else "neuronOff"], p[0], p[1])
+        draw_neuron(a, p, v, readout)
     # legend row: solid = ripe, dashed = not yet, thin -> thick = stronger
     ly, lx, leg_words = py + 52, px + 3, []
     a.line(lx, ly, lx + 7, ly, C["tealLight"], thick=2); leg_words.append(("ripe", lx + 9))
@@ -1391,10 +1421,27 @@ def build_train_help(name, state="start", topic=None, idx=0):
         else:
             d.text((x, (py + 1.6) * EXPORT), txt, fill=soft if focus or topic == "oops" else C["cream"], font=fl)
     fs = ImageFont.truetype(ROUNDED, 32)
-    for (txt, x, y, part) in (("red", px + 3, py + 15, "inputs"), ("size", px + 3, py + 37, "inputs"),
-                              ("ripe?", px + 81, py + 26, "output")):
-        on = topic is None or focus == part
-        d.text((x * EXPORT, y * EXPORT), txt, fill=C["cream"] if on else C["stone"], font=fs)
+    if not readout:
+        for (txt, x, y, part) in (("red", px + 3, py + 15, "inputs"), ("size", px + 3, py + 37, "inputs"),
+                                  ("ripe?", px + 81, py + 26, "output")):
+            on = topic is None or focus == part
+            d.text((x * EXPORT, y * EXPORT), txt, fill=C["cream"] if on else C["stone"], font=fs)
+    else:
+        # two-line readouts: name (cream caption) over the number (glowLight, bold, mono digits),
+        # centred on the neuron; inputs right-aligned 2 art px left of the halo, output left-aligned.
+        fn = ImageFont.truetype(ROUNDED, 34)
+        fv = ImageFont.truetype(ROUNDED, 40)
+        (r_, s_) = data[selected][0]
+        items = (("redness", r_, ins[0], "inputs", "right"), ("size", s_, ins[1], "inputs", "right"),
+                 ("ripe?", o, out[0], "output", "left"))
+        for (nm, v, p, part, align) in items:
+            on = topic is None or focus == part
+            num = f"{pct(v)}%"
+            cy = (p[1] + 4) * EXPORT
+            for (txt, f, col, dy) in ((nm, fn, C["cream"], -40), (num, fv, C["glowLight"], 2)):
+                tw = d.textlength(txt, font=f)
+                x = (p[0] - 2) * EXPORT - tw if align == "right" else (p[0] + 10) * EXPORT
+                d.text((x, cy + dy), txt, fill=col if on else C["stone"], font=f)
     fg = ImageFont.truetype(ROUNDED, 32)
     leg_on = topic is None or focus == "connections"
     for (txt, x) in leg_words:
@@ -1418,6 +1465,50 @@ def build_help_all():
     print("oops running", build_train_help("08-oops-running", "running"))
     for i in range(6):
         print("brain", i, build_train_help(f"09-brain-line{i + 1}", "start", "brain", i))
+
+
+def build_readout_all():
+    """Spec 010 references: neuron levels sheet + Train with readouts for each apple colour."""
+    data, _ = train_states()
+    shots = [("10-readout-start", "start", 0)]
+    seen = set()
+    for i, ((r, _s), _t) in enumerate(data):   # one trained shot per apple colour
+        k = apple_name(r)
+        if k not in seen:
+            seen.add(k)
+            shots.append((f"10-readout-{k.replace('apple', '').lower()}", "trained", i))
+    for name, st, sel in shots:
+        build_train_help(name, st, selected=sel, readout=True)
+    build_train_help("10-readout-help-inputs", "start", "brain", 1, readout=True)
+    build_neuron_levels()
+    print("readout refs", [n for n, _, _ in shots])
+
+
+def build_neuron_levels():
+    """Sheet: the 5 neuron looks on the night panel, at game scale (4 pt px) and enlarged."""
+    a = Art(105, 52, bg=C["cream"])
+    a.panel(2, 2, 101, 48, C["night"], C["night"])
+    for lv in range(5):
+        x = 8 + lv * 20
+        for (dx, dy) in HALO_TICKS.get(lv, ()):
+            a.put(x + dx, 9 + dy, C["glow"] if lv == 4 else C["appleOrange"])
+        a.sprite(art.SPRITES[f"neuron{lv}"], x, 9)
+        big = [r for r in art.SPRITES[f"neuron{lv}"]]
+        a.sprite(big, x - 4, 24, scale=2)
+        for (dx, dy) in HALO_TICKS.get(lv, ()):
+            a.rect(x - 4 + dx * 2, 24 + dy * 2, 2, 2, C["glow"] if lv == 4 else C["appleOrange"])
+    path = os.path.join(OUT_SCREENS, "10-neuron-levels.png")
+    a.export(path, EXPORT)
+    img = Image.open(path).convert("RGBA")
+    d = ImageDraw.Draw(img)
+    f1, f2 = ImageFont.truetype(ROUNDED, 34), ImageFont.truetype(ROUNDED_REG, 28)
+    ranges = ["0 to 14%", "15 to 34%", "35 to 54%", "55 to 79%", "80 to 100%"]
+    for lv in range(5):
+        cx = (8 + lv * 20 + 4) * EXPORT
+        t = f"level {lv}"
+        d.text((cx - d.textlength(t, font=f1) / 2, 4.2 * EXPORT), t, fill=C["cream"], font=f1)
+        d.text((cx - d.textlength(ranges[lv], font=f2) / 2, 42.5 * EXPORT), ranges[lv], fill=C["lavender"], font=f2)
+    img.save(path)
     print("brain normal", build_train_help("09-brain-start", "start"))
 
 
@@ -1609,6 +1700,7 @@ if __name__ == "__main__":
         build_wrap(st)
     build_bubble_all()
     build_help_all()
+    build_readout_all()
     build_swift_pixelart()
     build_swift_font()
     build_swift_palette()
