@@ -212,6 +212,90 @@ nonisolated enum PixelArt {
         "..KKLLLLKK..",
         "....KKKK....",
     ], palette: palette)
+    static let appleRedFew = PixelSprite(rows: [
+        "......KK....",
+        ".....KLLK...",
+        "..KKKKKLKK..",
+        ".KRRRRRRRRK.",
+        "KRRwwRRRRRRK",
+        "KRRwRRRRbRRK",
+        "KRRRRRRbKRrK",
+        "KRRRbRRRRRrK",
+        "KRRbKRRRRrrK",
+        ".KRRRRRRrrK.",
+        "..KKrrrrKK..",
+        "....KKKK....",
+    ], palette: palette)
+    static let appleOrangeFew = PixelSprite(rows: [
+        "......KK....",
+        ".....KLLK...",
+        "..KKKKKLKK..",
+        ".KOOOOOOOOK.",
+        "KOOwwOOOOOOK",
+        "KOOwOOOObOOK",
+        "KOOOOOObKOoK",
+        "KOOObOOOOOoK",
+        "KOObKOOOOooK",
+        ".KOOOOOOooK.",
+        "..KKooooKK..",
+        "....KKKK....",
+    ], palette: palette)
+    static let appleGreenFew = PixelSprite(rows: [
+        "......KK....",
+        ".....KLLK...",
+        "..KKKKKLKK..",
+        ".KuuuuuuuuK.",
+        "KuuuuuuuuuuK",
+        "KuuuuuuubuuK",
+        "KuuuuuubKuLK",
+        "KuuubuuuuuLK",
+        "KuubKuuuuLLK",
+        ".KuuuuuuLLK.",
+        "..KKLLLLKK..",
+        "....KKKK....",
+    ], palette: palette)
+    static let appleRedMany = PixelSprite(rows: [
+        "......KK....",
+        ".....KLLK...",
+        "..KKKKKLKK..",
+        ".KRRRRRbRRK.",
+        "KRRbRRbKRRRK",
+        "KRbKRRRRRRRK",
+        "KRRRRRRBBRrK",
+        "KRRbRRBKBRrK",
+        "KRbKRbBBBrrK",
+        ".KRRbKRRrrK.",
+        "..KKrrrrKK..",
+        "....KKKK....",
+    ], palette: palette)
+    static let appleOrangeMany = PixelSprite(rows: [
+        "......KK....",
+        ".....KLLK...",
+        "..KKKKKLKK..",
+        ".KOOOOObOOK.",
+        "KOObOObKOOOK",
+        "KObKOOOOOOOK",
+        "KOOOOOOBBOoK",
+        "KOObOOBKBOoK",
+        "KObKObBBBooK",
+        ".KOObKOOooK.",
+        "..KKooooKK..",
+        "....KKKK....",
+    ], palette: palette)
+    static let appleGreenMany = PixelSprite(rows: [
+        "......KK....",
+        ".....KLLK...",
+        "..KKKKKLKK..",
+        ".KuuuuubuuK.",
+        "KuubuubKuuuK",
+        "KubKuuuuuuuK",
+        "KuuuuuuBBuLK",
+        "KuubuuBKBuLK",
+        "KubKubBBBLLK",
+        ".KuubKuuLLK.",
+        "..KKLLLLKK..",
+        "....KKKK....",
+    ], palette: palette)
     static let neuronOn = PixelSprite(rows: [
         "..KKKK..",
         ".KYYYYK.",
@@ -363,6 +447,12 @@ nonisolated enum PixelArt {
         ("appleRed", appleRed),
         ("appleOrange", appleOrange),
         ("appleGreen", appleGreen),
+        ("appleRedFew", appleRedFew),
+        ("appleOrangeFew", appleOrangeFew),
+        ("appleGreenFew", appleGreenFew),
+        ("appleRedMany", appleRedMany),
+        ("appleOrangeMany", appleOrangeMany),
+        ("appleGreenMany", appleGreenMany),
         ("neuronOn", neuronOn),
         ("neuronOff", neuronOff),
         ("neuron0", neuron0),
@@ -379,8 +469,16 @@ nonisolated enum PixelArt {
         ("markNo", markNo),
     ]
 
-    /// Apple sprite for a redness value, same buckets as Apple.spokenDescription.
+    /// Undamaged apple sprite for a redness value (title and wrap-up props).
     static func apple(redness: Double) -> PixelSprite {
         redness < 1.0 / 3.0 ? appleGreen : (redness < 2.0 / 3.0 ? appleOrange : appleRed)
+    }
+
+    /// Same buckets as Apple.spokenDescription: redness picks the colour, damage picks undamaged / few / many.
+    static func apple(redness: Double, damage: Double) -> PixelSprite {
+        let level = damage < 1.0 / 3.0 ? 0 : (damage < 2.0 / 3.0 ? 1 : 2)
+        if redness < 1.0 / 3.0 { return [appleGreen, appleGreenFew, appleGreenMany][level] }
+        if redness < 2.0 / 3.0 { return [appleOrange, appleOrangeFew, appleOrangeMany][level] }
+        return [appleRed, appleRedFew, appleRedMany][level]
     }
 }

@@ -4,32 +4,32 @@ import Foundation
 nonisolated struct PipGuess: Equatable, Sendable {
     let apple: Apple
     /// network.predict(apple.features)[0]
-    let ripeProbability: Double
+    let bestProbability: Double
 
-    init(apple: Apple, ripeProbability: Double) {
+    init(apple: Apple, bestProbability: Double) {
         self.apple = apple
-        self.ripeProbability = ripeProbability
+        self.bestProbability = bestProbability
     }
 
-    var saysRipe: Bool { ripeProbability >= 0.5 }
-    var isCorrect: Bool { saysRipe == apple.isRipe }
+    var saysBest: Bool { bestProbability >= 0.5 }
+    var isCorrect: Bool { saysBest == apple.isBest }
     /// Whole percent of confidence in its answer.
-    var confidencePercent: Int { Int(((saysRipe ? ripeProbability : 1 - ripeProbability) * 100).rounded()) }
+    var confidencePercent: Int { Int(((saysBest ? bestProbability : 1 - bestProbability) * 100).rounded()) }
 }
 
 /// The test on new apples, plus the "bad data" Pip that only ever saw red apples.
 nonisolated enum Exam {
     static let newApples: [Apple] = [
-        Apple(id: 100, redness: 0.90, size: 0.85),
-        Apple(id: 101, redness: 0.10, size: 0.75),
-        Apple(id: 102, redness: 0.90, size: 0.25),
-        Apple(id: 103, redness: 0.20, size: 0.20),
-        Apple(id: 104, redness: 0.75, size: 0.60),
-        Apple(id: 105, redness: 0.40, size: 0.30),
+        Apple(id: 100, redness: 0.90, damage: 0.05),
+        Apple(id: 101, redness: 0.90, damage: 0.70),
+        Apple(id: 102, redness: 0.10, damage: 0.05),
+        Apple(id: 103, redness: 0.20, damage: 0.80),
+        Apple(id: 104, redness: 0.75, damage: 0.20),
+        Apple(id: 105, redness: 0.40, damage: 0.30),
     ]
 
     static func guesses(of network: NeuralNetwork, on apples: [Apple] = newApples) -> [PipGuess] {
-        apples.map { PipGuess(apple: $0, ripeProbability: network.predict($0.features)[0]) }
+        apples.map { PipGuess(apple: $0, bestProbability: network.predict($0.features)[0]) }
     }
 
     static func score(_ guesses: [PipGuess]) -> Int {
@@ -37,12 +37,12 @@ nonisolated enum Exam {
     }
 
     static let unvariedExamples: [TrainingExample] = [
-        TrainingExample(input: [0.85, 0.90], target: [1]),
-        TrainingExample(input: [0.80, 0.65], target: [1]),
-        TrainingExample(input: [0.90, 0.45], target: [1]),
-        TrainingExample(input: [0.85, 0.05], target: [0]),
-        TrainingExample(input: [0.80, 0.10], target: [0]),
-        TrainingExample(input: [0.90, 0.00], target: [0]),
+        TrainingExample(input: [0.85, 0.05], target: [1]),
+        TrainingExample(input: [0.80, 0.15], target: [1]),
+        TrainingExample(input: [0.90, 0.10], target: [1]),
+        TrainingExample(input: [0.85, 0.70], target: [0]),
+        TrainingExample(input: [0.80, 0.85], target: [0]),
+        TrainingExample(input: [0.90, 0.60], target: [0]),
     ]
 
     static func unvariedPip() -> NeuralNetwork {

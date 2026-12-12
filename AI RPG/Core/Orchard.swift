@@ -5,26 +5,26 @@ nonisolated struct Apple: Identifiable, Equatable, Sendable {
     let id: Int
     /// 0 (green) … 1 (deep red)
     let redness: Double
-    /// 0 (tiny) … 1 (big)
-    let size: Double
+    /// 0 (perfect) … 1 (full of holes)
+    let damage: Double
 
-    init(id: Int, redness: Double, size: Double) {
+    init(id: Int, redness: Double, damage: Double) {
         self.id = id
         self.redness = redness
-        self.size = size
+        self.damage = damage
     }
 
-    /// Truth rule of the orchard: redness + size > 1.0
-    var isRipe: Bool { redness + size > 1.0 }
+    /// Truth rule of the orchard: the best apples are red and undamaged, redness - damage > 0.4
+    var isBest: Bool { redness - damage > 0.4 }
 
-    /// [redness, size]
-    var features: [Double] { [redness, size] }
+    /// [redness, damage]
+    var features: [Double] { [redness, damage] }
 
-    /// Words, not colour: "Apple: <colour>, <size>"
+    /// Words, not colour: "Apple: <colour>, <damage word>"
     var spokenDescription: String {
         let colour = redness < 1.0 / 3.0 ? "green" : (redness < 2.0 / 3.0 ? "orange" : "red")
-        let sizeWord = size < 1.0 / 3.0 ? "small" : (size < 2.0 / 3.0 ? "medium" : "big")
-        return "Apple: \(colour), \(sizeWord)"
+        let damageWord = damage < 1.0 / 3.0 ? "undamaged" : (damage < 2.0 / 3.0 ? "a few holes" : "many holes")
+        return "Apple: \(colour), \(damageWord)"
     }
 }
 
@@ -32,29 +32,29 @@ nonisolated enum Orchard {
     /// Seed the app uses for the teaching round.
     static let defaultTeachingSeed: UInt64 = 2026
 
-    /// Minimum distance of every teaching apple from the ripe/not-ripe line.
+    /// Minimum distance of every teaching apple from the best/not-best line.
     static let teachingMargin = 0.15
 
-    /// 12 apples, ids 0…11, exactly 6 ripe and 6 not ripe, values in [0, 1],
-    /// all at least `teachingMargin` away from redness + size = 1. Deterministic per seed.
+    /// 12 apples, ids 0…11, exactly 6 best and 6 not best, values in [0, 1],
+    /// all at least `teachingMargin` away from redness - damage = 0.4. Deterministic per seed.
     static func teachingBatch(seed: UInt64) -> [Apple] {
         var generator = SeededGenerator(seed: seed)
         let perClass = 6
-        var ripe = 0
-        var notRipe = 0
+        var best = 0
+        var notBest = 0
         var apples: [Apple] = []
         apples.reserveCapacity(perClass * 2)
         while apples.count < perClass * 2 {
             let redness = (generator.nextUnit() + 1) / 2
-            let size = (generator.nextUnit() + 1) / 2
-            guard abs(redness + size - 1.0) >= teachingMargin else { continue }
-            let candidate = Apple(id: apples.count, redness: redness, size: size)
-            if candidate.isRipe {
-                guard ripe < perClass else { continue }
-                ripe += 1
+            let damage = (generator.nextUnit() + 1) / 2
+            guard abs(redness - damage - 0.4) >= teachingMargin else { continue }
+            let candidate = Apple(id: apples.count, redness: redness, damage: damage)
+            if candidate.isBest {
+                guard best < perClass else { continue }
+                best += 1
             } else {
-                guard notRipe < perClass else { continue }
-                notRipe += 1
+                guard notBest < perClass else { continue }
+                notBest += 1
             }
             apples.append(candidate)
         }
@@ -65,15 +65,15 @@ nonisolated enum Orchard {
 /// An apple plus the answer the player taught.
 nonisolated struct LabelledApple: Equatable, Sendable {
     let apple: Apple
-    let saidRipe: Bool
+    let saidBest: Bool
 
-    init(apple: Apple, saidRipe: Bool) {
+    init(apple: Apple, saidBest: Bool) {
         self.apple = apple
-        self.saidRipe = saidRipe
+        self.saidBest = saidBest
     }
 
-    /// saidRipe == apple.isRipe
-    var isCorrect: Bool { saidRipe == apple.isRipe }
+    /// saidBest == apple.isBest
+    var isCorrect: Bool { saidBest == apple.isBest }
 }
 
 /// The player teaching Pip, one apple at a time.
@@ -93,9 +93,9 @@ nonisolated struct TeachingSession: Equatable, Sendable {
     }
 
     /// Labels currentApple and moves on. Does nothing if currentApple is nil.
-    mutating func label(ripe: Bool) {
+    mutating func label(best: Bool) {
         guard let apple = currentApple else { return }
-        labelled.append(LabelledApple(apple: apple, saidRipe: ripe))
+        labelled.append(LabelledApple(apple: apple, saidBest: best))
     }
 
     /// Removes the last label (that apple becomes current again). Does nothing if none.
@@ -110,6 +110,6 @@ nonisolated struct TeachingSession: Equatable, Sendable {
 
     /// One TrainingExample per labelled apple, in order.
     var examples: [TrainingExample] {
-        labelled.map { TrainingExample(input: $0.apple.features, target: [$0.saidRipe ? 1 : 0]) }
+        labelled.map { TrainingExample(input: $0.apple.features, target: [$0.saidBest ? 1 : 0]) }
     }
 }

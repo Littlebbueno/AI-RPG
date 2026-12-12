@@ -8,7 +8,7 @@ struct TestView: View {
     static let startLine = "New apples I've never seen! Let's see what I learned."
     static let perfectLine = "6 of 6! I learned the idea, not just your examples!"
     static func partialLine(_ score: Int) -> String { "I got \(score) of 6. More good examples would help me learn!" }
-    static let badDataLine = "This Pip only ever saw red apples. Now it thinks big means ripe!"
+    static let badDataLine = "This Pip only ever saw red apples. Now it thinks any clean apple is ripe!"
 
     @State private var revealed = false
     @State private var showBadData = false
@@ -193,10 +193,10 @@ private struct MysteryCrate: View {
 // MARK: - Guess cards
 
 private func cardLabel(_ guess: PipGuess) -> String {
-    "\(guess.apple.spokenDescription). Pip says \(guess.saysRipe ? "ripe" : "not yet"), \(guess.confidencePercent)% sure. \(guess.isCorrect ? "Correct" : "Wrong")"
+    "\(guess.apple.spokenDescription). Pip says \(guess.saysBest ? "ripe" : "not yet"), \(guess.confidencePercent)% sure. \(guess.isCorrect ? "Correct" : "Wrong")"
 }
 
-/// One new apple: sprite (tint = redness, scale = size) above a sand divider, Pip's answer, confidence and ✓/✗ badge.
+/// One new apple: sprite (tint = redness, all one size) above a sand divider, Pip's answer, confidence and ✓/✗ badge.
 private struct GuessCard: View {
     let guess: PipGuess
     /// Shorter card (apple 3/4/5 pt per sprite px, about 128 pt tall) used when both rows must fit.
@@ -204,13 +204,13 @@ private struct GuessCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? AIRPGTheme.Spacing.xxs : AIRPGTheme.Spacing.xs) {
-            PixelSpriteView(sprite: PixelArt.apple(redness: guess.apple.redness),
-                            pixelSize: AIRPGTheme.AppleScale.forCard(guess.apple.size) - (compact ? 1 : 0))
+            PixelSpriteView(sprite: PixelArt.apple(redness: guess.apple.redness, damage: guess.apple.damage),
+                            pixelSize: AIRPGTheme.AppleScale.card - (compact ? 1 : 0))
                 .frame(maxWidth: .infinity, minHeight: compact ? 56 : 76, alignment: .bottom)
             AIRPGTheme.Colors.surfaceShade.frame(height: AIRPGTheme.PixelScale.unit)
             HStack(alignment: .center, spacing: AIRPGTheme.Spacing.xxs) {
                 VStack(alignment: .leading, spacing: AIRPGTheme.Spacing.xxs) {
-                    Text(guess.saysRipe ? "Ripe" : "Not yet")
+                    Text(guess.saysBest ? "Ripe" : "Not yet")
                         .font(AIRPGTheme.Typography.headline)
                         .foregroundStyle(AIRPGTheme.Colors.textPrimary)
                     Text("\(guess.confidencePercent)% sure")
@@ -237,10 +237,10 @@ private struct MiniGuessCard: View {
 
     var body: some View {
         VStack(spacing: AIRPGTheme.Spacing.xs) {
-            PixelSpriteView(sprite: PixelArt.apple(redness: guess.apple.redness),
-                            pixelSize: min(AIRPGTheme.AppleScale.forMiniCard(guess.apple.size), dense ? 3 : 4))
+            PixelSpriteView(sprite: PixelArt.apple(redness: guess.apple.redness, damage: guess.apple.damage),
+                            pixelSize: AIRPGTheme.AppleScale.miniCard)
                 .frame(height: dense ? 36 : 48, alignment: .bottom)
-            Text(guess.saysRipe ? "Ripe" : "Not yet")
+            Text(guess.saysBest ? "Ripe" : "Not yet")
                 .font(.system(.caption2, design: .rounded).weight(.semibold))
                 .foregroundStyle(AIRPGTheme.Colors.textPrimary)
                 .lineLimit(1)
