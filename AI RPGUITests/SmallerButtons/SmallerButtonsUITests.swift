@@ -124,6 +124,7 @@ final class SmallerButtonsUITests: XCTestCase {
             let f = button(id).frame
             XCTAssertTrue(screen.insetBy(dx: -1, dy: -1).contains(f), "\(id) \(f) outside window \(screen)")
         }
+        app.terminate()
         launch("test")
         let reveal = button("test.reveal").frame
         XCTAssertTrue(app.windows.firstMatch.frame.insetBy(dx: -1, dy: -1).contains(reveal), "test.reveal outside window")
