@@ -1221,7 +1221,7 @@ def bubble_wrap(state):
 # ------------------------------------------------------------ Train help: Oops (007) + brain tour (008)
 OOPS_LINES = [
     "See the Oops meter? It shows how wrong my guesses are. Full means very wrong, empty means right!",
-    # spec 012 text needs 7 bubble lines (6 fit); proposed 5-line wording sent to Produto:
+    # spec 012 (final, agreed with Produto):
     "Each Train nudges my lines toward your answers. The oops shrinks; check marks show we agree.",
 ]
 BRAIN_LINES = [
@@ -1229,7 +1229,7 @@ BRAIN_LINES = [
     "Left dots: the two numbers I see in an apple, how red and how big. Tap an apple to see them.",
     "Middle dots: my thinking. The brighter a dot, the bigger its number.",
     "Right dot: my answer, how sure I am the apple is ripe. Bright means ripe!",
-    "Lines are connections. Solid pushes toward ripe, dashed toward not yet. Thicker means stronger.",
+    "Lines are connections. Solid pushes to ripe, dashed to not yet. Thicker is stronger.",
     "Training changes the lines a little at each step, until my answers match yours.",
 ]
 BRAIN_FOCUS = [None, "inputs", "hidden", "output", "connections", "connections"]
