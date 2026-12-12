@@ -19,7 +19,7 @@ final class OopsHelpUITests: XCTestCase {
 
     private let oopsLines = [
         "See the Oops meter? It shows how wrong my guesses are. Full means very wrong, empty means right!",
-        "Each time you press Train, I guess, check my mistakes and nudge my brain. The oops should shrink!",
+        "Each time you press Train, I nudge my lines to agree with you. The oops shrinks and the check marks show where I agree.",
     ]
     private let startLine = "Press Train and watch my brain learn!"
     private let agreeLine = "I agree with all your examples now!"

@@ -14,7 +14,7 @@ final class TeachSceneUITests: XCTestCase {
 
     private let intro = [
         "Beep! I'm Pip. My brain is brand new… it knows nothing yet.",
-        "Can you teach me which apples are ripe?",
+        "Can you teach me which apples are ripe? I only see two numbers: how red and how big.",
         "Tip: ripe apples are red and big. Drop each apple in a basket!",
     ]
     private let askLine = "Ripe or not yet?"
