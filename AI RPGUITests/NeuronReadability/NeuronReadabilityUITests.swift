@@ -57,52 +57,70 @@ final class NeuronReadabilityUITests: XCTestCase {
         XCTAssertEqual(element("train.brain").label, "Pip's brain: 2 inputs, 4 hidden neurons, 1 output")
     }
 
+    private func percent(_ label: String, prefix: String) -> Int? {
+        guard label.hasPrefix(prefix + " "), label.hasSuffix("%") else { return nil }
+        return Int(label.dropFirst(prefix.count + 1).dropLast())
+    }
+
+    /// The UI test target cannot see app types, so the exact number is checked against the
+    /// colour and size words of the selected card (same cut points: 1/3 and 2/3).
     @MainActor
     func testRednessAndSizeFollowTheSelectedApple() throws {
         launchAtTrain()
-        let apples = Orchard.teachingBatch(seed: Orchard.defaultTeachingSeed)
-        var i = 0
-        while element("train.example.\(i)").exists { i += 1 }
-        XCTAssertGreaterThan(i, 0)
-        for index in 0..<i {
-            element("train.example.\(index)").tap()
-            let apple = apples[index]
-            let red = "redness \(BrainReadout.percent(apple.redness))%"
-            let size = "size \(BrainReadout.percent(apple.size))%"
-            XCTAssertTrue(waitFor(element("train.brainInput.red"), "label == %@", red),
-                          "apple \(index): expected '\(red)', got '\(text(element("train.brainInput.red")))'")
-            XCTAssertTrue(waitFor(element("train.brainInput.size"), "label == %@", size),
-                          "apple \(index): expected '\(size)', got '\(text(element("train.brainInput.size")))'")
+        var count = 0
+        while element("train.example.\(count)").exists { count += 1 }
+        XCTAssertGreaterThan(count, 0)
+        var rednessSeen = Set<Int>()
+        for index in 0..<count {
+            let card = element("train.example.\(index)")
+            card.tap()
+            let words = card.label   // "Apple: orange, medium, taught ..."
+            func range(_ word: String) -> ClosedRange<Int> {
+                switch word {
+                case "green", "small": return 0...34
+                case "orange", "medium": return 33...67
+                default: return 66...100
+                }
+            }
+            let parts = words.dropFirst("Apple: ".count).split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+            let colour = parts[0], sizeWord = parts[1]
+            let redLabel = element("train.brainInput.red")
+            let sizeLabel = element("train.brainInput.size")
+            XCTAssertTrue(redLabel.waitForExistence(timeout: 5))
+            // wait until the readout matches the pattern for this card
+            let okRed = NSPredicate(format: "label MATCHES %@", #"^redness \d{1,3}%$"#)
+            XCTAssertTrue(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: okRed, object: redLabel)], timeout: 5) == .completed,
+                          "card \(index): redness readout format: '\(redLabel.label)'")
+            let r = try XCTUnwrap(percent(redLabel.label, prefix: "redness"), "card \(index): \(redLabel.label)")
+            let z = try XCTUnwrap(percent(sizeLabel.label, prefix: "size"), "card \(index): \(sizeLabel.label)")
+            XCTAssertTrue(range(colour).contains(r), "card \(index) is \(colour): redness readout \(r)%")
+            XCTAssertTrue(range(sizeWord).contains(z), "card \(index) is \(sizeWord): size readout \(z)%")
+            rednessSeen.insert(r)
         }
+        XCTAssertGreaterThan(rednessSeen.count, 1, "redness readout never changed between apples")
     }
 
     // MARK: AC6
 
     @MainActor
-    func testOutputBeforeAndAfterTraining() throws {
+    func testOutputFormatAndChangesAfterTraining() throws {
         launchAtTrain()
-        let apples = Orchard.teachingBatch(seed: Orchard.defaultTeachingSeed)
-        let initial = GameFlow().brain
-
-        var teaching = TeachingSession(apples: apples)
-        for _ in 0..<6 { teaching.label(ripe: teaching.currentApple!.isRipe) }
-        var session = TrainingSession(network: initial, examples: teaching.examples)
-        session.trainRound()
-
-        let apple = apples[0]
-        let before = "ripe? \(BrainReadout.percent(initial.predict(apple.features)[0]))%"
-        let after = "ripe? \(BrainReadout.percent(session.network.predict(apple.features)[0]))%"
-
         element("train.example.0").tap()
-        XCTAssertTrue(waitFor(element("train.brainOutput"), "label == %@", before),
-                      "before training: expected '\(before)', got '\(text(element("train.brainOutput")))'")
+        let out = element("train.brainOutput")
+        let format = NSPredicate(format: "label MATCHES %@", #"^ripe\? \d{1,3}%$"#)
+        XCTAssertTrue(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: format, object: out)], timeout: 5) == .completed,
+                      "output readout format: '\(out.label)'")
+        let before = out.label
 
         let train = app.buttons["train.train"]
         XCTAssertTrue(train.waitForExistence(timeout: 5))
         train.tap()
-        XCTAssertTrue(waitFor(element("train.steps"), "label == %@", "Steps: 300", timeout: 60))
-        XCTAssertTrue(waitFor(element("train.brainOutput"), "label == %@", after, timeout: 15),
-                      "after training: expected '\(after)', got '\(text(element("train.brainOutput")))'")
+        let done = NSPredicate(format: "label == %@", "Steps: 300")
+        XCTAssertTrue(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: done, object: element("train.steps"))], timeout: 60) == .completed)
+        let changed = NSPredicate(format: "label != %@", before)
+        XCTAssertTrue(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: changed, object: out)], timeout: 15) == .completed,
+                      "output readout still '\(before)' after training")
+        XCTAssertTrue(format.evaluate(with: out), "output readout format after training: '\(out.label)'")
     }
 
     // MARK: AC7
