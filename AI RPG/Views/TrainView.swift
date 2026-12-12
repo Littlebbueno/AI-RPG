@@ -483,7 +483,7 @@ private struct BrainLegend: View {
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Solid line pushes toward ripe. Dashed line pushes toward not yet. Thicker line is stronger.")
+        .accessibilityLabel("Solid line pushes toward ripe. Dashed line pushes toward not yet. Thicker line is stronger. Brighter dot means a bigger number.")
         .accessibilityIdentifier("train.brainLegend")
     }
 
