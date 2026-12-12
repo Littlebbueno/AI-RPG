@@ -8,6 +8,7 @@
 
 import Testing
 import CoreGraphics
+import Foundation
 @testable import AI_RPG
 
 @MainActor
