@@ -25,15 +25,15 @@ No new screens, buttons or lines: we **reword the existing help lines** (same co
 2. `Left dots: the two numbers I see in an apple, how red and how big. Tap an apple to see them.`
 3. `Middle dots: my thinking. The brighter a dot, the bigger its number.`
 4. `Right dot: my answer, how sure I am the apple is ripe. Bright means ripe!`
-5. `Lines are connections. Solid pushes toward ripe, dashed toward not yet. Thicker means stronger.`
+5. `Lines are connections. Solid pushes to ripe, dashed to not yet. Thicker is stronger.`
 6. `Training changes the lines a little at each step, until my answers match yours.`
 
 `TrainHelp.lines(for: .oops)` (2 lines):
 1. `See the Oops meter? It shows how wrong my guesses are. Full means very wrong, empty means right!` (unchanged)
-2. `Each time you press Train, I nudge my lines to agree with you. The oops shrinks and the check marks show where I agree.`
+2. `Each Train nudges my lines toward your answers. The oops shrinks; check marks show we agree.`
 
 Legend (`train.brainLegend`, spec 008) label: `Solid line pushes toward ripe. Dashed line pushes toward not yet. Thicker line is stronger. Brighter dot means a bigger number.`
-(Design adds the brightness sample to the legend row if it fits; the label is exact either way.)
+(No room for a brightness sample in the legend row: only the label text changes.)
 
 Nothing else changes: `lineStarts`, `introTopics`, `introLines`, ids, buttons, who speaks.
 
