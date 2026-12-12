@@ -58,13 +58,13 @@ struct TrainView: View {
             VStack(spacing: 0) {
                 TopSkyBand()
 
-                VStack(spacing: compact ? AIRPGTheme.Spacing.s : AIRPGTheme.Spacing.m) {
+                VStack(spacing: compact || tight ? AIRPGTheme.Spacing.s : AIRPGTheme.Spacing.m) {
                     if let session {
                         brainPanel(session: session, minHeight: tight ? 100 : 150)
                             .frame(maxHeight: .infinity)
                             // While Wally explains the Oops meter, the brain steps back (design §11; brain tour unchanged).
                             .opacity(helpStep?.topic == .oops ? 0.3 : 1)
-                        tomatoRow(session: session, width: contentWidth, compact: compact)
+                        tomatoRow(session: session, width: contentWidth, compact: compact || tight)
                         oopsPanel(session: session, compact: compact || tight)
                     }
                     actions
@@ -100,7 +100,7 @@ struct TrainView: View {
         VStack(spacing: AIRPGTheme.Spacing.xs) {
             BrainPanel(network: session.network,
                        input: session.examples.indices.contains(selected)
-                           ? session.examples[selected].input : [0, 0],
+                           ? session.examples[selected].input : [0, 0, 0],
                        focus: currentFocus,
                        minHeight: minHeight)
             HStack(spacing: 0) {
@@ -120,7 +120,7 @@ struct TrainView: View {
         .background(PixelPanelBackground(fill: AIRPGTheme.Colors.brainBackground,
                                          shade: AIRPGTheme.Colors.brainBackground))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Wally's brain: 2 inputs, 4 hidden neurons, 1 output")
+        .accessibilityLabel("Wally's brain: 3 inputs, 4 hidden neurons, 1 output")
         .accessibilityIdentifier("train.brain")
     }
 
@@ -139,11 +139,12 @@ struct TrainView: View {
                     let taughtRipe = session.examples[index].target[0] >= 0.5
                     let description = index < labelled.count ? labelled[index].tomato.spokenDescription : "Tomato"
                     let redness = session.examples[index].input[0]
-                    ExampleCard(redness: redness, agrees: agreements[index], selected: index == selected,
+                    let holes = session.examples[index].input[2]
+                    ExampleCard(redness: redness, holes: holes, agrees: agreements[index], selected: index == selected,
                                 width: cardWidth, compact: compact) {
                         selected = index
                     }
-                    .accessibilityLabel("\(description), taught \(taughtRipe ? "ripe" : "not yet"), Wally \(agreements[index] ? "agrees" : "disagrees")")
+                    .accessibilityLabel("\(description), taught \(taughtRipe ? "good" : "bad"), Wally \(agreements[index] ? "agrees" : "disagrees")")
                     .accessibilityAddTraits(index == selected ? .isSelected : [])
                     .accessibilityIdentifier("train.example.\(index)")
                 }
@@ -285,7 +286,7 @@ struct TrainView: View {
 
 // MARK: - Brain panel
 
-/// The 2-4-1 network on a dark panel: line thickness/style from each weight, neurons lit by the selected tomato.
+/// The 3-4-1 network on a dark panel: line thickness/style from each weight, neurons lit by the selected tomato.
 /// Column labels sit above the network; while a brain line shows, the focused part stays lit and the rest dims.
 private struct BrainPanel: View {
     let network: NeuralNetwork
@@ -293,14 +294,21 @@ private struct BrainPanel: View {
     let focus: BrainPart?
     let minHeight: CGFloat
 
-    private let neuronScale = AIRPGTheme.Network.neuronScale
-    private var neuronSize: CGFloat { neuronScale * 8 }
+    /// Neuron art scale for a panel of this height: the largest of 4 / 3 / 2 that keeps at least 8 pt
+    /// between the four hidden neurons (pitch = body + 8 pt) with the halos clear of the column labels.
+    private static func scale(forHeight h: CGFloat) -> CGFloat {
+        for s in [AIRPGTheme.Network.neuronScale, 3, 2] where h >= 38 + 34 * s { return s }
+        return 2
+    }
+
     private let dimmed: Double = 0.3
     private let labelY: CGFloat = 8
 
     var body: some View {
         GeometryReader { proxy in
-            let layout = Layout(size: proxy.size, hidden: network.hiddenWeights.count)
+            let neuronScale = Self.scale(forHeight: proxy.size.height)
+            let neuronSize = neuronScale * 8
+            let layout = Layout(size: proxy.size, hidden: network.hiddenWeights.count, neuronScale: neuronScale)
             let hidden = network.hiddenActivations(for: input)
             let output = network.predict(input)
             ZStack(alignment: .topLeading) {
@@ -319,24 +327,32 @@ private struct BrainPanel: View {
                 .opacity(focus == nil || focus == .connections ? 1 : dimmed)
 
                 ForEach(0..<layout.inputs.count, id: \.self) { i in
-                    neuron(activation: input[i])
+                    neuron(activation: input[i], scale: neuronScale)
                         .position(layout.inputs[i])
                         .opacity(opacity(for: .inputs))
                 }
                 ForEach(0..<layout.hidden.count, id: \.self) { j in
-                    neuron(activation: hidden[j])
+                    neuron(activation: hidden[j], scale: neuronScale)
                         .position(layout.hidden[j])
                         .opacity(opacity(for: .hidden))
                 }
-                neuron(activation: output[0])
+                neuron(activation: output[0], scale: neuronScale)
                     .position(layout.outputs[0])
                     .opacity(opacity(for: .output))
 
-                label("red", part: .inputs)
-                    .position(x: layout.inputs[0].x - neuronSize - 4, y: layout.inputs[0].y)
-                label("size", part: .inputs)
-                    .position(x: layout.inputs[1].x - neuronSize - 4, y: layout.inputs[1].y)
-                label("ripe?", part: .output)
+                ForEach(Array(["red", "size", "holes"].enumerated()), id: \.offset) { i, name in
+                    // Right edge sits just outside the halo; the holes icon goes left of its word.
+                    HStack(spacing: 4) {
+                        if name == "holes" {
+                            PixelSpriteView(sprite: PixelArt.holesIcon, pixelSize: 2)
+                        }
+                        label(name, part: .inputs)
+                    }
+                    .frame(width: 90, alignment: .trailing)
+                    .accessibilityIdentifier("train.brainInput.\(name)")
+                    .position(x: layout.inputs[i].x - neuronScale * 6 - 2 - 45, y: layout.inputs[i].y)
+                }
+                label("good?", part: .output)
                     .position(x: layout.outputs[0].x + neuronSize + 8, y: layout.outputs[0].y)
 
                 columnLabel("What Wally sees", part: .inputs, identifier: "train.brainLabel.inputs")
@@ -390,14 +406,19 @@ private struct BrainPanel: View {
         let hidden: [CGPoint]
         let outputs: [CGPoint]
 
-        init(size: CGSize, hidden count: Int) {
-            func snap(_ v: CGFloat) -> CGFloat { (v / AIRPGTheme.PixelScale.unit).rounded() * AIRPGTheme.PixelScale.unit }
+        init(size: CGSize, hidden count: Int, neuronScale s: CGFloat) {
+            func snap(_ v: CGFloat) -> CGFloat { v.rounded() }
             let w = size.width, h = size.height
             let xIn = snap(w * 0.26), xHidden = snap(w * 0.52), xOut = snap(w * 0.78)
-            // Network sits below the column labels (top 30%) so the neuron halos clear them.
-            inputs = [CGPoint(x: xIn, y: snap(h * 0.42)), CGPoint(x: xIn, y: snap(h * 0.74))]
-            hidden = (0..<count).map { CGPoint(x: xHidden, y: snap(h * (0.38 + 0.48 * CGFloat($0) / CGFloat(max(count - 1, 1))))) }
-            outputs = [CGPoint(x: xOut, y: snap(h * 0.56))]
+            // The network sits below the column labels and above the bottom edge, with the neuron
+            // halos (6 art px) clear of both. The three inputs span the same height as the hidden column.
+            let top = 14 + 6 * s, bottom = h - 4 * s
+            func y(_ i: Int, of n: Int) -> CGFloat {
+                snap(top + (bottom - top) * CGFloat(i) / CGFloat(max(n - 1, 1)))
+            }
+            inputs = (0..<3).map { CGPoint(x: xIn, y: y($0, of: 3)) }
+            hidden = (0..<count).map { CGPoint(x: xHidden, y: y($0, of: count)) }
+            outputs = [CGPoint(x: xOut, y: snap((top + bottom) / 2))]
         }
     }
 
@@ -415,10 +436,10 @@ private struct BrainPanel: View {
         context.stroke(path, with: .color(color), style: style)
     }
 
-    private func neuron(activation: Double) -> some View {
-        PixelSpriteView(sprite: activation >= 0.35 ? PixelArt.neuronOn : PixelArt.neuronOff, pixelSize: neuronScale)
-            .padding(neuronScale * 2)
-            .overlay { if activation >= 0.5 { Halo(unit: neuronScale) } }
+    private func neuron(activation: Double, scale: CGFloat) -> some View {
+        PixelSpriteView(sprite: activation >= 0.35 ? PixelArt.neuronOn : PixelArt.neuronOff, pixelSize: scale)
+            .padding(scale * 2)
+            .overlay { if activation >= 0.5 { Halo(unit: scale) } }
     }
 
     private func label(_ text: String, part: BrainPart) -> some View {
@@ -467,12 +488,12 @@ private struct Brackets: View {
     }
 }
 
-/// Legend under the network: solid = toward ripe, dashed = toward not yet, thin vs thick = strength.
+/// Legend under the network: solid = toward good, dashed = toward bad, thin vs thick = strength.
 private struct BrainLegend: View {
     var body: some View {
         HStack(spacing: AIRPGTheme.Spacing.xs) {
-            item(solid: true) { Text("ripe") }
-            item(solid: false) { Text("not yet") }
+            item(solid: true) { Text("good") }
+            item(solid: false) { Text("bad") }
             HStack(spacing: AIRPGTheme.Spacing.xxs) {
                 strengthSample
                 Text("stronger")
@@ -483,7 +504,7 @@ private struct BrainLegend: View {
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Solid line pushes toward ripe. Dashed line pushes toward not yet. Thicker line is stronger.")
+        .accessibilityLabel("Solid line pushes toward good. Dashed line pushes toward bad. Thicker line is stronger.")
         .accessibilityIdentifier("train.brainLegend")
     }
 
@@ -541,6 +562,7 @@ private struct Halo: View {
 /// One taught tomato with Wally's agreement badge (✓ / ✗ by shape). Tap to select.
 private struct ExampleCard: View {
     let redness: Double
+    let holes: Double
     let agrees: Bool
     let selected: Bool
     let width: CGFloat
@@ -552,7 +574,7 @@ private struct ExampleCard: View {
         let spriteScale: CGFloat = width >= 56 ? 4 : 3
         Button(action: action) {
             VStack(spacing: u) {
-                PixelSpriteView(sprite: PixelArt.tomato(redness: redness), pixelSize: spriteScale)
+                PixelSpriteView(sprite: PixelArt.tomato(redness: redness, holes: holes), pixelSize: spriteScale)
                 PixelSpriteView(sprite: agrees ? PixelArt.markYes : PixelArt.markNo, pixelSize: spriteScale)
             }
             .frame(width: width, height: compact ? 92 : 104 - AIRPGTheme.Shape.depth)

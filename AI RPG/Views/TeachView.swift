@@ -1,15 +1,15 @@
 import SwiftUI
 
-/// Teach scene: Wally meets the tomatoes and the player sorts them into "Ripe" / "Not yet".
+/// Teach scene: Wally meets the tomatoes and the player sorts them into "Good" / "Bad".
 struct TeachView: View {
     @Bindable var flow: GameFlow
 
     static let introLines = [
         "Beep! I'm Wally. My brain is brand new… it knows nothing yet.",
-        "Can you teach me which tomatoes are ripe?",
-        "Tip: ripe tomatoes are red and big. Drop each tomato in a basket!",
+        "Can you teach me which tomatoes are good?",
+        "Tip: good tomatoes are red, big and have no holes. Drop each tomato in a basket!",
     ]
-    static let askLine = "Ripe or not yet?"
+    static let askLine = "Good or bad?"
     static let readyLine = "I think I've got enough examples. Let's train!"
 
     @State private var introIndex = 0
@@ -81,7 +81,7 @@ struct TeachView: View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
             if let tomato = session.currentTomato {
-                PixelSpriteView(sprite: PixelArt.tomato(redness: tomato.redness),
+                PixelSpriteView(sprite: PixelArt.tomato(redness: tomato.redness, holes: tomato.holes),
                                 pixelSize: AIRPGTheme.TomatoScale.forSize(tomato.size))
                     .accessibilityElement()
                     .accessibilityLabel(tomato.spokenDescription)
@@ -124,11 +124,11 @@ struct TeachView: View {
     private func baskets(compact: Bool) -> some View {
         let enabled = !inIntro && !session.isFinished
         return HStack(spacing: AIRPGTheme.Spacing.m) {
-            BasketButton(title: "Ripe", container: PixelArt.basket,
+            BasketButton(title: "Good", container: PixelArt.basket,
                          sorted: session.labelled.filter(\.saidRipe).map(\.tomato),
                          compact: compact) { sort(ripe: true) }
                 .accessibilityIdentifier("teach.ripe")
-            BasketButton(title: "Not yet", container: PixelArt.crate,
+            BasketButton(title: "Bad", container: PixelArt.crate,
                          sorted: session.labelled.filter { !$0.saidRipe }.map(\.tomato),
                          compact: compact) { sort(ripe: false) }
                 .accessibilityIdentifier("teach.notYet")
@@ -183,7 +183,7 @@ private struct BasketButton: View {
                     PixelSpriteView(sprite: container, pixelSize: containerScale)
                     HStack(spacing: -AIRPGTheme.PixelScale.unit * 2) {
                         ForEach(sorted.suffix(3)) { tomato in
-                            PixelSpriteView(sprite: PixelArt.tomato(redness: tomato.redness),
+                            PixelSpriteView(sprite: PixelArt.tomato(redness: tomato.redness, holes: tomato.holes),
                                             pixelSize: AIRPGTheme.PixelScale.icon)
                         }
                     }
