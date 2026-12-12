@@ -113,6 +113,30 @@ def _recolor(rows, mapping):
     return ["".join(mapping.get(ch, ch) for ch in r) for r in rows]
 
 
+# damage (spec 013, second input): each hole is an ink pit with a woodDark bruise rim above and
+# to its left (light from the top-left, so the rim is the shaded inner wall). Holes sit on a
+# diagonal, never side by side, so they never read as a face.
+# Few: 2 pits, shine kept.  Many: 5 pits + one brown bruise patch, shine gone (dull, eaten).
+_DMG_FEW = [(6, 8), (8, 4)]                          # (row, col) of each pit
+_DMG_MANY = [(4, 7), (5, 3), (7, 7), (8, 3), (9, 5)]
+_BRUISE_MANY = [(6, 7), (6, 8), (7, 6), (7, 8), (8, 6), (8, 7), (8, 8)]   # one brown patch round a pit
+
+
+def _damaged(rows, pits, bruise=(), shine=None):
+    rows = [list(r) for r in rows]
+    if shine is not None:
+        rows = [[shine if ch == "w" else ch for ch in r] for r in rows]
+    for (y, x) in bruise:
+        rows[y][x] = "B"
+    for (y, x) in pits:
+        rows[y][x] = "K"
+    for (y, x) in pits:
+        for (ry, rx) in ((y - 1, x), (y, x - 1)):
+            if ry >= 3 and rows[ry][rx] not in "K.B":
+                rows[ry][rx] = "b"
+    return ["".join(r) for r in rows]
+
+
 # ---------------------------------------------------------------- small props
 _NEURON_ON = [
     "..KKKK..",
@@ -226,6 +250,12 @@ SPRITES = {
     "appleRed": _APPLE,
     "appleOrange": _recolor(_APPLE, {"R": "O", "r": "o"}),
     "appleGreen": _recolor(_APPLE, {"R": "u", "r": "L", "w": "u"}),  # matte: no shine
+    "appleRedFew": _damaged(_APPLE, _DMG_FEW),
+    "appleOrangeFew": _damaged(_recolor(_APPLE, {"R": "O", "r": "o"}), _DMG_FEW),
+    "appleGreenFew": _damaged(_recolor(_APPLE, {"R": "u", "r": "L", "w": "u"}), _DMG_FEW),
+    "appleRedMany": _damaged(_APPLE, _DMG_MANY, _BRUISE_MANY, shine="R"),
+    "appleOrangeMany": _damaged(_recolor(_APPLE, {"R": "O", "r": "o"}), _DMG_MANY, _BRUISE_MANY, shine="O"),
+    "appleGreenMany": _damaged(_recolor(_APPLE, {"R": "u", "r": "L", "w": "u"}), _DMG_MANY, _BRUISE_MANY),
     "neuronOn": _NEURON_ON,
     "neuronOff": _NEURON_OFF,
     "neuron0": _neuron_level(0),

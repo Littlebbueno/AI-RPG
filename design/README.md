@@ -388,3 +388,32 @@ dialogue bubble (with the next arrow), at the default text size:
   5-row wording proposed to Produto: `Each Train nudges my lines toward your answers. The oops shrinks; check marks show we agree.`
 - Legend: no brightness sample. The legend row is full up to the `?` key, and the readouts
   already show the numbers. The accessibility label is exactly the spec text.
+
+## 15. Round 5: damaged apples (spec 013), best wording (spec 014), smaller buttons (spec 015)
+
+Every reference (`01-title`, `07-bubble-*`, `08-*`, `09-*`, `10-readout-*`) now shows round 5:
+damage replaces size, the "best / not best" words and the smaller buttons.
+
+**Spec 013, damage sprites:** `screens/11-apples-damage.png`. Six new sprites in `PixelArt`:
+`appleRedFew`, `appleRedMany`, `appleOrangeFew`, `appleOrangeMany`, `appleGreenFew`, `appleGreenMany`.
+- Few: 2 holes, the shine stays. Many: 5 holes, one brown bruise patch, no shine (dull, eaten).
+- Each hole is an ink pixel with a woodDark rim above and to its left (light from the top-left).
+  Holes sit on a diagonal, never side by side, so an apple never reads as a face.
+- Only existing palette colours (ink, woodDark, wood). Same 12 x 12 outline as the clean apple.
+- Use `PixelArt.apple(redness:damage:)`: redness picks the colour, damage picks clean / few / many
+  with the same thirds as `Apple.spokenDescription`. `apple(redness:)` stays for the title and wrap-up props.
+- One fixed size per place (pt per sprite px): **teach 8, card 5, miniCard 3, example 3**.
+  The 011 size buckets go away; damage now carries the second number.
+
+**Spec 014, words:** baskets `BEST` / `NOT BEST`, cards `Best` / `Not best`, readouts `damage` and
+`best?`, legend `best` / `not best`, wrap words `clean` 50%, `shiny` 25%, `sour` 25%.
+All 014 lines fit the 6-row bubble. Rows with the next arrow: intro 3/5/5, ask 1, brain 4/6/4/4/5/5,
+oops 5/5, bad data 4, wrap line 4 5, picked 4. Brain line 2 fills the bubble exactly (6 of 6).
+
+**Spec 015, buttons:** `screens/11-buttons.png` (today vs after).
+- `PixelScale.button = 2`: every button label (Start, Train Pip, Undo, Train, Test Pip, Next,
+  Play again, reveal, the basket labels) is a 14 pt glyph. Start drops from 28 pt, the others from 21 pt.
+- `Layout.buttonHeight = 56` (was 68): still well above the 44 pt tap target.
+- `PixelScale.text` (4) and `.icon` (3) do not change.
+- The longest labels at scale 2: `TEST PIP` 94 pt and `NOT BEST` 90 pt wide, so they fit every
+  button on iPhone SE with no wrap.

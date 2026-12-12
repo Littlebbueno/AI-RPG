@@ -98,8 +98,27 @@ class Art:
         self.rect(x + 1, y + 1, w - 2, h - 2, fill)
         self.rect(x + 1, y + h - 3, w - 2, 2, shade)
 
+    def plabel(self, s, cx, cy, color, pt=None):
+        """Pixel-font label centred on art point (cx, cy), drawn at `pt` points per font px in
+        export (spec 015: PixelScale.button = 2 is finer than the 4 pt art grid)."""
+        self.labels = getattr(self, "labels", []) + [(s, cx, cy, color, pt or BUTTON_PT)]
+
     def export(self, path, scale):
-        self.img.resize((self.w * scale, self.h * scale), Image.NEAREST).save(path)
+        img = self.img.resize((self.w * scale, self.h * scale), Image.NEAREST)
+        d = ImageDraw.Draw(img)
+        for (s, cx, cy, col, pt) in getattr(self, "labels", []):
+            u = pt * scale / 4                       # export px per font px
+            x = cx * scale - text_width(s) * u / 2
+            y = cy * scale - 7 * u / 2
+            for ch in s.upper():
+                g = art.FONT.get(ch, art.FONT["?"])
+                for j, r in enumerate(g):
+                    for i, b in enumerate(r):
+                        if b == "#":
+                            d.rectangle([round(x + i * u), round(y + j * u),
+                                         round(x + (i + 1) * u) - 1, round(y + (j + 1) * u) - 1], fill=col + (255,))
+                x += adv(ch) * u
+        img.save(path)
 
 
 def adv(ch):
@@ -151,6 +170,11 @@ def build_palette():
 # ------------------------------------------------------------ title screen reference
 W, H = 105, 228          # art pixels; 1 art px = 4 pt -> 420 x 912 pt (iPhone Air)
 EXPORT = 12              # 4 pt * 3x
+# spec 015: button labels at PixelScale.button (pt per font px), buttons Layout.buttonHeight tall
+BUTTON_PT = 2
+BUTTON_H = 14            # art px = 56 pt (was 17 = 68 pt)
+# spec 013: one fixed AppleScale per place (pt per sprite px)
+APPLE_TEACH, APPLE_CARD, APPLE_MINI, APPLE_EXAMPLE = 8, 5, 3, 3
 
 
 def sky(a, ground_y):
@@ -229,11 +253,8 @@ def build_title():
     pip = art.SPRITES["pip"]
     a.sprite(pip, (W - 16 * 3) // 2, ground - 21 * 3 + 2, scale=3)
     # START button
-    bw, bh = 54, 17
-    bx, by = (W - bw) // 2, 192
-    a.panel(bx, by, bw, bh, C["teal"], C["tealDark"])
-    a.rect(bx + 2, by + 1, bw - 4, 1, C["tealLight"])
-    a.text("START", bx + (bw - text_width("START")) // 2, by + 4, C["ink"])
+    bw = 54
+    pbutton(a, (W - bw) // 2, 192, bw, "primary", label="START")
     path = os.path.join(OUT_SCREENS, "01-title.png")
     a.export(path, EXPORT)
     # subtitle in SF Rounded (Dynamic Type text in the app)
@@ -413,9 +434,13 @@ def build_teach(state):
 
 
 # ------------------------------------------------------------ train scene reference (spec 004)
-TRAIN_APPLES = [  # (redness, size) for 6 taught examples, labelled truthfully
-    (0.90, 0.80), (0.15, 0.30), (0.70, 0.55), (0.40, 0.35), (0.55, 0.75), (0.10, 0.70),
+TRAIN_APPLES = [  # (redness, damage) for 6 taught examples, labelled truthfully (spec 013)
+    (0.90, 0.10), (0.85, 0.75), (0.15, 0.05), (0.80, 0.25), (0.50, 0.45), (0.20, 0.85),
 ]
+
+
+def is_best(r, dmg):
+    return r - dmg > 0.4
 
 
 def _sig(z):
@@ -464,7 +489,7 @@ class TinyNet:
 
 def train_states():
     import copy
-    data = [((r, s), 1.0 if r + s > 1.0 else 0.0) for r, s in TRAIN_APPLES]
+    data = [((r, s), 1.0 if is_best(r, s) else 0.0) for r, s in TRAIN_APPLES]
     net = TinyNet()
     hist = [net.loss(data)]
     states = {"start": (copy.deepcopy(net), 0, list(hist))}
@@ -621,10 +646,10 @@ def build_train(state):
 
 
 # ------------------------------------------------------------ test + wrap-up references (spec 005)
-EXAM = [(100, 0.90, 0.85), (101, 0.10, 0.75), (102, 0.90, 0.25),
-        (103, 0.20, 0.20), (104, 0.75, 0.60), (105, 0.40, 0.30)]
-UNVARIED = [((0.85, 0.90), 1.0), ((0.80, 0.65), 1.0), ((0.90, 0.45), 1.0),
-            ((0.85, 0.05), 0.0), ((0.80, 0.10), 0.0), ((0.90, 0.00), 0.0)]
+EXAM = [(100, 0.90, 0.05), (101, 0.90, 0.70), (102, 0.10, 0.05),     # spec 013 Exam.newApples
+        (103, 0.20, 0.80), (104, 0.75, 0.20), (105, 0.40, 0.30)]
+UNVARIED = [((0.85, 0.05), 1.0), ((0.80, 0.15), 1.0), ((0.90, 0.10), 1.0),
+            ((0.85, 0.70), 0.0), ((0.80, 0.85), 0.0), ((0.90, 0.60), 0.0)]
 PX_PER_PT = EXPORT // 4   # 3 export px per point
 
 
@@ -633,13 +658,15 @@ def exam_guesses(net):
     for _, r, s_ in EXAM:
         p = net.forward((r, s_))[1]
         says = p >= 0.5
-        out.append(dict(r=r, s=s_, says=says, ok=says == (r + s_ > 1.0),
+        out.append(dict(r=r, s=s_, says=says, ok=says == is_best(r, s_),
                         conf=round((p if says else 1 - p) * 100)))
     return out
 
 
-def apple_name(r):
-    return "appleGreen" if r < 1 / 3 else ("appleOrange" if r < 2 / 3 else "appleRed")
+def apple_name(r, dmg=0.0):
+    """PixelArt.apple(redness:damage:) buckets: colour by redness, Few / Many by damage."""
+    base = "appleGreen" if r < 1 / 3 else ("appleOrange" if r < 2 / 3 else "appleRed")
+    return base + ("" if dmg < 1 / 3 else ("Few" if dmg < 2 / 3 else "Many"))
 
 
 def size_bucket(s_):
@@ -683,7 +710,8 @@ def ground(a):
     a.rect(0, 214, W, 2, C["leaf"])
 
 
-def pbutton(a, x, y, w, kind="primary", enabled=True, label=None, h=17):
+def pbutton(a, x, y, w, kind="primary", enabled=True, label=None, h=None):
+    h = h or BUTTON_H
     if not enabled:
         a.panel(x, y, w, h, C["lavender"], C["lavender"], border=C["dusk"]); col = C["dusk"]
     elif kind == "primary":
@@ -691,7 +719,7 @@ def pbutton(a, x, y, w, kind="primary", enabled=True, label=None, h=17):
     else:
         a.panel(x, y, w, h, C["paper"], C["sand"]); col = C["ink"]
     if label:
-        a.text(label, x + (w - text_width(label)) // 2, y + 4, col)
+        a.plabel(label, x + w / 2, y + (h - 2) / 2, col)
 
 
 def bubble_text(img, line, bx, by, bw, size=44):
@@ -757,7 +785,7 @@ def build_test(state):
     line = {"start": "New apples I've never seen! Let's see what I learned.",
             "revealed": ("6 of 6! I learned the idea, not just your examples!" if score == 6
                          else f"I got {score} of 6. More good examples would help me learn!"),
-            "baddata": "This Pip only ever saw red apples. Now it thinks big means ripe!"}[state]
+            "baddata": "This Pip only ever saw red apples. Now it thinks any clean apple is best!"}[state]
     bubble_text(img, line, bx, by, bw, size=42 if state == "baddata" else 44)
     d = ImageDraw.Draw(img)
     fh, fc, fm = (ImageFont.truetype(ROUNDED, 44), ImageFont.truetype(ROUNDED_REG, 36),
@@ -769,7 +797,7 @@ def build_test(state):
             ax = (cx + cw / 2) * EXPORT - 6 * ppx
             ay = (cy + 20) * EXPORT - 12 * ppx
             paste_sprite(img, apple_name(g["r"]), ax, ay, ppx)
-            d.text(((cx + 3) * EXPORT, (cy + 22.5) * EXPORT), "Ripe" if g["says"] else "Not yet", fill=C["ink"], font=fh)
+            d.text(((cx + 3) * EXPORT, (cy + 22.5) * EXPORT), "Best" if g["says"] else "Not best", fill=C["ink"], font=fh)
             d.text(((cx + 3) * EXPORT, (cy + 28.5) * EXPORT), f"{g['conf']}% sure", fill=C["dusk"], font=fc)
         else:
             ppt = (2, 3, 4)[size_bucket(g["s"])]
@@ -777,7 +805,7 @@ def build_test(state):
             ax = (cx + cw / 2) * EXPORT - 6 * ppx
             ay = (cy + 14) * EXPORT - 12 * ppx
             paste_sprite(img, apple_name(g["r"]), ax, ay, ppx)
-            centered(d, "Ripe" if g["says"] else "Not yet", cy + 15, fm, C["ink"], cx, cw)
+            centered(d, "Best" if g["says"] else "Not best", cy + 15, fm, C["ink"], cx, cw)
     if not shown:
         centered(d, "Show new apples", 144, fh, C["ink"])
     else:
@@ -794,8 +822,8 @@ WRAP_LINES = [
     "You trained a real neural network! My brain has 17 numbers, and training nudged them until my guesses got good.",
     "Good, varied examples matter. A robot that never saw a green apple gets fooled.",
     "Chatbots use the same idea, with billions of numbers, trained on tons of text to guess the next word.",
-    "Your turn! I read a few sentences. Which word comes next? Ripe apples are red and…",
-    "“big” came next most often in what I read. That's next-word guessing!",
+    "Your turn! I read a few sentences. Which word comes next? Best apples are red and…",
+    "“clean” came next most often in what I read. That's next-word guessing!",
     "The end. Thanks for teaching me!",
 ]
 
@@ -828,7 +856,7 @@ def build_wrap(state):
         a.rect(51 - (3 - i), by + bh - 1 + i, 2 * (3 - i) + 1, 1, C["paper"])
         a.put(51 - (3 - i) - 1, by + bh - 1 + i, C["ink"]); a.put(51 + (3 - i) + 1, by + bh - 1 + i, C["ink"])
     a.put(51, by + bh + 3, C["ink"])
-    words = [("big", 50), ("shiny", 25), ("sour", 25)]
+    words = [("clean", 50), ("shiny", 25), ("sour", 25)]
     if state in ("words", "picked"):
         for k, (wd, pc) in enumerate(words):
             y = 139 + k * 17
@@ -957,15 +985,15 @@ def bubble_teach(state):
     a.rect(38, gy - 4, 29, 4, C["woodDark"])
     a.rect(36, gy - 6, 33, 3, C["wood"])
     a.rect(36, gy - 7, 33, 1, C["ink"])
-    sc = 3 if sorting else 2
-    a.sprite(art.SPRITES["appleOrange" if sorting else "appleRed"], (W - 12 * sc) // 2,
+    sc = APPLE_TEACH // 4                         # spec 013: AppleScale.teach = 8 pt
+    a.sprite(art.SPRITES["appleRedFew" if sorting else "appleRed"], (W - 12 * sc) // 2,
              gy - 7 - 12 * sc + sc, scale=sc)
     sorted_n = 7 if sorting else 0
     for i in range(12):
         x = (W - (12 * 6 - 2)) // 2 + i * 6
         a.rect(x, 74, 4, 4, C["ink"])
         a.rect(x + 1, 75, 2, 2, C["teal"] if i < sorted_n else C["paper"])
-    for k, (label, spr) in enumerate((("RIPE", "basket"), ("NOT YET", "crate"))):
+    for k, (label, spr) in enumerate((("BEST", "basket"), ("NOT BEST", "crate"))):
         px, py, pw, ph = 6 + k * 48, 96, 45, 46
         if sorting:
             a.panel(px, py, pw, ph, C["paper"], C["sand"])
@@ -975,9 +1003,9 @@ def bubble_teach(state):
         sx = px + (pw - len(sp[0]) * 2) // 2
         a.sprite(sp, sx, py + 6, scale=2)
         if sorting:
-            for j, n in enumerate(["appleRed", "appleRed", "appleOrange"] if k == 0 else ["appleGreen", "appleOrange"]):
+            for j, n in enumerate(["appleRed", "appleRed", "appleOrange"] if k == 0 else ["appleRedMany", "appleGreenFew"]):
                 a.sprite(art.SPRITES[n], sx + 1 + j * 8, py + 1)
-        a.text(label, px + (pw - text_width(label)) // 2, py + ph - 14, C["ink"] if sorting else C["dusk"])
+        a.plabel(label, px + pw / 2, py + ph - 10.5, C["ink"] if sorting else C["dusk"])
     pbutton(a, 6, BTN_Y, 30, "secondary", sorting, "UNDO")
     pbutton(a, 39, BTN_Y, 60, "primary", sorting, "TRAIN PIP")
     dialogue_bar(a, "pipThinking" if sorting else "pip", next_arrow=not sorting)
@@ -1034,7 +1062,7 @@ def bubble_train(state):
             a.panel(cx, ry - 1, cw, chh + 1, C["tealLight"], C["teal"])
         else:
             a.panel(cx, ry, cw, chh, C["paper"], C["sand"])
-        a.sprite(art.SPRITES[apple_name(r)], cx + 1, ry + 1 - lift)
+        a.sprite(art.SPRITES[apple_name(r, s_)], cx + 1, ry + 1 - lift)
         a.sprite(art.SPRITES["markYes" if agree[i] else "markNo"], cx + 2, ry + 14 - lift)
     oy = ry + chh + 4
     a.text("OOPS", 6, oy + 2, C["ink"])
@@ -1062,7 +1090,7 @@ def bubble_train(state):
     n = bar_text(img, line)
     d = ImageDraw.Draw(img)
     fs = ImageFont.truetype(ROUNDED, 36)
-    for (txt, x, y) in (("red", px + 3, py + 14), ("size", px + 3, py + 40), ("ripe?", px + 81, py + 27)):
+    for (txt, x, y) in (("red", px + 3, py + 14), ("damage", px + 3, py + 40), ("best?", px + 81, py + 27)):
         d.text((x * EXPORT, y * EXPORT), txt, fill=C["cream"], font=fs)
     d.text((85 * EXPORT, (oy + 1) * EXPORT), f"{oops}%", fill=C["ink"], font=ImageFont.truetype(ROUNDED, 40))
     d.text(((gx + 3) * EXPORT, (gy + 2) * EXPORT), "Oops over time", fill=C["dusk"], font=fs)
@@ -1116,21 +1144,21 @@ def bubble_test(state):
     line = {"start": "New apples I've never seen! Let's see what I learned.",
             "revealed": ("6 of 6! I learned the idea, not just your examples!" if score == 6
                          else f"I got {score} of 6. More good examples would help me learn!"),
-            "baddata": "This Pip only ever saw red apples. Now it thinks big means ripe!"}[state]
+            "baddata": "This Pip only ever saw red apples. Now it thinks any clean apple is best!"}[state]
     n = bar_text(img, line)
     d = ImageDraw.Draw(img)
     fh, fc, fm = (ImageFont.truetype(ROUNDED, 44), ImageFont.truetype(ROUNDED_REG, 36),
                   ImageFont.truetype(ROUNDED, 28))
     for (cx, cy, cw_, g, kind) in cards:
         big = kind == "big"
-        ppx = ((4, 5, 6) if big else (2, 3, 3))[size_bucket(g["s"])] * PX_PER_PT
-        paste_sprite(img, apple_name(g["r"]), (cx + cw_ / 2) * EXPORT - 6 * ppx,
+        ppx = (APPLE_CARD if big else APPLE_MINI) * PX_PER_PT     # spec 013: one fixed size, damage shows
+        paste_sprite(img, apple_name(g["r"], g["s"]), (cx + cw_ / 2) * EXPORT - 6 * ppx,
                      (cy + (20 if big else 14)) * EXPORT - 12 * ppx, ppx)
         if big:
-            d.text(((cx + 3) * EXPORT, (cy + 22.5) * EXPORT), "Ripe" if g["says"] else "Not yet", fill=C["ink"], font=fh)
+            d.text(((cx + 3) * EXPORT, (cy + 22.5) * EXPORT), "Best" if g["says"] else "Not best", fill=C["ink"], font=fh)
             d.text(((cx + 3) * EXPORT, (cy + 28.5) * EXPORT), f"{g['conf']}% sure", fill=C["dusk"], font=fc)
         else:
-            centered(d, "Ripe" if g["says"] else "Not yet", cy + 15, fm, C["ink"], cx, cw_)
+            centered(d, "Best" if g["says"] else "Not best", cy + 15, fm, C["ink"], cx, cw_)
     if not shown:
         centered(d, "Show new apples", BTN_Y + 4, fh, C["ink"])
     else:
@@ -1183,7 +1211,7 @@ def bubble_wrap(state):
                    dashed=s < 0, thick=2 if s > 0 else 1)
         for i, p_ in enumerate(ins + hid + out):
             a.sprite(art.SPRITES["neuronOff" if i == 4 else "neuronOn"], p_[0], p_[1])
-    words = [("big", 50), ("shiny", 25), ("sour", 25)]
+    words = [("clean", 50), ("shiny", 25), ("sour", 25)]
     if state in ("words", "picked"):
         for k, (wd, pc) in enumerate(words):
             y = 98 + k * 17
@@ -1226,11 +1254,11 @@ OOPS_LINES = [
 ]
 BRAIN_LINES = [
     "This is my brain! Each dot is a neuron, a tiny part that holds a number.",
-    "Left dots: the two numbers I see in an apple, how red and how big. Tap an apple to see them.",
+    "Left dots: the two numbers I see in an apple, how red and how damaged. Tap an apple to see them.",
     "Middle dots: my thinking. The brighter a dot, the bigger its number.",
-    "Right dot: my answer, how sure I am the apple is ripe. Bright means ripe!",
-    "Lines are connections. Solid pushes to ripe, dashed to not yet. Thicker is stronger.",
-    "Training changes the lines a little at each step, until my answers match yours.",
+    "Right dot: my answer, how sure I am it is a best apple. Bright means best!",
+    "Lines are connections. Solid pushes to best, dashed to not best. Thicker is stronger.",
+    "Training changes the lines a little at each step, until I pick the same best apples as you.",
 ]
 BRAIN_FOCUS = [None, "inputs", "hidden", "output", "connections", "connections"]
 
@@ -1298,7 +1326,7 @@ def pct(v):
 
 def build_train_help(name, state="start", topic=None, idx=0, selected=None, readout=True):
     """Round-2 Train layout (specs 006-008): labelled brain + legend + '?', Oops panel with caption + '?'.
-    readout=True: spec 010 neuron levels + `redness NN%` / `size NN%` / `ripe? NN%` readouts."""
+    readout=True: spec 010 neuron levels + `redness NN%` / `damage NN%` / `best? NN%` readouts."""
     data, states = train_states()
     net, steps, hist = states[state]
     oops = round(min(1, net.loss(data) / 0.25) * 100)
@@ -1337,10 +1365,10 @@ def build_train_help(name, state="start", topic=None, idx=0, selected=None, read
         draw_neuron(a, p, v, readout)
     # legend row: solid = ripe, dashed = not yet, thin -> thick = stronger
     ly, lx, leg_words = py + 52, px + 3, []
-    a.line(lx, ly, lx + 7, ly, C["tealLight"], thick=2); leg_words.append(("ripe", lx + 9))
-    lx += 9 + int(art_w("ripe", 32)) + 4
-    a.line(lx, ly, lx + 7, ly, C["coral"], dashed=True, thick=2); leg_words.append(("not yet", lx + 9))
-    lx += 9 + int(art_w("not yet", 32)) + 4
+    a.line(lx, ly, lx + 7, ly, C["tealLight"], thick=2); leg_words.append(("best", lx + 9))
+    lx += 9 + int(art_w("best", 32)) + 4
+    a.line(lx, ly, lx + 7, ly, C["coral"], dashed=True, thick=2); leg_words.append(("not best", lx + 9))
+    lx += 9 + int(art_w("not best", 32)) + 4
     a.line(lx, ly + 1, lx + 3, ly + 1, C["stone"]); a.line(lx + 5, ly - 1, lx + 9, ly - 1, C["tealLight"], thick=3)
     leg_words.append(("stronger", lx + 11))
     legend_box = (px + 1, py + 48, lx + 11 + int(art_w("stronger", 32)) + 2 - px, 9)
@@ -1372,7 +1400,7 @@ def build_train_help(name, state="start", topic=None, idx=0, selected=None, read
             a.panel(cx, ry - 1, cw, chh + 1, C["tealLight"], C["teal"])
         else:
             a.panel(cx, ry, cw, chh, C["paper"], C["sand"])
-        cards.append((apple_name(r), s_, cx, ry + 1 - lift))
+        cards.append((apple_name(r, s_), s_, cx, ry + 1 - lift))
         a.sprite(art.SPRITES["markYes" if agree[i] else "markNo"], cx + 2, ry + 14 - lift)
 
     # Oops panel: meter + percent + '?' / caption + steps / mini chart (train.chart)
@@ -1412,7 +1440,7 @@ def build_train_help(name, state="start", topic=None, idx=0, selected=None, read
     n = bar_text(img, line, reserve=168 if helping else 0)
     # spec 011: AppleScale.forExample 2/3/4 pt per sprite px (x3 export), 48 pt slot, shared baseline
     for (nm, sz, cx, top) in cards:
-        ppx = 3 * (2 if sz < 1 / 3 else 3 if sz < 2 / 3 else 4)
+        ppx = APPLE_EXAMPLE * PX_PER_PT                    # spec 013: fixed, damage shows instead
         slot_bottom = (top + 12) * EXPORT
         paste_sprite(img, nm, cx * EXPORT + (cw * EXPORT - 12 * ppx) // 2, slot_bottom - 12 * ppx, ppx)
     d = ImageDraw.Draw(img)
@@ -1429,8 +1457,8 @@ def build_train_help(name, state="start", topic=None, idx=0, selected=None, read
             d.text((x, (py + 1.6) * EXPORT), txt, fill=soft if focus or topic == "oops" else C["cream"], font=fl)
     fs = ImageFont.truetype(ROUNDED, 32)
     if not readout:
-        for (txt, x, y, part) in (("red", px + 3, py + 15, "inputs"), ("size", px + 3, py + 37, "inputs"),
-                                  ("ripe?", px + 81, py + 26, "output")):
+        for (txt, x, y, part) in (("red", px + 3, py + 15, "inputs"), ("damage", px + 3, py + 37, "inputs"),
+                                  ("best?", px + 81, py + 26, "output")):
             on = topic is None or focus == part
             d.text((x * EXPORT, y * EXPORT), txt, fill=C["cream"] if on else C["stone"], font=fs)
     else:
@@ -1439,8 +1467,8 @@ def build_train_help(name, state="start", topic=None, idx=0, selected=None, read
         fn = ImageFont.truetype(ROUNDED, 34)
         fv = ImageFont.truetype(ROUNDED, 40)
         (r_, s_) = data[selected][0]
-        items = (("redness", r_, ins[0], "inputs", "right"), ("size", s_, ins[1], "inputs", "right"),
-                 ("ripe?", o, out[0], "output", "left"))
+        items = (("redness", r_, ins[0], "inputs", "right"), ("damage", s_, ins[1], "inputs", "right"),
+                 ("best?", o, out[0], "output", "left"))
         for (nm, v, p, part, align) in items:
             on = topic is None or focus == part
             num = f"{pct(v)}%"
@@ -1543,6 +1571,57 @@ def swift_color(h):
     return f"Color(red: {r / 255:.3f}, green: {g / 255:.3f}, blue: {b / 255:.3f})"
 
 
+def build_damage_sheet():
+    """Spec 013 sheet: 3 colours x 3 damage levels at card scale, plus one apple at each fixed AppleScale."""
+    a = Art(W, 120, bg=C["cream"])
+    a.panel(2, 2, 101, 116, C["paper"], C["sand"])
+    cols = ("", "Few", "Many")
+    for row, base in enumerate(("appleRed", "appleOrange", "appleGreen")):
+        for k, suf in enumerate(cols):
+            a.panel(26 + k * 26, 12 + row * 20, 22, 18, C["cream"], C["cream"])
+    a.export(os.path.join(OUT_SCREENS, "11-apples-damage.png"), EXPORT)
+    path = os.path.join(OUT_SCREENS, "11-apples-damage.png")
+    img = Image.open(path).convert("RGBA")
+    d = ImageDraw.Draw(img)
+    ppx = APPLE_CARD * PX_PER_PT
+    for row, base in enumerate(("appleRed", "appleOrange", "appleGreen")):
+        for k, suf in enumerate(cols):
+            paste_sprite(img, base + suf, (26 + k * 26 + 11) * EXPORT - 6 * ppx, (12 + row * 20 + 9) * EXPORT - 6 * ppx, ppx)
+        d.text((5 * EXPORT, (19 + row * 20) * EXPORT), base[5:].lower(), fill=C["ink"], font=ImageFont.truetype(ROUNDED, 34))
+    fh = ImageFont.truetype(ROUNDED, 30)
+    for k, t in enumerate(("undamaged", "a few holes", "many holes")):
+        centered(d, t, 5, fh, C["dusk"], 26 + k * 26, 22)
+    # fixed sizes: one red Few apple at teach 8 / card 5 / example 3 / mini 3 pt per sprite px, shared baseline
+    base_y = 112 * EXPORT
+    x = 8 * EXPORT
+    for nm, pt in (("teach 8", APPLE_TEACH), ("card 5", APPLE_CARD), ("mini 3", APPLE_MINI), ("example 3", APPLE_EXAMPLE)):
+        q = pt * PX_PER_PT
+        paste_sprite(img, "appleRedFew", x, base_y - 12 * q - 6 * EXPORT, q)
+        d.text((x, base_y - 5 * EXPORT), nm, fill=C["dusk"], font=ImageFont.truetype(ROUNDED_REG, 28))
+        x += 12 * q + 7 * EXPORT
+    img.save(path)
+
+
+def build_buttons_sheet():
+    """Spec 015 sheet: buttons today in the app (68 pt, labels PixelScale.icon 3, Start 4) and
+    after (56 pt, every label PixelScale.button 2)."""
+    a = Art(W, 96, bg=C["cream"])
+    for col, (h, pt, spt) in enumerate(((17, 3, 4), (BUTTON_H, BUTTON_PT, BUTTON_PT))):
+        y0 = 9 + col * 48
+        pbutton(a, 6, y0, 40, "primary", True, None, h=h); a.plabel("TRAIN", 26, y0 + (h - 2) / 2, C["ink"], pt)
+        pbutton(a, 49, y0, 50, "secondary", True, None, h=h); a.plabel("TEST PIP", 74, y0 + (h - 2) / 2, C["ink"], pt)
+        pbutton(a, 6, y0 + h + 3, 45, "secondary", True, None, h=h); a.plabel("NOT BEST", 28.5, y0 + h + 3 + (h - 2) / 2, C["ink"], pt)
+        pbutton(a, 54, y0 + h + 3, 45, "primary", True, None, h=h); a.plabel("START", 76.5, y0 + h + 3 + (h - 2) / 2, C["ink"], spt)
+    path = os.path.join(OUT_SCREENS, "11-buttons.png")
+    a.export(path, EXPORT)
+    img = Image.open(path).convert("RGBA")
+    d = ImageDraw.Draw(img)
+    f = ImageFont.truetype(ROUNDED, 32)
+    d.text((6 * EXPORT, 2.5 * EXPORT), "today: 68 pt tall, labels 3 pt per pixel (Start 4)", fill=C["dusk"], font=f)
+    d.text((6 * EXPORT, 50.5 * EXPORT), "spec 015: 56 pt tall, every label 2 pt per pixel", fill=C["dusk"], font=f)
+    img.save(path)
+
+
 def build_swift_pixelart():
     lines = [
         "//  PixelArt.swift  (GENERATED by design/tools/build_assets.py, do not edit by hand)",
@@ -1567,9 +1646,16 @@ def build_swift_pixelart():
     lines.append("    static let all: [(name: String, sprite: PixelSprite)] = [")
     for name in art.SPRITES:
         lines.append(f'        ("{name}", {name}),')
-    lines += ["    ]", "", "    /// Apple sprite for a redness value, same buckets as Apple.spokenDescription.",
+    lines += ["    ]", "", "    /// Undamaged apple sprite for a redness value (title and wrap-up props).",
               "    static func apple(redness: Double) -> PixelSprite {",
               "        redness < 1.0 / 3.0 ? appleGreen : (redness < 2.0 / 3.0 ? appleOrange : appleRed)",
+              "    }", "",
+              "    /// Same buckets as Apple.spokenDescription: redness picks the colour, damage picks undamaged / few / many.",
+              "    static func apple(redness: Double, damage: Double) -> PixelSprite {",
+              "        let level = damage < 1.0 / 3.0 ? 0 : (damage < 2.0 / 3.0 ? 1 : 2)",
+              "        if redness < 1.0 / 3.0 { return [appleGreen, appleGreenFew, appleGreenMany][level] }",
+              "        if redness < 2.0 / 3.0 { return [appleOrange, appleOrangeFew, appleOrangeMany][level] }",
+              "        return [appleRed, appleRedFew, appleRedMany][level]",
               "    }", "}", ""]
     with open(os.path.join(OUT_TOKENS, "PixelArt.swift"), "w") as f:
         f.write("\n".join(lines))
@@ -1708,6 +1794,8 @@ if __name__ == "__main__":
     build_bubble_all()
     build_help_all()
     build_readout_all()
+    build_damage_sheet()
+    build_buttons_sheet()
     build_swift_pixelart()
     build_swift_font()
     build_swift_palette()

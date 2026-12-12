@@ -20,8 +20,10 @@ nonisolated enum AIRPGTheme {
         static let large: CGFloat = 8
         /// Hero robot on the title screen (16 px -> 192 pt).
         static let hero: CGFloat = 12
-        /// Pixel-font button labels and headings (7 px glyph -> 28 pt tall).
+        /// Pixel-font headings (7 px glyph -> 28 pt tall).
         static let text: CGFloat = 4
+        /// Every PixelButtonStyle label, Start and the Teach baskets too (spec 015: 7 px glyph -> 14 pt tall).
+        static let button: CGFloat = 2
         /// Logo text on the title screen (7 px glyph -> 56 pt tall).
         static let logo: CGFloat = 8
     }
@@ -53,8 +55,8 @@ nonisolated enum AIRPGTheme {
     enum Layout {
         /// Minimum tap target (Apple HIG).
         static let minTap: CGFloat = 44
-        /// Primary button height.
-        static let buttonHeight: CGFloat = 68
+        /// Primary button height (spec 015: was 68; 56 keeps the 44 pt tap target with room to spare).
+        static let buttonHeight: CGFloat = 56
         /// Content is centred and capped on iPad.
         static let maxContentWidth: CGFloat = 560
     }
