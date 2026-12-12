@@ -161,5 +161,12 @@ nonisolated enum AIRPGTheme {
         static func forMiniCard(_ size: Double) -> CGFloat {
             size < 1.0 / 3.0 ? 2 : (size < 2.0 / 3.0 ? 3 : 4)
         }
+        /// Train example cards (spec 011): 24 / 36 / 48 pt apples (12 px sprite at scale 2 / 3 / 4).
+        /// Same buckets as Apple.spokenDescription: small < 1/3, medium < 2/3, else big.
+        static func forExample(_ size: Double) -> CGFloat {
+            size < 1.0 / 3.0 ? 2 : (size < 2.0 / 3.0 ? 3 : 4)
+        }
+        /// Height of the fixed slot that holds an example card's apple, so every apple stands on one baseline.
+        static let exampleSlot: CGFloat = 48
     }
 }

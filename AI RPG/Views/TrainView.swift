@@ -130,7 +130,7 @@ struct TrainView: View {
         let count = session.examples.count
         let gap = AIRPGTheme.PixelScale.unit * 2
         let fit = (width - gap * CGFloat(max(count - 1, 0))) / CGFloat(max(count, 1))
-        let cardWidth = min(56, max(44, (fit / AIRPGTheme.PixelScale.unit).rounded(.down) * AIRPGTheme.PixelScale.unit))
+        let cardWidth = min(56, max(48, (fit / AIRPGTheme.PixelScale.unit).rounded(.down) * AIRPGTheme.PixelScale.unit))
         let agreements = session.agreements
         let labelled = flow.teaching.labelled
         return ScrollView(.horizontal, showsIndicators: false) {
@@ -139,7 +139,8 @@ struct TrainView: View {
                     let taughtRipe = session.examples[index].target[0] >= 0.5
                     let description = index < labelled.count ? labelled[index].apple.spokenDescription : "Apple"
                     let redness = session.examples[index].input[0]
-                    ExampleCard(redness: redness, agrees: agreements[index], selected: index == selected,
+                    let size = session.examples[index].input[1]
+                    ExampleCard(redness: redness, size: size, agrees: agreements[index], selected: index == selected,
                                 width: cardWidth, compact: compact) {
                         selected = index
                     }
@@ -541,6 +542,7 @@ private struct Halo: View {
 /// One taught apple with Pip's agreement badge (✓ / ✗ by shape). Tap to select.
 private struct ExampleCard: View {
     let redness: Double
+    let size: Double
     let agrees: Bool
     let selected: Bool
     let width: CGFloat
@@ -552,7 +554,10 @@ private struct ExampleCard: View {
         let spriteScale: CGFloat = width >= 56 ? 4 : 3
         Button(action: action) {
             VStack(spacing: u) {
-                PixelSpriteView(sprite: PixelArt.apple(redness: redness), pixelSize: spriteScale)
+                // Fixed 48 pt slot: small, medium and big apples all stand on the same baseline (spec 011).
+                PixelSpriteView(sprite: PixelArt.apple(redness: redness),
+                                pixelSize: AIRPGTheme.AppleScale.forExample(size))
+                    .frame(height: AIRPGTheme.AppleScale.exampleSlot, alignment: .bottom)
                 PixelSpriteView(sprite: agrees ? PixelArt.markYes : PixelArt.markNo, pixelSize: spriteScale)
             }
             .frame(width: width, height: compact ? 92 : 104 - AIRPGTheme.Shape.depth)
