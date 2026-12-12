@@ -70,15 +70,15 @@ struct BrainReadoutTests {
     func inputText() {
         #expect(BrainReadout.inputText(name: "redness", value: 0.5) == "redness 50%")
         #expect(BrainReadout.inputText(name: "ripe?", value: 0.12) == "ripe? 12%")
-        #expect(BrainReadout.inputText(name: "size", value: 0.704) == "size 70%")
-        #expect(BrainReadout.inputText(name: "size", value: 2) == "size 100%")
+        #expect(BrainReadout.inputText(name: "damage", value: 0.704) == "damage 70%")
+        #expect(BrainReadout.inputText(name: "damage", value: 2) == "damage 100%")
     }
 
     @Test("AC6: the trained network gives a different output than the initial one for the taught apples")
     func trainedDiffersFromInitial() {
         let initial = GameFlow().brain
         var teaching = TeachingSession(apples: Orchard.teachingBatch(seed: Orchard.defaultTeachingSeed))
-        for _ in 0..<6 { teaching.label(ripe: teaching.currentApple!.isRipe) }
+        for _ in 0..<6 { teaching.label(best: teaching.currentApple!.isBest) }
         var session = TrainingSession(network: initial, examples: teaching.examples)
         session.trainRound()
         let apples = Array(Orchard.teachingBatch(seed: Orchard.defaultTeachingSeed).prefix(6))

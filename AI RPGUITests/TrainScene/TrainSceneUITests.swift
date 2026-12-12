@@ -77,7 +77,7 @@ final class TrainSceneUITests: XCTestCase {
 
     private let examplePattern = NSPredicate(
         format: "SELF MATCHES %@",
-        "^Apple: (green|orange|red), (small|medium|big), taught (ripe|not yet), Pip (agrees|disagrees)$")
+        "^Apple: (green|orange|red), (undamaged|a few holes|many holes), taught (ripe|not yet), Pip (agrees|disagrees)$")
 
     // MARK: AC10
 

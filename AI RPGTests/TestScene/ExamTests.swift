@@ -19,45 +19,45 @@ private func pipBrain() -> NeuralNetwork {
 @Suite("Spec 005 · PipGuess")
 struct PipGuessTests {
 
-    private let ripeApple = Apple(id: 0, redness: 0.9, size: 0.8)
-    private let unripeApple = Apple(id: 1, redness: 0.1, size: 0.2)
+    private let ripeApple = Apple(id: 0, redness: 0.9, damage: 0.1)
+    private let unripeApple = Apple(id: 1, redness: 0.1, damage: 0.8)
 
     @Test("AC2: 0.92 on a ripe apple is a correct, 92% sure 'ripe'")
     func confidentRight() {
-        let g = PipGuess(apple: ripeApple, ripeProbability: 0.92)
+        let g = PipGuess(apple: ripeApple, bestProbability: 0.92)
         #expect(g.apple == ripeApple)
-        #expect(g.ripeProbability == 0.92)
-        #expect(g.saysRipe)
+        #expect(g.bestProbability == 0.92)
+        #expect(g.saysBest)
         #expect(g.isCorrect)
         #expect(g.confidencePercent == 92)
     }
 
     @Test("AC2: 0.3 on a ripe apple is a wrong, 70% sure 'not yet'")
     func confidentWrong() {
-        let g = PipGuess(apple: ripeApple, ripeProbability: 0.3)
-        #expect(!g.saysRipe)
+        let g = PipGuess(apple: ripeApple, bestProbability: 0.3)
+        #expect(!g.saysBest)
         #expect(!g.isCorrect)
         #expect(g.confidencePercent == 70)
     }
 
     @Test("AC2: exactly 0.5 counts as ripe")
     func halfIsRipe() {
-        let g = PipGuess(apple: unripeApple, ripeProbability: 0.5)
-        #expect(g.saysRipe)
+        let g = PipGuess(apple: unripeApple, bestProbability: 0.5)
+        #expect(g.saysBest)
         #expect(!g.isCorrect)
         #expect(g.confidencePercent == 50)
-        #expect(PipGuess(apple: unripeApple, ripeProbability: 0.4999).saysRipe == false)
+        #expect(PipGuess(apple: unripeApple, bestProbability: 0.4999).saysBest == false)
     }
 
     @Test("Confidence on unripe apples and rounding")
     func unripeAndRounding() {
-        let g = PipGuess(apple: unripeApple, ripeProbability: 0.1)
-        #expect(!g.saysRipe)
+        let g = PipGuess(apple: unripeApple, bestProbability: 0.1)
+        #expect(!g.saysBest)
         #expect(g.isCorrect)
         #expect(g.confidencePercent == 90)
-        #expect(PipGuess(apple: ripeApple, ripeProbability: 0.876).confidencePercent == 88)
-        #expect(PipGuess(apple: ripeApple, ripeProbability: 0.999).confidencePercent == 100)
-        #expect(PipGuess(apple: unripeApple, ripeProbability: 0.0004).confidencePercent == 100)
+        #expect(PipGuess(apple: ripeApple, bestProbability: 0.876).confidencePercent == 88)
+        #expect(PipGuess(apple: ripeApple, bestProbability: 0.999).confidencePercent == 100)
+        #expect(PipGuess(apple: unripeApple, bestProbability: 0.0004).confidencePercent == 100)
     }
 }
 
@@ -70,15 +70,15 @@ struct ExamTests {
     @Test("AC1: the six new apples, exactly and in order")
     func newApples() {
         let expected = [
-            Apple(id: 100, redness: 0.90, size: 0.85),
-            Apple(id: 101, redness: 0.10, size: 0.75),
-            Apple(id: 102, redness: 0.90, size: 0.25),
-            Apple(id: 103, redness: 0.20, size: 0.20),
-            Apple(id: 104, redness: 0.75, size: 0.60),
-            Apple(id: 105, redness: 0.40, size: 0.30),
+            Apple(id: 100, redness: 0.90, damage: 0.05),
+            Apple(id: 101, redness: 0.90, damage: 0.70),
+            Apple(id: 102, redness: 0.10, damage: 0.05),
+            Apple(id: 103, redness: 0.20, damage: 0.80),
+            Apple(id: 104, redness: 0.75, damage: 0.20),
+            Apple(id: 105, redness: 0.40, damage: 0.30),
         ]
         #expect(Exam.newApples == expected)
-        #expect(Exam.newApples.map { $0.isRipe } == [true, false, true, false, true, false])
+        #expect(Exam.newApples.map { $0.isBest } == [true, false, false, false, true, false])
     }
 
     @Test("AC3: guesses are the network's predictions, in order", arguments: [UInt64(1), 2026])
@@ -88,26 +88,26 @@ struct ExamTests {
         #expect(guesses.count == 6)
         for (guess, apple) in zip(guesses, Exam.newApples) {
             #expect(guess.apple == apple)
-            #expect(guess.ripeProbability == net.predict(apple.features)[0])
+            #expect(guess.bestProbability == net.predict(apple.features)[0])
         }
         #expect(Exam.score(guesses) == guesses.filter { $0.isCorrect }.count)
     }
 
     @Test("AC3: guesses on a custom list and score counting")
     func customApplesAndScore() {
-        let apples = [Apple(id: 1, redness: 0.9, size: 0.9), Apple(id: 2, redness: 0.1, size: 0.1)]
+        let apples = [Apple(id: 1, redness: 0.9, damage: 0.1), Apple(id: 2, redness: 0.1, damage: 0.9)]
         let net = pipBrain()
         let guesses = Exam.guesses(of: net, on: apples)
         #expect(guesses.map { $0.apple } == apples)
 
-        let ripe = Apple(id: 3, redness: 0.9, size: 0.9)
-        let unripe = Apple(id: 4, redness: 0.1, size: 0.1)
+        let ripe = Apple(id: 3, redness: 0.9, damage: 0.1)
+        let unripe = Apple(id: 4, redness: 0.1, damage: 0.9)
         let mixed = [
-            PipGuess(apple: ripe, ripeProbability: 0.9),   // correct
-            PipGuess(apple: ripe, ripeProbability: 0.2),   // wrong
-            PipGuess(apple: unripe, ripeProbability: 0.1), // correct
-            PipGuess(apple: unripe, ripeProbability: 0.7), // wrong
-            PipGuess(apple: unripe, ripeProbability: 0.3), // correct
+            PipGuess(apple: ripe, bestProbability: 0.9),   // correct
+            PipGuess(apple: ripe, bestProbability: 0.2),   // wrong
+            PipGuess(apple: unripe, bestProbability: 0.1), // correct
+            PipGuess(apple: unripe, bestProbability: 0.7), // wrong
+            PipGuess(apple: unripe, bestProbability: 0.3), // correct
         ]
         #expect(Exam.score(mixed) == 3)
         #expect(Exam.score([]) == 0)
@@ -116,12 +116,12 @@ struct ExamTests {
     @Test("AC4: the unvaried (all-red) examples")
     func unvariedExamples() {
         let expected = [
-            TrainingExample(input: [0.85, 0.90], target: [1]),
-            TrainingExample(input: [0.80, 0.65], target: [1]),
-            TrainingExample(input: [0.90, 0.45], target: [1]),
-            TrainingExample(input: [0.85, 0.05], target: [0]),
-            TrainingExample(input: [0.80, 0.10], target: [0]),
-            TrainingExample(input: [0.90, 0.00], target: [0]),
+            TrainingExample(input: [0.85, 0.05], target: [1]),
+            TrainingExample(input: [0.80, 0.15], target: [1]),
+            TrainingExample(input: [0.90, 0.10], target: [1]),
+            TrainingExample(input: [0.85, 0.70], target: [0]),
+            TrainingExample(input: [0.80, 0.85], target: [0]),
+            TrainingExample(input: [0.90, 0.60], target: [0]),
         ]
         #expect(Exam.unvariedExamples == expected)
     }
@@ -135,27 +135,35 @@ struct ExamTests {
         #expect(Exam.unvariedPip() != pipBrain())
     }
 
-    @Test("AC6: Unvaried Pip thinks big means ripe and scores 3 of 6")
+    @Test("Spec 013 AC7: Unvaried Pip never saw green and scores 4 of 6")
     func unvariedPipIsFooled() {
         let guesses = Exam.guesses(of: Exam.unvariedPip())
         let byId = Dictionary(uniqueKeysWithValues: guesses.map { ($0.apple.id, $0) })
-        #expect(byId[101]?.saysRipe == true)   // big green → wrong
-        #expect(byId[102]?.saysRipe == false)  // small red → wrong
-        #expect(byId[105]?.saysRipe == true)   // small orange → wrong
-        for id in [101, 102, 105] { #expect(byId[id]?.isCorrect == false, "apple \(id)") }
-        for id in [100, 103, 104] { #expect(byId[id]?.isCorrect == true, "apple \(id)") }
-        #expect(Exam.score(guesses) == 3)
+        for id in [102, 105] { #expect(byId[id]?.isCorrect == false, "apple \(id) must be wrong") }
+        for id in [100, 101, 103, 104] { #expect(byId[id]?.isCorrect == true, "apple \(id) must be right") }
+        #expect(Exam.score(guesses) == 4)
+    }
+
+    @Test("Spec 013 AC6: one trainRound on the taught batch gets all 6 exam apples right")
+    func trainedPipGetsAllSix() {
+        var teaching = TeachingSession(apples: Orchard.teachingBatch(seed: Orchard.defaultTeachingSeed))
+        while let apple = teaching.currentApple { teaching.label(best: apple.isBest) }
+        var session = TrainingSession(network: GameFlow.freshBrain(), examples: teaching.examples)
+        session.trainRound()
+        #expect(session.accuracy == 1.0)
+        #expect(session.oopsPercent <= 10)
+        #expect(Exam.score(Exam.guesses(of: session.network)) == 6)
     }
 
     @Test("AC7: Pip taught all 12 apples truthfully generalises better than Unvaried Pip")
     func goodDataGeneralises() {
         var teaching = TeachingSession(apples: Orchard.teachingBatch(seed: 2026))
-        while let apple = teaching.currentApple { teaching.label(ripe: apple.isRipe) }
+        while let apple = teaching.currentApple { teaching.label(best: apple.isBest) }
         var session = TrainingSession(network: pipBrain(), examples: teaching.examples)
         session.trainRound()
         let good = Exam.score(Exam.guesses(of: session.network))
         let bad = Exam.score(Exam.guesses(of: Exam.unvariedPip()))
-        #expect(good >= 4)
+        #expect(good >= 5)
         #expect(good > bad)
     }
 
