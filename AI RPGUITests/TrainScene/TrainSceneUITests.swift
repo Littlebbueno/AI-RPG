@@ -12,7 +12,7 @@ final class TrainSceneUITests: XCTestCase {
 
     private var app: XCUIApplication!
 
-    private let startLine = "Press Train and watch Wally's brain learn!"
+    private let startLine = "Press Train and watch my brain learn!"
     private let agreeLine = "I agree with all your examples now!"
     private let mixLine = "I still mix some up. Train me again?"
 
@@ -77,7 +77,7 @@ final class TrainSceneUITests: XCTestCase {
 
     private let examplePattern = NSPredicate(
         format: "SELF MATCHES %@",
-        "^Tomato: (green|orange|red), (small|medium|big), (no|some|many) holes, taught (good|bad), Wally (agrees|disagrees)$")
+        "^Apple: (green|orange|red), (small|medium|big), taught (ripe|not yet), Pip (agrees|disagrees)$")
 
     // MARK: AC10
 
@@ -85,10 +85,10 @@ final class TrainSceneUITests: XCTestCase {
     func testStartStateFromLaunchArgument() throws {
         launchAtTrain()
         XCTAssertTrue(element("train.example.0").waitForExistence(timeout: 5))
-        XCTAssertEqual(exampleCount(), 6, "expected 6 taught tomatoes")
+        XCTAssertEqual(exampleCount(), 6, "expected 6 taught apples")
         for i in 0..<6 {
             let label = element("train.example.\(i)").label
-            XCTAssertTrue(examplePattern.evaluate(with: label), "unexpected tomato label: \(label)")
+            XCTAssertTrue(examplePattern.evaluate(with: label), "unexpected apple label: \(label)")
         }
 
         XCTAssertEqual(element("train.steps").label, "Steps: 0")
@@ -100,15 +100,15 @@ final class TrainSceneUITests: XCTestCase {
         XCTAssertEqual(train.label, "Train")
         XCTAssertTrue(train.isEnabled)
         XCTAssertTrue(test.exists)
-        XCTAssertEqual(test.label, "Test Wally")
+        XCTAssertEqual(test.label, "Test Pip")
         XCTAssertFalse(test.isEnabled, "Test enabled before any training")
     }
 
     @MainActor
     func testStaticLabels() throws {
         launchAtTrain()
-        XCTAssertEqual(element("train.gohan").label, "Gohan, an old farmer")
-        XCTAssertEqual(element("train.brain").label, "Wally's brain: 3 inputs, 4 hidden neurons, 1 output")
+        XCTAssertEqual(element("train.pip").label, "Pip, a tiny robot")
+        XCTAssertEqual(element("train.brain").label, "Pip's brain: 2 inputs, 4 hidden neurons, 1 output")
         XCTAssertEqual(element("train.oops").label, "Oops meter")
         XCTAssertTrue(element("train.chart").exists, "train.chart missing")
         let percent = try XCTUnwrap(oopsPercent())
@@ -143,7 +143,7 @@ final class TrainSceneUITests: XCTestCase {
         XCTAssertTrue(waitFor(element("train.dialogue"), "label == %@", agreeLine))
         for i in 0..<exampleCount() {
             let label = element("train.example.\(i)").label
-            XCTAssertTrue(label.hasSuffix("Wally agrees"), "train.example.\(i): \(label)")
+            XCTAssertTrue(label.hasSuffix("Pip agrees"), "train.example.\(i): \(label)")
         }
     }
 
@@ -162,11 +162,11 @@ final class TrainSceneUITests: XCTestCase {
     }
 
     @MainActor
-    func testSelectingAnTomatoKeepsScreen() throws {
+    func testSelectingAnAppleKeepsScreen() throws {
         launchAtTrain()
-        let tomato = element("train.example.3")
-        XCTAssertTrue(tomato.waitForExistence(timeout: 5))
-        tomato.tap()
+        let apple = element("train.example.3")
+        XCTAssertTrue(apple.waitForExistence(timeout: 5))
+        apple.tap()
         XCTAssertTrue(element("train.screen").exists)
         XCTAssertTrue(element("train.brain").exists)
     }
@@ -174,11 +174,16 @@ final class TrainSceneUITests: XCTestCase {
     // MARK: AC13
 
     @MainActor
-    func testComingFromTeachUsesSortedTomatoes() throws {
+    func testComingFromTeachUsesSortedApples() throws {
         app.launchArguments = ["-startStage", "teach", "-skipIntros"]
         app.launch()
         XCTAssertTrue(element("teach.screen").waitForExistence(timeout: 10))
-        // Spec 013: -skipIntros starts Teach at the ask line, there is no intro to walk.
+        let next = button("teach.dialogueNext")
+        for _ in 0..<3 {
+            XCTAssertTrue(next.waitForExistence(timeout: 5))
+            next.tap()
+        }
+        XCTAssertTrue(waitForDisappearance(next))
         let ripe = button("teach.ripe")
         for _ in 0..<7 {
             XCTAssertTrue(waitFor(ripe, "enabled == true"))
@@ -190,11 +195,11 @@ final class TrainSceneUITests: XCTestCase {
 
         XCTAssertTrue(element("train.screen").waitForExistence(timeout: 5), "train.screen not shown")
         XCTAssertTrue(element("train.example.0").waitForExistence(timeout: 5))
-        XCTAssertEqual(exampleCount(), 7, "expected one train.example per sorted tomato")
+        XCTAssertEqual(exampleCount(), 7, "expected one train.example per sorted apple")
         for i in 0..<7 {
             let label = element("train.example.\(i)").label
-            XCTAssertTrue(examplePattern.evaluate(with: label), "unexpected tomato label: \(label)")
-            XCTAssertTrue(label.contains(", taught good, "), "tomato \(i) was sorted as Good: \(label)")
+            XCTAssertTrue(examplePattern.evaluate(with: label), "unexpected apple label: \(label)")
+            XCTAssertTrue(label.contains(", taught ripe, "), "apple \(i) was sorted as Ripe: \(label)")
         }
     }
 

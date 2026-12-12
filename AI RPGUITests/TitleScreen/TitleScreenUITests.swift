@@ -55,16 +55,16 @@ final class TitleScreenUITests: XCTestCase {
 
         let name = element("title.name")
         XCTAssertTrue(name.waitForExistence(timeout: 5))
-        XCTAssertEqual(name.label, "Wally Learns")
+        XCTAssertEqual(name.label, "Pip Learns")
         XCTAssertTrue(name.isHittable || !name.frame.isEmpty, "title.name not visible")
 
         let subtitle = element("title.subtitle")
         XCTAssertTrue(subtitle.waitForExistence(timeout: 5))
         XCTAssertEqual(subtitle.label, "Teach a tiny robot brain")
 
-        let wally = element("title.wally")
-        XCTAssertTrue(wally.waitForExistence(timeout: 5))
-        XCTAssertFalse(wally.frame.isEmpty, "title.wally has no size")
+        let pip = element("title.pip")
+        XCTAssertTrue(pip.waitForExistence(timeout: 5))
+        XCTAssertFalse(pip.frame.isEmpty, "title.pip has no size")
 
         let start = button("title.start")
         XCTAssertTrue(start.waitForExistence(timeout: 5), "title.start is not a button")
@@ -75,9 +75,9 @@ final class TitleScreenUITests: XCTestCase {
     @MainActor
     func testAccessibilityLabels() throws {
         app.launch()
-        let wally = element("title.wally")
-        XCTAssertTrue(wally.waitForExistence(timeout: 10))
-        XCTAssertEqual(wally.label, "Wally, a tiny robot")
+        let pip = element("title.pip")
+        XCTAssertTrue(pip.waitForExistence(timeout: 10))
+        XCTAssertEqual(pip.label, "Pip, a tiny robot")
 
         let start = button("title.start")
         XCTAssertTrue(start.waitForExistence(timeout: 5))
@@ -88,7 +88,6 @@ final class TitleScreenUITests: XCTestCase {
 
     @MainActor
     func testStartLeavesTitleAndShowsTeachStage() throws {
-        app.launchArguments = ["-skipIntros"] // spec 012: without it Start shows the story first
         app.launch()
         let start = button("title.start")
         XCTAssertTrue(start.waitForExistence(timeout: 10))
@@ -109,7 +108,6 @@ final class TitleScreenUITests: XCTestCase {
 
     @MainActor
     func testPlaceholderNextGoesToNextStage() throws {
-        app.launchArguments = ["-skipIntros"]
         app.launch()
         let start = button("title.start")
         XCTAssertTrue(start.waitForExistence(timeout: 10))
@@ -153,7 +151,7 @@ final class TitleScreenUITests: XCTestCase {
     func testTitleFitsOnScreenInPortrait() throws {
         app.launch()
         XCTAssertTrue(element("title.screen").waitForExistence(timeout: 10))
-        for id in ["title.name", "title.subtitle", "title.wally", "title.start"] {
+        for id in ["title.name", "title.subtitle", "title.pip", "title.start"] {
             let e = element(id)
             XCTAssertTrue(e.waitForExistence(timeout: 5), "\(id) missing")
             assertFullyOnScreen(e, id)

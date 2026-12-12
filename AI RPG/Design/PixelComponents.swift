@@ -137,8 +137,8 @@ private extension Double {
         Button {} label: { PixelText("Back") }.buttonStyle(PixelButtonStyle(kind: .secondary))
         Button {} label: { PixelText("Test") }.buttonStyle(PixelButtonStyle()).disabled(true)
         HStack(alignment: .top, spacing: AIRPGTheme.Spacing.m) {
-            PixelSpriteView(sprite: PixelArt.wallyThinking, pixelSize: AIRPGTheme.PixelScale.sprite)
-            Text("Good or bad?")
+            PixelSpriteView(sprite: PixelArt.pipThinking, pixelSize: AIRPGTheme.PixelScale.sprite)
+            Text("Ripe or not yet?")
                 .font(AIRPGTheme.Typography.body)
                 .foregroundStyle(AIRPGTheme.Colors.textPrimary)
         }

@@ -103,34 +103,34 @@ struct PixelSpriteTests {
         #expect(a != c)
     }
 
-    @Test("AC5: Wally sprite size, colours and transparency")
-    func wallySprite() {
-        let wally = PixelArt.wally
-        #expect((16...32).contains(wally.width))
-        #expect((16...32).contains(wally.height))
-        #expect(wally.colorCount >= 4)
+    @Test("AC5: Pip sprite size, colours and transparency")
+    func pipSprite() {
+        let pip = PixelArt.pip
+        #expect((16...32).contains(pip.width))
+        #expect((16...32).contains(pip.height))
+        #expect(pip.colorCount >= 4)
 
         var transparent = 0
         var opaque = 0
-        for y in 0..<wally.height {
-            for x in 0..<wally.width {
-                if wally.color(x: x, y: y) == nil { transparent += 1 } else { opaque += 1 }
+        for y in 0..<pip.height {
+            for x in 0..<pip.width {
+                if pip.color(x: x, y: y) == nil { transparent += 1 } else { opaque += 1 }
             }
         }
         #expect(transparent >= 1)
         #expect(opaque >= 1)
     }
 
-    @Test("AC5: blink frame has the same size as Wally and differs from it")
-    func wallyBlink() {
-        #expect(PixelArt.wallyBlink.width == PixelArt.wally.width)
-        #expect(PixelArt.wallyBlink.height == PixelArt.wally.height)
-        #expect(PixelArt.wallyBlink != PixelArt.wally)
+    @Test("AC5: blink frame has the same size as Pip and differs from it")
+    func pipBlink() {
+        #expect(PixelArt.pipBlink.width == PixelArt.pip.width)
+        #expect(PixelArt.pipBlink.height == PixelArt.pip.height)
+        #expect(PixelArt.pipBlink != PixelArt.pip)
 
         var differing = 0
-        for y in 0..<PixelArt.wally.height {
-            for x in 0..<PixelArt.wally.width
-            where PixelArt.wally.color(x: x, y: y) != PixelArt.wallyBlink.color(x: x, y: y) {
+        for y in 0..<PixelArt.pip.height {
+            for x in 0..<PixelArt.pip.width
+            where PixelArt.pip.color(x: x, y: y) != PixelArt.pipBlink.color(x: x, y: y) {
                 differing += 1
             }
         }
@@ -139,7 +139,7 @@ struct PixelSpriteTests {
 
     @Test("Sprites are usable off the main actor (nonisolated + Sendable)")
     func offMainActor() async {
-        let width = await Task.detached { PixelArt.wally.width }.value
-        #expect(width == PixelArt.wally.width)
+        let width = await Task.detached { PixelArt.pip.width }.value
+        #expect(width == PixelArt.pip.width)
     }
 }

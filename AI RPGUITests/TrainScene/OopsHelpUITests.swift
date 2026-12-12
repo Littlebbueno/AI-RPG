@@ -21,9 +21,9 @@ final class OopsHelpUITests: XCTestCase {
         "See the Oops meter? It shows how wrong my guesses are. Full means very wrong, empty means right!",
         "Each time you press Train, I guess, check my mistakes and nudge my brain. The oops should shrink!",
     ]
-    private let startLine = "Press Train and watch Wally's brain learn!"
+    private let startLine = "Press Train and watch my brain learn!"
     private let agreeLine = "I agree with all your examples now!"
-    private let caption = "Oops = how wrong Wally is"
+    private let caption = "Oops = how wrong Pip is"
     private let helpLabel = "What is the Oops meter?"
 
     override func setUpWithError() throws {
@@ -283,7 +283,6 @@ final class OopsHelpUITests: XCTestCase {
         let start = button("title.start")
         XCTAssertTrue(start.waitForExistence(timeout: 5), "title not shown after Play again")
         start.tap()
-        if element("story.screen").waitForExistence(timeout: 2) { button("story.skip").tap() } // spec 012: story unseen when started mid-game
         let teachNext = button("teach.dialogueNext")
         for _ in 0..<3 {
             XCTAssertTrue(teachNext.waitForExistence(timeout: 5), "teach.dialogueNext missing")

@@ -1,26 +1,22 @@
 import SwiftUI
 
-/// Test scene: Wally guesses six tomatoes it has never seen, then meets "Unvaried Wally" (bad data).
+/// Test scene: Pip guesses six apples it has never seen, then meets "Unvaried Pip" (bad data).
 /// Visual reference: design/screens/05-test-*.png, design/README.md §8.
 struct TestView: View {
     @Bindable var flow: GameFlow
 
-    static let startLine = "New tomatoes I've never seen! Let's see what I learned."
+    static let startLine = "New apples I've never seen! Let's see what I learned."
     static let perfectLine = "6 of 6! I learned the idea, not just your examples!"
     static func partialLine(_ score: Int) -> String { "I got \(score) of 6. More good examples would help me learn!" }
-    static let badDataLine = "This Wally never saw a tomato with holes. Now it calls holey ones good!"
-    static let startSpeaker: Speaker = .wally
-    static let perfectSpeaker: Speaker = .wally
-    static let partialSpeaker: Speaker = .wally
-    static let badDataSpeaker: Speaker = .gohan
+    static let badDataLine = "This Pip only ever saw red apples. Now it thinks big means ripe!"
 
     @State private var revealed = false
     @State private var showBadData = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var guesses: [WallyGuess] { Exam.guesses(of: flow.brain) }
-    private var badGuesses: [WallyGuess] { Exam.guesses(of: Self.unvaried) }
-    private static let unvaried = Exam.unvariedWally()
+    private var guesses: [PipGuess] { Exam.guesses(of: flow.brain) }
+    private var badGuesses: [PipGuess] { Exam.guesses(of: Self.unvaried) }
+    private static let unvaried = Exam.unvariedPip()
 
     private var score: Int { Exam.score(guesses) }
 
@@ -30,16 +26,10 @@ struct TestView: View {
         return Self.startLine
     }
 
-    private var speaker: Speaker {
-        if showBadData { return Self.badDataSpeaker }
-        if revealed { return score == 6 ? Self.perfectSpeaker : Self.partialSpeaker }
-        return Self.startSpeaker
-    }
-
-    private var wallyFace: PixelSprite {
-        if showBadData { return PixelArt.wallyThinking }
-        if revealed && score == 6 { return PixelArt.wallyHappy }
-        return PixelArt.wally
+    private var pipFace: PixelSprite {
+        if showBadData { return PixelArt.pipThinking }
+        if revealed && score == 6 { return PixelArt.pipHappy }
+        return PixelArt.pip
     }
 
     var body: some View {
@@ -55,7 +45,7 @@ struct TestView: View {
                     VStack(spacing: showBadData ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.m) {
                         if revealed {
                             cardGrid(compact: dense)
-                            Text("Wally got \(score) of 6 right")
+                            Text("Pip got \(score) of 6 right")
                                 .font(AIRPGTheme.Typography.headline)
                                 .foregroundStyle(AIRPGTheme.Colors.textPrimary)
                                 .accessibilityIdentifier("test.score")
@@ -84,11 +74,9 @@ struct TestView: View {
                 .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
                 .frame(maxWidth: .infinity)
 
-                DialogueBar(speaker: speaker, face: wallyFace, gohanFace: PixelArt.gohanPortraitThinking,
-                            dialogue: dialogue,
-                            wallyIdentifier: "test.wally", gohanIdentifier: "test.gohan",
-                            speakerIdentifier: "test.speaker", dialogueIdentifier: "test.dialogue",
-                            wallyScale: DialogueLayout.wallyScale(proxy.size))
+                DialogueBar(face: pipFace, dialogue: dialogue,
+                            pipIdentifier: "test.pip", dialogueIdentifier: "test.dialogue",
+                            pipScale: DialogueLayout.pipScale(proxy.size))
             }
         }
         .background(AIRPGTheme.Colors.background.ignoresSafeArea())
@@ -111,7 +99,7 @@ struct TestView: View {
 
     private func badRow(dense: Bool) -> some View {
         VStack(spacing: AIRPGTheme.Spacing.xs) {
-            Text("Unvaried Wally got \(Exam.score(badGuesses)) of 6 right")
+            Text("Unvaried Pip got \(Exam.score(badGuesses)) of 6 right")
                 .font(AIRPGTheme.Typography.callout)
                 .foregroundStyle(AIRPGTheme.Colors.textSecondary)
                 .accessibilityIdentifier("test.badScore")
@@ -141,12 +129,12 @@ struct TestView: View {
     @ViewBuilder private var bottomButton: some View {
         if !revealed {
             Button { change { revealed = true } } label: {
-                Text("Show new tomatoes")
+                Text("Show new apples")
                     .font(AIRPGTheme.Typography.headline)
                     .foregroundStyle(AIRPGTheme.Colors.textPrimary)
             }
             .buttonStyle(PixelButtonStyle())
-            .accessibilityLabel("Show new tomatoes")
+            .accessibilityLabel("Show new apples")
             .accessibilityIdentifier("test.reveal")
         } else {
             Button { flow.advance() } label: {
@@ -204,25 +192,25 @@ private struct MysteryCrate: View {
 
 // MARK: - Guess cards
 
-private func cardLabel(_ guess: WallyGuess) -> String {
-    "\(guess.tomato.spokenDescription). Wally says \(guess.saysRipe ? "good" : "bad"), \(guess.confidencePercent)% sure. \(guess.isCorrect ? "Correct" : "Wrong")"
+private func cardLabel(_ guess: PipGuess) -> String {
+    "\(guess.apple.spokenDescription). Pip says \(guess.saysRipe ? "ripe" : "not yet"), \(guess.confidencePercent)% sure. \(guess.isCorrect ? "Correct" : "Wrong")"
 }
 
-/// One new tomato: sprite (tint = redness, scale = size) above a sand divider, Wally's answer, confidence and ✓/✗ badge.
+/// One new apple: sprite (tint = redness, scale = size) above a sand divider, Pip's answer, confidence and ✓/✗ badge.
 private struct GuessCard: View {
-    let guess: WallyGuess
-    /// Shorter card (tomato 3/4/5 pt per sprite px, about 128 pt tall) used when both rows must fit.
+    let guess: PipGuess
+    /// Shorter card (apple 3/4/5 pt per sprite px, about 128 pt tall) used when both rows must fit.
     var compact = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? AIRPGTheme.Spacing.xxs : AIRPGTheme.Spacing.xs) {
-            PixelSpriteView(sprite: PixelArt.tomato(redness: guess.tomato.redness, holes: guess.tomato.holes),
-                            pixelSize: AIRPGTheme.TomatoScale.forCard(guess.tomato.size) - (compact ? 1 : 0))
+            PixelSpriteView(sprite: PixelArt.apple(redness: guess.apple.redness),
+                            pixelSize: AIRPGTheme.AppleScale.forCard(guess.apple.size) - (compact ? 1 : 0))
                 .frame(maxWidth: .infinity, minHeight: compact ? 56 : 76, alignment: .bottom)
             AIRPGTheme.Colors.surfaceShade.frame(height: AIRPGTheme.PixelScale.unit)
             HStack(alignment: .center, spacing: AIRPGTheme.Spacing.xxs) {
                 VStack(alignment: .leading, spacing: AIRPGTheme.Spacing.xxs) {
-                    Text(guess.saysRipe ? "Good" : "Bad")
+                    Text(guess.saysRipe ? "Ripe" : "Not yet")
                         .font(AIRPGTheme.Typography.headline)
                         .foregroundStyle(AIRPGTheme.Colors.textPrimary)
                     Text("\(guess.confidencePercent)% sure")
@@ -241,18 +229,18 @@ private struct GuessCard: View {
     }
 }
 
-/// Narrow "Unvaried Wally" card: tomato, answer and badge. The % is only in the VoiceOver label.
+/// Narrow "Unvaried Pip" card: apple, answer and badge. The % is only in the VoiceOver label.
 private struct MiniGuessCard: View {
-    let guess: WallyGuess
-    /// On phones the cards are narrower than 56 pt, so the biggest tomato is capped to stay inside the frame.
+    let guess: PipGuess
+    /// On phones the cards are narrower than 56 pt, so the biggest apple is capped to stay inside the frame.
     var dense = false
 
     var body: some View {
         VStack(spacing: AIRPGTheme.Spacing.xs) {
-            PixelSpriteView(sprite: PixelArt.tomato(redness: guess.tomato.redness, holes: guess.tomato.holes),
-                            pixelSize: min(AIRPGTheme.TomatoScale.forMiniCard(guess.tomato.size), dense ? 3 : 4))
+            PixelSpriteView(sprite: PixelArt.apple(redness: guess.apple.redness),
+                            pixelSize: min(AIRPGTheme.AppleScale.forMiniCard(guess.apple.size), dense ? 3 : 4))
                 .frame(height: dense ? 36 : 48, alignment: .bottom)
-            Text(guess.saysRipe ? "Good" : "Bad")
+            Text(guess.saysRipe ? "Ripe" : "Not yet")
                 .font(.system(.caption2, design: .rounded).weight(.semibold))
                 .foregroundStyle(AIRPGTheme.Colors.textPrimary)
                 .lineLimit(1)

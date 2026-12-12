@@ -121,7 +121,7 @@ private extension CGFloat {
 
 #Preview("Pixel font") {
     VStack(spacing: 16) {
-        PixelText("Wally Learns", color: AIRPGTheme.Palette.glow, shadow: AIRPGTheme.Palette.ink,
+        PixelText("Pip Learns", color: AIRPGTheme.Palette.glow, shadow: AIRPGTheme.Palette.ink,
                   pixelSize: AIRPGTheme.PixelScale.logo)
         PixelText("ABCDEFGHIJKLMNOPQRSTUVWXYZ", pixelSize: 2)
         PixelText("0123456789 !?.,'-:%", pixelSize: 2)

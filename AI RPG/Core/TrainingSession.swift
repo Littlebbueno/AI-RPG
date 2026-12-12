@@ -1,6 +1,6 @@
 import Foundation
 
-/// Wally's training run: the network plus the taught examples, stepped in ticks and rounds.
+/// Pip's training run: the network plus the taught examples, stepped in ticks and rounds.
 nonisolated struct TrainingSession: Equatable, Sendable {
     static let learningRate: Double = 2.0
     static let stepsPerTick = 10
@@ -22,12 +22,12 @@ nonisolated struct TrainingSession: Equatable, Sendable {
 
     var currentLoss: Double { network.loss(on: examples) }
 
-    /// How wrong Wally is, 0...100: loss 0.25 or more counts as fully wrong.
+    /// How wrong Pip is, 0...100: loss 0.25 or more counts as fully wrong.
     var oopsPercent: Int { Int((min(1, currentLoss / 0.25) * 100).rounded()) }
 
     var accuracy: Double { network.accuracy(on: examples) }
 
-    /// For each example, in order: does Wally's guess match the taught target?
+    /// For each example, in order: does Pip's guess match the taught target?
     var agreements: [Bool] {
         examples.map { (network.predict($0.input)[0] >= 0.5) == ($0.target[0] >= 0.5) }
     }

@@ -1,28 +1,19 @@
 import SwiftUI
 
-/// Teach scene: Wally meets the tomatoes and the player sorts them into "Good" / "Bad".
+/// Teach scene: Pip meets the apples and the player sorts them into "Ripe" / "Not yet".
 struct TeachView: View {
     @Bindable var flow: GameFlow
 
     static let introLines = [
-        "Beep! I'm ready to learn. Which tomatoes are good?",
-        "Look at each tomato: how red it is, how big it is, and whether it has holes.",
-        "Good tomatoes are red, big and have no holes. Drop each tomato in a basket!",
+        "Beep! I'm Pip. My brain is brand new… it knows nothing yet.",
+        "Can you teach me which apples are ripe?",
+        "Tip: ripe apples are red and big. Drop each apple in a basket!",
     ]
-    /// Who says each intro line (parallel to `introLines`).
-    static let introSpeakers: [Speaker] = [.wally, .gohan, .gohan]
-    static let askLine = "Good or bad?"
-    static let askSpeaker: Speaker = .gohan
+    static let askLine = "Ripe or not yet?"
     static let readyLine = "I think I've got enough examples. Let's train!"
-    static let readySpeaker: Speaker = .wally
 
-    @State private var introIndex: Int
+    @State private var introIndex = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    init(flow: GameFlow) {
-        self.flow = flow
-        _introIndex = State(initialValue: flow.skipsTeachIntro ? Self.introLines.count : 0)
-    }
 
     private var session: TeachingSession { flow.teaching }
     private var inIntro: Bool { introIndex < Self.introLines.count }
@@ -32,28 +23,17 @@ struct TeachView: View {
         return session.canTrain ? Self.readyLine : Self.askLine
     }
 
-    /// Gohan's mood: happy on "Good tomatoes are red, big and have no holes", talking otherwise.
-    private var gohanFace: PixelSprite {
-        inIntro && introIndex == 2 ? PixelArt.gohanPortraitHappy : PixelArt.gohanPortraitTalk
-    }
-
-    private var speaker: Speaker {
-        if inIntro { return Self.introSpeakers[introIndex] }
-        return session.canTrain ? Self.readySpeaker : Self.askSpeaker
-    }
-
-    private var wallyFace: PixelSprite {
-        if inIntro { return introIndex == 0 ? PixelArt.wally : PixelArt.wallyHappy }
-        return session.canTrain ? PixelArt.wallyHappy : PixelArt.wallyThinking
+    private var pipFace: PixelSprite {
+        if inIntro { return introIndex == 0 ? PixelArt.pip : PixelArt.pipHappy }
+        return session.canTrain ? PixelArt.pipHappy : PixelArt.pipThinking
     }
 
     var body: some View {
         GeometryReader { proxy in
             let compact = proxy.size.height < 760
-            let narrow = proxy.size.width < 420
             VStack(spacing: 0) {
-                // TomatoField sky: the current tomato on its stump, down to the grass line.
-                tomatoStage(compact: compact)
+                // Orchard sky: the current apple on its stump, down to the grass line.
+                appleStage(compact: compact)
                     .padding(.top, AIRPGTheme.Spacing.s)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(AIRPGTheme.Colors.skyMiddle.ignoresSafeArea(edges: .top))
@@ -62,8 +42,8 @@ struct TeachView: View {
 
                 VStack(spacing: compact ? AIRPGTheme.Spacing.s : AIRPGTheme.Spacing.m) {
                     progress
-                    baskets(compact: compact, narrow: narrow)
-                    actions(narrow: narrow)
+                    baskets(compact: compact)
+                    actions
                 }
                 .padding(.horizontal, AIRPGTheme.Spacing.screen)
                 .padding(.top, compact ? AIRPGTheme.Spacing.s : AIRPGTheme.Spacing.m)
@@ -72,10 +52,9 @@ struct TeachView: View {
                 .frame(maxWidth: .infinity)
                 .layoutPriority(1)
 
-                DialogueBar(speaker: speaker, face: wallyFace, gohanFace: gohanFace, dialogue: dialogue,
-                            wallyIdentifier: "teach.wally", gohanIdentifier: "teach.gohan",
-                            speakerIdentifier: "teach.speaker", dialogueIdentifier: "teach.dialogue",
-                            wallyScale: DialogueLayout.wallyScale(proxy.size),
+                DialogueBar(face: pipFace, dialogue: dialogue,
+                            pipIdentifier: "teach.pip", dialogueIdentifier: "teach.dialogue",
+                            pipScale: DialogueLayout.pipScale(proxy.size),
                             onTap: { if inIntro { nextLine() } }) {
                     if inIntro { nextButton }
                 }
@@ -96,19 +75,19 @@ struct TeachView: View {
         introIndex = min(introIndex + 1, Self.introLines.count)
     }
 
-    // MARK: Tomato on its shelf
+    // MARK: Apple on its shelf
 
-    private func tomatoStage(compact: Bool) -> some View {
+    private func appleStage(compact: Bool) -> some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
-            if let tomato = session.currentTomato {
-                PixelSpriteView(sprite: PixelArt.tomato(redness: tomato.redness, holes: tomato.holes),
-                                pixelSize: AIRPGTheme.TomatoScale.forSize(tomato.size))
+            if let apple = session.currentApple {
+                PixelSpriteView(sprite: PixelArt.apple(redness: apple.redness),
+                                pixelSize: AIRPGTheme.AppleScale.forSize(apple.size))
                     .accessibilityElement()
-                    .accessibilityLabel(tomato.spokenDescription)
+                    .accessibilityLabel(apple.spokenDescription)
                     .accessibilityAddTraits(.isImage)
-                    .accessibilityIdentifier("teach.tomato")
-                    .id(tomato.id)
+                    .accessibilityIdentifier("teach.apple")
+                    .id(apple.id)
                     .transition(reduceMotion ? .identity : .asymmetric(
                         insertion: .move(edge: .top).combined(with: .opacity),
                         removal: .scale(scale: 0.4).combined(with: .opacity)))
@@ -124,16 +103,16 @@ struct TeachView: View {
     // MARK: Progress
 
     private var progress: some View {
-        let total = session.tomatoes.count
+        let total = session.apples.count
         let done = session.labelled.count
         return VStack(spacing: AIRPGTheme.Spacing.xs) {
             HStack(spacing: AIRPGTheme.PixelScale.unit * 2) {
                 ForEach(0..<total, id: \.self) { index in
-                    ProgressWally(filled: index < done)
+                    ProgressPip(filled: index < done)
                 }
             }
             .accessibilityHidden(true)
-            Text("\(done) of \(total) tomatoes sorted")
+            Text("\(done) of \(total) apples sorted")
                 .font(AIRPGTheme.Typography.caption)
                 .foregroundStyle(AIRPGTheme.Colors.textPrimary)
                 .accessibilityIdentifier("teach.progress")
@@ -142,16 +121,16 @@ struct TeachView: View {
 
     // MARK: Baskets
 
-    private func baskets(compact: Bool, narrow: Bool) -> some View {
+    private func baskets(compact: Bool) -> some View {
         let enabled = !inIntro && !session.isFinished
         return HStack(spacing: AIRPGTheme.Spacing.m) {
-            BasketButton(title: "Good", container: PixelArt.basket,
-                         sorted: session.labelled.filter(\.saidRipe).map(\.tomato),
-                         compact: compact, narrow: narrow) { sort(ripe: true) }
+            BasketButton(title: "Ripe", container: PixelArt.basket,
+                         sorted: session.labelled.filter(\.saidRipe).map(\.apple),
+                         compact: compact) { sort(ripe: true) }
                 .accessibilityIdentifier("teach.ripe")
-            BasketButton(title: "Bad", container: PixelArt.crate,
-                         sorted: session.labelled.filter { !$0.saidRipe }.map(\.tomato),
-                         compact: compact, narrow: narrow) { sort(ripe: false) }
+            BasketButton(title: "Not yet", container: PixelArt.crate,
+                         sorted: session.labelled.filter { !$0.saidRipe }.map(\.apple),
+                         compact: compact) { sort(ripe: false) }
                 .accessibilityIdentifier("teach.notYet")
         }
         .disabled(!enabled)
@@ -163,26 +142,23 @@ struct TeachView: View {
 
     // MARK: Undo / Train
 
-    /// On narrow phones (iPhone 17) Undo keeps its natural width: with its 140 pt cap it took more than its share
-    /// and "Train Wally" pushed the whole screen sideways.
-    private func actions(narrow: Bool) -> some View {
+    private var actions: some View {
         HStack(spacing: AIRPGTheme.Spacing.m) {
             Button { flow.teaching.undo() } label: {
                 PixelText("Undo", pixelSize: AIRPGTheme.PixelScale.icon)
             }
             .buttonStyle(PixelButtonStyle(kind: .secondary))
-            .frame(maxWidth: narrow ? nil : 140)
-            .fixedSize(horizontal: narrow, vertical: false)
+            .frame(maxWidth: 140)
             .disabled(session.labelled.isEmpty || inIntro)
             .accessibilityLabel("Undo")
             .accessibilityIdentifier("teach.undo")
 
             Button { flow.advance() } label: {
-                PixelText("Train Wally", pixelSize: AIRPGTheme.PixelScale.icon)
+                PixelText("Train Pip", pixelSize: AIRPGTheme.PixelScale.icon)
             }
             .buttonStyle(PixelButtonStyle())
             .disabled(!session.canTrain)
-            .accessibilityLabel("Train Wally")
+            .accessibilityLabel("Train Pip")
             .accessibilityIdentifier("teach.train")
         }
     }
@@ -190,17 +166,15 @@ struct TeachView: View {
 
 // MARK: - Small pieces
 
-/// Basket/crate button: the container sprite with the last sorted tomatoes peeking out, and a pixel label.
+/// Basket/crate button: the container sprite with the last sorted apples peeking out, and a pixel label.
 private struct BasketButton: View {
     let title: String
     let container: PixelSprite
-    let sorted: [Tomato]
+    let sorted: [Apple]
     let compact: Bool
-    /// Phone width under 420 pt: the container sprite drops a size so two baskets fit in a row.
-    let narrow: Bool
     let action: () -> Void
 
-    private var containerScale: CGFloat { compact || narrow ? AIRPGTheme.PixelScale.sprite : AIRPGTheme.PixelScale.sprite + AIRPGTheme.PixelScale.unit }
+    private var containerScale: CGFloat { compact ? AIRPGTheme.PixelScale.sprite : AIRPGTheme.PixelScale.sprite + AIRPGTheme.PixelScale.unit }
 
     var body: some View {
         Button(action: action) {
@@ -208,8 +182,8 @@ private struct BasketButton: View {
                 ZStack(alignment: .bottom) {
                     PixelSpriteView(sprite: container, pixelSize: containerScale)
                     HStack(spacing: -AIRPGTheme.PixelScale.unit * 2) {
-                        ForEach(sorted.suffix(3)) { tomato in
-                            PixelSpriteView(sprite: PixelArt.tomato(redness: tomato.redness, holes: tomato.holes),
+                        ForEach(sorted.suffix(3)) { apple in
+                            PixelSpriteView(sprite: PixelArt.apple(redness: apple.redness),
                                             pixelSize: AIRPGTheme.PixelScale.icon)
                         }
                     }
@@ -222,11 +196,11 @@ private struct BasketButton: View {
         }
         .buttonStyle(PixelButtonStyle(kind: .secondary))
         .accessibilityLabel(title)
-        .accessibilityValue(sorted.isEmpty ? "" : "\(sorted.count) tomatoes")
+        .accessibilityValue(sorted.isEmpty ? "" : "\(sorted.count) apples")
     }
 }
 
-/// Wooden shelf the current tomato sits on.
+/// Wooden shelf the current apple sits on.
 private struct Shelf: View {
     var body: some View {
         VStack(spacing: 0) {
@@ -241,7 +215,7 @@ private struct Shelf: View {
 }
 
 /// One square in the 12-step progress bar.
-private struct ProgressWally: View {
+private struct ProgressPip: View {
     let filled: Bool
     var body: some View {
         Rectangle()

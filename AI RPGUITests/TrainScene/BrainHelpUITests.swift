@@ -2,7 +2,7 @@
 //  BrainHelpUITests.swift
 //  AI RPGUITests
 //
-//  Spec 008 · Explain Wally's brain diagram. Acceptance criteria 4–10.
+//  Spec 008 · Explain Pip's brain diagram. Acceptance criteria 4–10.
 //  Written blind from docs/specs/008-brain-diagram-help.md.
 //  AC12–13 (highlight, fit) are visual reviews.
 //
@@ -15,20 +15,20 @@ final class BrainHelpUITests: XCTestCase {
 
     private let brainLines = [
         "This is my brain! Each dot is a neuron, a tiny part that holds a number.",
-        "Left dots: what I see in a tomato. How red it is, how big it is and how many holes it has.",
-        "Middle dots: my thinking. Each one mixes red, size and holes in its own way.",
-        "Right dot: my answer. When it glows, I say good!",
-        "Lines are connections. Thicker means stronger. Solid pushes toward good, dashed toward bad.",
+        "Left dots: what I see in an apple, how red it is and how big it is.",
+        "Middle dots: my thinking. Each one mixes red and size in its own way.",
+        "Right dot: my answer. When it glows, I say ripe!",
+        "Lines are connections. Thicker means stronger. Solid pushes toward ripe, dashed toward not yet.",
         "Training changes the lines a little at each step, until my answers match yours.",
     ]
     private let oopsLines = [
         "See the Oops meter? It shows how wrong my guesses are. Full means very wrong, empty means right!",
         "Each time you press Train, I guess, check my mistakes and nudge my brain. The oops should shrink!",
     ]
-    private let startLine = "Press Train and watch Wally's brain learn!"
+    private let startLine = "Press Train and watch my brain learn!"
     private let agreeLine = "I agree with all your examples now!"
-    private let legend = "Solid line pushes toward good. Dashed line pushes toward bad. Thicker line is stronger."
-    private let helpLabel = "What is Wally's brain?"
+    private let legend = "Solid line pushes toward ripe. Dashed line pushes toward not yet. Thicker line is stronger."
+    private let helpLabel = "What is Pip's brain?"
     private let helpButtons = ["train.train", "train.test", "train.oopsHelp", "train.brainHelp"]
 
     override func setUpWithError() throws {
@@ -105,28 +105,6 @@ final class BrainHelpUITests: XCTestCase {
                       file: file, line: line)
     }
 
-    // MARK: Spec 011 AC12: three input labels
-
-    @MainActor
-    func testInputLabelsRedSizeHoles() throws {
-        launchAtTrain(skipIntros: true)
-        let names = ["red", "size", "holes"]
-        var frames: [CGRect] = []
-        for name in names {
-            let e = element("train.brainInput.\(name)")
-            XCTAssertTrue(e.waitForExistence(timeout: 5), "train.brainInput.\(name) missing")
-            XCTAssertEqual(text(e), name, "train.brainInput.\(name) text")
-            frames.append(e.frame)
-        }
-        XCTAssertLessThan(frames[0].midY, frames[1].midY, "red not above size")
-        XCTAssertLessThan(frames[1].midY, frames[2].midY, "size not above holes")
-        let hidden = element("train.brainLabel.hidden")
-        XCTAssertTrue(hidden.waitForExistence(timeout: 5))
-        for (name, f) in zip(names, frames) {
-            XCTAssertLessThan(f.midX, hidden.frame.midX, "\(name) input label not left of the hidden column")
-        }
-    }
-
     // MARK: AC4, AC5
 
     @MainActor
@@ -134,9 +112,9 @@ final class BrainHelpUITests: XCTestCase {
         launchAtTrain(skipIntros: true)
         let brainElement = element("train.brain")
         XCTAssertTrue(brainElement.waitForExistence(timeout: 5), "train.brain missing")
-        XCTAssertEqual(brainElement.label, "Wally's brain: 3 inputs, 4 hidden neurons, 1 output", "train.brain label changed")
+        XCTAssertEqual(brainElement.label, "Pip's brain: 2 inputs, 4 hidden neurons, 1 output", "train.brain label changed")
 
-        let expected = [("inputs", "What Wally sees"), ("hidden", "Thinking"), ("output", "Answer")]
+        let expected = [("inputs", "What Pip sees"), ("hidden", "Thinking"), ("output", "Answer")]
         var frames: [CGRect] = []
         for (part, label) in expected {
             let e = element("train.brainLabel.\(part)")

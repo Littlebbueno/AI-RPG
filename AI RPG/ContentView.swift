@@ -9,19 +9,14 @@ import SwiftUI
 struct ContentView: View {
     @State private var flow = GameFlow(
         stage: GameStage.fromLaunchArguments(ProcessInfo.processInfo.arguments) ?? .title,
-        // UI tests of other features pass -skipIntros so the opening story and Train's help intro
-        // do not block them.
-        hasSeenTrainIntro: ProcessInfo.processInfo.arguments.contains("-skipIntros"),
-        hasSeenStory: ProcessInfo.processInfo.arguments.contains("-skipIntros"),
-        skipsTeachIntro: ProcessInfo.processInfo.arguments.contains("-skipIntros"))
+        // UI tests of other features pass -skipIntros so Train's help intro does not block them.
+        hasSeenTrainIntro: ProcessInfo.processInfo.arguments.contains("-skipIntros"))
 
     var body: some View {
         Group {
             switch flow.stage {
             case .title:
                 TitleView(onStart: flow.advance)
-            case .story:
-                StoryView(flow: flow)
             case .teach:
                 TeachView(flow: flow)
             case .train:

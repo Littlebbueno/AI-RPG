@@ -7,7 +7,7 @@ extension AIRPGTheme {
     nonisolated enum Palette {
         /// #2B2140, sprite key 'K': Outlines, primary text
         static let ink = Color(red: 0.169, green: 0.129, blue: 0.251)
-        /// #3D2E5C, sprite key 'S': Wally's screen, dark panels
+        /// #3D2E5C, sprite key 'S': Robot screen, dark panels
         static let night = Color(red: 0.239, green: 0.180, blue: 0.361)
         /// #6B4E9B, sprite key 'P': Sky top, secondary text on light
         static let dusk = Color(red: 0.420, green: 0.306, blue: 0.608)
@@ -31,20 +31,20 @@ extension AIRPGTheme {
         static let glowLight = Color(red: 1.000, green: 0.953, blue: 0.690)
         /// #FF8C6B, sprite key 'C': Cheeks, negative weight, oops meter
         static let coral = Color(red: 1.000, green: 0.549, blue: 0.420)
-        /// #E8505B, sprite key 'R': Ripe tomato
-        static let tomatoRed = Color(red: 0.910, green: 0.314, blue: 0.357)
-        /// #B03049, sprite key 'r': Ripe tomato shade
-        static let tomatoRedShade = Color(red: 0.690, green: 0.188, blue: 0.286)
-        /// #F7A541, sprite key 'O': Turning (half-ripe) tomato
-        static let tomatoOrange = Color(red: 0.969, green: 0.647, blue: 0.255)
-        /// #C9702E, sprite key 'o': Turning tomato shade
-        static let tomatoOrangeShade = Color(red: 0.788, green: 0.439, blue: 0.180)
+        /// #E8505B, sprite key 'R': Red apple
+        static let appleRed = Color(red: 0.910, green: 0.314, blue: 0.357)
+        /// #B03049, sprite key 'r': Red apple shade
+        static let appleRedShade = Color(red: 0.690, green: 0.188, blue: 0.286)
+        /// #F7A541, sprite key 'O': Orange (half-ripe) apple
+        static let appleOrange = Color(red: 0.969, green: 0.647, blue: 0.255)
+        /// #C9702E, sprite key 'o': Orange apple shade
+        static let appleOrangeShade = Color(red: 0.788, green: 0.439, blue: 0.180)
         /// #5FBF77, sprite key 'L': Leaves, success
         static let leaf = Color(red: 0.373, green: 0.749, blue: 0.467)
         /// #2F7D5B, sprite key 'l': Leaf shade, success text
         static let leafDark = Color(red: 0.184, green: 0.490, blue: 0.357)
-        /// #B5DB6A, sprite key 'u': Green (unripe) tomato
-        static let tomatoGreen = Color(red: 0.710, green: 0.859, blue: 0.416)
+        /// #B5DB6A, sprite key 'u': Green (unripe) apple
+        static let appleGreen = Color(red: 0.710, green: 0.859, blue: 0.416)
         /// #8A5A3C, sprite key 'B': Basket and crate wood
         static let wood = Color(red: 0.541, green: 0.353, blue: 0.235)
         /// #5C3A2A, sprite key 'b': Wood shade
@@ -53,17 +53,5 @@ extension AIRPGTheme {
         static let stone = Color(red: 0.725, green: 0.702, blue: 0.788)
         /// #FFFFFF, sprite key 'w': Shine pixels
         static let white = Color(red: 1.000, green: 1.000, blue: 1.000)
-        /// #EDC39C, sprite key 'k': Gohan's skin
-        static let skin = Color(red: 0.929, green: 0.765, blue: 0.612)
-        /// #C98F6B, sprite key 'h': Gohan's skin shade
-        static let skinShade = Color(red: 0.788, green: 0.561, blue: 0.420)
-        /// #4E5BA6, sprite key 'I': Gohan's work shirt
-        static let indigo = Color(red: 0.306, green: 0.357, blue: 0.651)
-        /// #343F7E, sprite key 'i': Shirt shade
-        static let indigoDark = Color(red: 0.204, green: 0.247, blue: 0.494)
-        /// #7A3F4A, sprite key 'n': Bruised tomato patch, rot
-        static let bruise = Color(red: 0.478, green: 0.247, blue: 0.290)
-        /// #9EA57E, sprite key 'm': Mould spots on a rotten tomato
-        static let mold = Color(red: 0.620, green: 0.647, blue: 0.494)
     }
 }
