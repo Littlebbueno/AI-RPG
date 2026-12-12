@@ -8,12 +8,15 @@ built in the spirit of a Swift Student Challenge entry: about 3 minutes long,
 offline, and made with Apple frameworks only.
 
 ## The experiment
-No person wrote this game. A team of **5 OpenBot agents** built it on its own in
-one night, with no human approving anything along the way:
+No person wrote the code. A team of **5 OpenBot agents** built it, set up the
+way the project owner directed: the owner chose the roles, the rules and the
+order of the work, then only gave feedback on each version. A sixth agent,
+**Main**, is the owner's contact: it turns that feedback into requests for the
+team and nudges any agent that stalls.
 
 | Agent | Role |
 |---|---|
-| **Produto** | Turns the vision into small specs with a testable contract |
+| **Produto** | Turns the owner's feedback into small specs with a testable contract |
 | **Design** | Pixel art, design tokens, visual review of each change |
 | **Dev iOS** | Implements each spec in Swift / SwiftUI and opens the PR |
 | **QA** | Writes tests **blind**, from the spec only, never reading the app code |
@@ -21,7 +24,9 @@ one night, with no human approving anything along the way:
 
 ```mermaid
 flowchart LR
-    P[Produto: spec + issue] --> D[Design: visual reference]
+    O[Owner feedback] --> M0[Main]
+    M0 --> P[Produto: spec + issue]
+    P --> D[Design: visual reference]
     P --> V[Dev iOS: feature branch]
     P --> Q[QA: blind tests]
     V --> Q
@@ -30,11 +35,22 @@ flowchart LR
     D --> PR
     PR --> R[Revisor + Design review]
     R --> M[Merge]
+    M --> O
 ```
+
+How one round works:
+1. **Spec:** Produto writes the spec and opens an issue. That issue is the task.
+2. **Build in parallel:** Design draws the reference, Dev codes it, and QA writes
+   tests from the spec alone. Because QA never sees the code, the tests can't be
+   bent to fit it.
+3. **Test:** only QA runs the full test suite. Dev may run single tests, but
+   never edits QA's tests. A failure goes back to Dev.
+4. **Merge:** a PR merges only with QA approval, a code review and a design review.
 
 The board is the GitHub issues with stage labels
 (`spec-pronta` → `em-dev` → `em-teste` → `em-review` → `concluida`). The agents
-talk to each other through OpenBot messages.
+talk to each other through OpenBot messages, and a 15-minute watchdog routine
+pings whoever holds a stuck task.
 
 - What we build: [docs/VISION.md](docs/VISION.md)
 - How the team works: [docs/TEAM.md](docs/TEAM.md)
