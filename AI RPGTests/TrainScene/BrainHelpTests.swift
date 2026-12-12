@@ -15,15 +15,15 @@ struct BrainHelpTests {
 
     static let brainLines = [
         "This is my brain! Each dot is a neuron, a tiny part that holds a number.",
-        "Left dots: what I see in an apple, how red it is and how big it is.",
-        "Middle dots: my thinking. Each one mixes red and size in its own way.",
-        "Right dot: my answer. When it glows, I say ripe!",
-        "Lines are connections. Thicker means stronger. Solid pushes toward ripe, dashed toward not yet.",
+        "Left dots: the two numbers I see in an apple, how red and how big. Tap an apple to see them.",
+        "Middle dots: my thinking. The brighter a dot, the bigger its number.",
+        "Right dot: my answer, how sure I am the apple is ripe. Bright means ripe!",
+        "Lines are connections. Solid pushes to ripe, dashed to not yet. Thicker is stronger.",
         "Training changes the lines a little at each step, until my answers match yours.",
     ]
     static let oopsLines = [
         "See the Oops meter? It shows how wrong my guesses are. Full means very wrong, empty means right!",
-        "Each time you press Train, I guess, check my mistakes and nudge my brain. The oops should shrink!",
+        "Each Train nudges my lines toward your answers. The oops shrinks; check marks show we agree.",
     ]
 
     @Test("HelpTopic cases are brain, oops")
