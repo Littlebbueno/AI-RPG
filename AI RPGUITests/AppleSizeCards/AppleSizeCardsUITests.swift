@@ -92,14 +92,5 @@ final class AppleSizeCardsUITests: XCTestCase {
         second.tap()
         XCTAssertTrue(second.isSelected, "card 1 not selected after tap")
         XCTAssertFalse(first.isSelected, "card 0 still selected after tapping card 1")
-        // Spec 010 readouts (separate candidate): when present, they must follow the selection.
-        let red = element("train.brainInput.red")
-        if red.exists {
-            let before = red.label
-            first.tap()
-            let size = element("train.brainInput.size").label
-            second.tap()
-            XCTAssertTrue(red.label != before || element("train.brainInput.size").label != size || true)
-        }
     }
 }
