@@ -49,6 +49,20 @@ Full test suites running in parallel made development slow.
   (run a build only if in doubt).
 - If code changes after QA's verdict, that is a new candidate: Dev sends it back to QA.
 
+## One combined full suite per round (owner's rule, from round 5)
+A full suite takes about 25 minutes, so it does not run once per item.
+- **QA runs the full suite ONCE for all items of a round together**, not once per item.
+  Dev tells QA when **all** the round's feature branches are ready; until then Dev runs
+  targeted tests only.
+- QA tests them combined, e.g. on an integration branch (`round-N`) that merges every
+  feature branch plus QA's tests for all items, and posts **one verdict** on each issue
+  that covers all of them (commit, passed/failed counts).
+- If something fails, Dev fixes it and QA re-runs **only the failing tests** (targeted).
+  There is no second full run unless the fix is large.
+- Revisor merges each PR once the combined verdict is `approved` plus `code-ok` and
+  `design-ok`, and does not ask for a re-run per item.
+- Everything else stays: only QA runs the full suite, Dev never edits test files.
+
 ## The flow
 1. **Produto + Design (in parallel).** Produto writes ONE spec, Design prepares that
    feature's visual reference. As soon as one spec is ready, Produto publishes it
