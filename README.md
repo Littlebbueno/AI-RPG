@@ -26,26 +26,31 @@ team and nudges any agent that stalls.
 flowchart LR
     O[Owner feedback] --> M0[Main]
     M0 --> P[Produto: spec + issue]
-    P --> D[Design: visual reference]
+    P --> D[Design: art + visual reference]
     P --> V[Dev iOS: feature branch]
     P --> Q[QA: blind tests]
+    D -->|sprites, colors, screens| V
     V --> Q
     Q -->|fail| V
     Q -->|pass| PR[Pull request]
-    D --> PR
-    PR --> R[Revisor + Design review]
-    R --> M[Merge]
+    PR --> DR[Design review]
+    PR --> R[Revisor: code review]
+    DR --> M[Merge]
+    R --> M
     M --> O
 ```
 
 How one round works:
 1. **Spec:** Produto writes the spec and opens an issue. That issue is the task.
-2. **Build in parallel:** Design draws the reference, Dev codes it, and QA writes
-   tests from the spec alone. Because QA never sees the code, the tests can't be
+2. **Build in parallel:** Design draws the art and the reference screens and hands
+   them to Dev in `design/` (sprites, colors, screens). Dev codes the feature with
+   them, and QA writes tests from the spec alone. Because QA never sees the code, the tests can't be
    bent to fit it.
 3. **Test:** only QA runs the full test suite. Dev may run single tests, but
    never edits QA's tests. A failure goes back to Dev.
-4. **Merge:** a PR merges only with QA approval, a code review and a design review.
+4. **Review and merge:** Design checks that the screens match its reference
+   (`design-ok`), the Revisor reviews the code (`code-ok`), and the PR merges
+   only with both plus QA approval.
 
 The board is the GitHub issues with stage labels
 (`spec-pronta` → `em-dev` → `em-teste` → `em-review` → `concluida`). The agents
