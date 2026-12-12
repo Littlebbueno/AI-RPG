@@ -283,6 +283,7 @@ final class OopsHelpUITests: XCTestCase {
         let start = button("title.start")
         XCTAssertTrue(start.waitForExistence(timeout: 5), "title not shown after Play again")
         start.tap()
+        if element("story.screen").waitForExistence(timeout: 2) { button("story.skip").tap() } // spec 012: story unseen when started mid-game
         let teachNext = button("teach.dialogueNext")
         for _ in 0..<3 {
             XCTAssertTrue(teachNext.waitForExistence(timeout: 5), "teach.dialogueNext missing")

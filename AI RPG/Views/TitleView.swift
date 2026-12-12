@@ -8,17 +8,18 @@ struct TitleView: View {
     /// Pixel scales for this size class (bigger art on iPad, still integer multiples).
     private struct Scales {
         let logo: CGFloat
-        let hero: CGFloat
+        let gohan: CGFloat
+        let wally: CGFloat
+        let plant: CGFloat
         let neuron: CGFloat
-        let prop: CGFloat
         var network: CGSize { CGSize(width: neuron * 54, height: neuron * 32) }
     }
 
     private var scales: Scales {
         sizeClass == .regular
-            ? Scales(logo: 12, hero: 16, neuron: 6, prop: AIRPGTheme.PixelScale.icon * 2)
-            : Scales(logo: AIRPGTheme.PixelScale.logo, hero: AIRPGTheme.PixelScale.hero,
-                     neuron: AIRPGTheme.Network.neuronScale, prop: AIRPGTheme.PixelScale.icon)
+            ? Scales(logo: 12, gohan: 10, wally: 15, plant: 6, neuron: 6)
+            : Scales(logo: AIRPGTheme.PixelScale.logo, gohan: 7, wally: 10, plant: AIRPGTheme.PixelScale.sprite,
+                     neuron: AIRPGTheme.Network.neuronScale)
     }
 
     var body: some View {
@@ -83,32 +84,23 @@ struct TitleView: View {
         }
     }
 
-    /// Wally and the props, bottom pixels resting on the grass line.
+    /// Gohan on the left, Wally in the middle, a tomato plant on the right; feet on the grass line.
     private func stage(_ scales: Scales) -> some View {
         HStack(alignment: .bottom, spacing: 0) {
-            ZStack(alignment: .bottom) {
-                // Tomatoes sit inside the basket: drawn first so the basket rim covers their bottoms.
-                HStack(spacing: -scales.prop * 4) {
-                    PixelSpriteView(sprite: PixelArt.tomatoRed, pixelSize: scales.prop)
-                    PixelSpriteView(sprite: PixelArt.tomatoRed, pixelSize: scales.prop)
-                        .offset(y: scales.prop * 2)
-                }
-                .padding(.bottom, scales.prop * 4)
-                PixelSpriteView(sprite: PixelArt.basket, pixelSize: scales.prop)
-            }
-            PixelSpriteView(sprite: PixelArt.sprout, pixelSize: scales.prop)
+            PixelSpriteView(sprite: PixelArt.gohanHappy, pixelSize: scales.gohan)
+                .accessibilityElement()
+                .accessibilityLabel("Gohan, an old farmer")
+                .accessibilityAddTraits(.isImage)
+                .accessibilityIdentifier("title.gohan")
             Spacer(minLength: 0)
-            WallyIdleView(pixelSize: scales.hero, face: PixelArt.wally)
+            WallyIdleView(pixelSize: scales.wally, face: PixelArt.wally)
                 .accessibilityElement()
                 .accessibilityLabel("Wally, a tiny robot")
                 .accessibilityAddTraits(.isImage)
                 .accessibilityIdentifier("title.wally")
             Spacer(minLength: 0)
-            PixelSpriteView(sprite: PixelArt.sprout, pixelSize: scales.prop)
-            VStack(spacing: 0) {
-                PixelSpriteView(sprite: PixelArt.tomatoGreen, pixelSize: scales.prop)
-                PixelSpriteView(sprite: PixelArt.crate, pixelSize: scales.prop)
-            }
+            PixelSpriteView(sprite: PixelArt.tomatoPlant, pixelSize: scales.plant)
+                .accessibilityHidden(true)
         }
     }
 

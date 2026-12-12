@@ -119,6 +119,7 @@ final class TeachSceneUITests: XCTestCase {
 
     @MainActor
     func testStartFromTitleShowsTeachWithIntroLine1() throws {
+        app.launchArguments = ["-skipIntros"] // spec 012: without it the opening story comes first
         app.launch()
         let start = button("title.start")
         XCTAssertTrue(start.waitForExistence(timeout: 10))
