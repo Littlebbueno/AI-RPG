@@ -12,7 +12,8 @@ struct ContentView: View {
         // UI tests of other features pass -skipIntros so the opening story and Train's help intro
         // do not block them.
         hasSeenTrainIntro: ProcessInfo.processInfo.arguments.contains("-skipIntros"),
-        hasSeenStory: ProcessInfo.processInfo.arguments.contains("-skipIntros"))
+        hasSeenStory: ProcessInfo.processInfo.arguments.contains("-skipIntros"),
+        skipsTeachIntro: ProcessInfo.processInfo.arguments.contains("-skipIntros"))
 
     var body: some View {
         Group {

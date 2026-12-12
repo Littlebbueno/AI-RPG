@@ -41,6 +41,8 @@ final class GameFlow {
 
     /// false on a new GameFlow. Not reset by restart(): the opening story plays once per app launch.
     private(set) var hasSeenStory: Bool
+    /// Test launches (`-skipIntros`) start Teach on the "Good or bad?" line, without the 3-line intro.
+    let skipsTeachIntro: Bool
 
     func markTrainIntroSeen() {
         hasSeenTrainIntro = true
@@ -58,7 +60,9 @@ final class GameFlow {
         NeuralNetwork(inputCount: 3, hiddenCount: 4, outputCount: 1, seed: 2026)
     }
 
-    init(stage: GameStage = .title, hasSeenTrainIntro: Bool = false, hasSeenStory: Bool = false) {
+    init(stage: GameStage = .title, hasSeenTrainIntro: Bool = false, hasSeenStory: Bool = false,
+         skipsTeachIntro: Bool = false) {
+        self.skipsTeachIntro = skipsTeachIntro
         self.stage = stage
         self.hasSeenTrainIntro = hasSeenTrainIntro
         self.hasSeenStory = hasSeenStory
