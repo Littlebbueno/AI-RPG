@@ -29,12 +29,12 @@ struct HowTrainingWorksLinesTests {
             "Left dots: the two numbers I see in an apple, how red and how big. Tap an apple to see them.",
             "Middle dots: my thinking. The brighter a dot, the bigger its number.",
             "Right dot: my answer, how sure I am the apple is ripe. Bright means ripe!",
-            "Lines are connections. Solid pushes toward ripe, dashed toward not yet. Thicker means stronger.",
+            "Lines are connections. Solid pushes to ripe, dashed to not yet. Thicker is stronger.",
             "Training changes the lines a little at each step, until my answers match yours.",
         ])
         #expect(TrainHelp.lines(for: .oops) == [
             "See the Oops meter? It shows how wrong my guesses are. Full means very wrong, empty means right!",
-            "Each time you press Train, I nudge my lines to agree with you. The oops shrinks and the check marks show where I agree.",
+            "Each Train nudges my lines toward your answers. The oops shrinks; check marks show we agree.",
         ])
         #expect(TrainHelp.introLines.count == 8)
         #expect(TrainHelp.lineStarts(for: TrainHelp.introTopics) == [0, 6])
