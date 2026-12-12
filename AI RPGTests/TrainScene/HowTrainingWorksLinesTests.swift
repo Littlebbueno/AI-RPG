@@ -42,7 +42,7 @@ struct HowTrainingWorksLinesTests {
 
     @Test("AC3: focus per brain line, nil past the end, oops never focuses")
     func focus() {
-        let expected: [TrainHelp.Focus?] = [nil, .inputs, .hidden, .output, .connections, .connections]
+        let expected: [BrainPart?] = [nil, .inputs, .hidden, .output, .connections, .connections]
         for (i, f) in expected.enumerated() {
             #expect(TrainHelp.focus(for: .brain, line: i) == f, "brain line \(i)")
         }
