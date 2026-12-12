@@ -6,10 +6,10 @@ struct WrapUpView: View {
     @Bindable var flow: GameFlow
 
     static let lines = [
-        "You trained a real neural network! My brain has 17 numbers, and training nudged them until my guesses got good.",
-        "Good, varied examples matter. A robot that never saw a green tomato gets fooled.",
+        "You trained a real neural network! My brain has 21 numbers, and training nudged them until my guesses got good.",
+        "Good, varied examples matter. A robot that never saw a tomato with holes gets fooled.",
         "Chatbots use the same idea, with billions of numbers, trained on tons of text to guess the next word.",
-        "Your turn! I read a few sentences. Which word comes next? Ripe tomatoes are red and…",
+        "Your turn! I read a few sentences. Which word comes next? Good tomatoes are red and…",
         "The end. Thanks for teaching me!",
     ]
     static let wordLineIndex = 3
@@ -108,7 +108,7 @@ struct WrapUpView: View {
                     .padding(.vertical, AIRPGTheme.Spacing.m)
                     .frame(maxHeight: .infinity)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("Wally's brain: 2 inputs, 4 hidden neurons, 1 output, 17 numbers: 12 weights + 5 biases")
+                    .accessibilityLabel("Wally's brain: 3 inputs, 4 hidden neurons, 1 output, 21 numbers: 16 weights + 5 biases")
                     .accessibilityIdentifier("wrap.brain")
                     .transition(.opacity)
             }
@@ -121,7 +121,7 @@ struct WrapUpView: View {
     @ViewBuilder private var middle: some View {
         switch lineIndex {
         case 0:
-            Text("17 numbers: 12 weights + 5 biases")
+            Text("21 numbers: 16 weights + 5 biases")
                 .font(AIRPGTheme.Typography.caption)
                 .foregroundStyle(AIRPGTheme.Colors.textSecondary)
                 .accessibilityHidden(true)
@@ -265,18 +265,24 @@ private struct WordBar: View {
     }
 }
 
-/// Wally's real 2-4-1 brain on cream: solid teal for positive weights, dashed coral for negative, stone when weak.
+/// Wally's real 3-4-1 brain on cream: solid teal for positive weights, dashed coral for negative, stone when weak.
 private struct WrapBrain: View {
     let network: NeuralNetwork
-    private let sample: [Double] = [0.9, 0.85]
-    private let scale = AIRPGTheme.Network.neuronScale
+    private let sample: [Double] = [0.9, 0.85, 0]
+
+    /// Largest neuron scale (4 / 3 / 2) that keeps at least 8 pt between the hidden neurons.
+    private func scale(forPitch pitch: CGFloat) -> CGFloat {
+        for s in [AIRPGTheme.Network.neuronScale, 3] where pitch >= 8 * s + 8 { return s }
+        return 2
+    }
 
     var body: some View {
         GeometryReader { proxy in
             let w = proxy.size.width, h = proxy.size.height
+            let scale = scale(forPitch: 0.8 * h / CGFloat(max(network.hiddenWeights.count - 1, 1)))
             let snap = { (v: CGFloat) in (v / AIRPGTheme.PixelScale.unit).rounded() * AIRPGTheme.PixelScale.unit }
             let hiddenCount = network.hiddenWeights.count
-            let inputs = [CGPoint(x: snap(w * 0.1), y: snap(h * 0.3)), CGPoint(x: snap(w * 0.1), y: snap(h * 0.7))]
+            let inputs = [0.2, 0.5, 0.8].map { CGPoint(x: snap(w * 0.1), y: snap(h * $0)) }
             let hidden = (0..<hiddenCount).map {
                 CGPoint(x: snap(w * 0.5), y: snap(h * (0.1 + 0.8 * CGFloat($0) / CGFloat(max(hiddenCount - 1, 1)))))
             }
@@ -292,12 +298,12 @@ private struct WrapBrain: View {
                         line(context, hidden[j], output, weight)
                     }
                 }
-                ForEach(0..<2, id: \.self) { i in neuron(on: true).position(inputs[i]) }
-                ForEach(0..<hiddenCount, id: \.self) { j in neuron(on: activations[j] >= 0.35).position(hidden[j]) }
-                neuron(on: ripe >= 0.35).position(output)
+                ForEach(0..<inputs.count, id: \.self) { i in neuron(on: true, scale: scale).position(inputs[i]) }
+                ForEach(0..<hiddenCount, id: \.self) { j in neuron(on: activations[j] >= 0.35, scale: scale).position(hidden[j]) }
+                neuron(on: ripe >= 0.35, scale: scale).position(output)
             }
         }
-        .accessibilityLabel("Wally's brain: 2 inputs, 4 hidden neurons, 1 output")
+        .accessibilityLabel("Wally's brain: 3 inputs, 4 hidden neurons, 1 output")
     }
 
     private func line(_ context: GraphicsContext, _ a: CGPoint, _ b: CGPoint, _ weight: Double) {
@@ -313,7 +319,7 @@ private struct WrapBrain: View {
                                           dash: positive ? [] : AIRPGTheme.Network.negativeDash))
     }
 
-    private func neuron(on: Bool) -> some View {
+    private func neuron(on: Bool, scale: CGFloat) -> some View {
         PixelSpriteView(sprite: on ? PixelArt.neuronOn : PixelArt.neuronOff, pixelSize: scale)
     }
 }

@@ -218,6 +218,99 @@ nonisolated enum PixelArt {
         "..KKLLLLKK..",
         "....KKKK....",
     ], palette: palette)
+    static let tomatoRedFew = PixelSprite(rows: [
+        ".....KK.....",
+        "...K.Kl.K...",
+        "..KlKlLKlK..",
+        ".KRRlLLlRRK.",
+        "KRwRRlRRnRRK",
+        "KRwRRRRnKRRK",
+        "KRRRRRRRRRrK",
+        "KRRRnRRRRRrK",
+        "KRRnKRRRRrrK",
+        ".KRRRRRRrrK.",
+        "..KKrrrrKK..",
+        "....KKKK....",
+    ], palette: palette)
+    static let tomatoOrangeFew = PixelSprite(rows: [
+        ".....KK.....",
+        "...K.Kl.K...",
+        "..KlKlLKlK..",
+        ".KuulLLluuK.",
+        "KOwuOlOunOOK",
+        "KOwOOuOnKOOK",
+        "KOOOOOOOOOoK",
+        "KOOOnOOOOOoK",
+        "KOOnKOOOOooK",
+        ".KOOOOOOooK.",
+        "..KKooooKK..",
+        "....KKKK....",
+    ], palette: palette)
+    static let tomatoGreenFew = PixelSprite(rows: [
+        ".....KK.....",
+        "...K.Kl.K...",
+        "..KlKlLKlK..",
+        ".KuulLLluuK.",
+        "KuuuuluunuuK",
+        "KuuyuuunKuuK",
+        "KuuyuuuyuuLK",
+        "KuuynuuyuuLK",
+        "KuunKuuyuLLK",
+        ".KuuuuuuLLK.",
+        "..KKLLLLKK..",
+        "....KKKK....",
+    ], palette: palette)
+    static let tomatoRedMany = PixelSprite(rows: [
+        ".....KK.....",
+        "...K.Kl.K...",
+        "..KlKlLKlK..",
+        ".KRRlLLlRRK.",
+        "KRwRnlRnKRRK",
+        "KRwnKRRRRnRK",
+        "KRRRRRnRnKrK",
+        "KRRnRnKRRRrK",
+        "KRnKRRRRnrrK",
+        ".KRRRRRnKrK.",
+        "..KKrrrrKK..",
+        "....KKKK....",
+    ], palette: palette)
+    static let tomatoOrangeMany = PixelSprite(rows: [
+        ".....KK.....",
+        "...K.Kl.K...",
+        "..KlKlLKlK..",
+        ".KuulLLluuK.",
+        "KOwunlOnKOOK",
+        "KOwnKuOOOnOK",
+        "KOOOOOnOnKoK",
+        "KOOnOnKOOOoK",
+        "KOnKOOOOnooK",
+        ".KOOOOOnKoK.",
+        "..KKooooKK..",
+        "....KKKK....",
+    ], palette: palette)
+    static let tomatoGreenMany = PixelSprite(rows: [
+        ".....KK.....",
+        "...K.Kl.K...",
+        "..KlKlLKlK..",
+        ".KuulLLluuK.",
+        "KuuunlunKuuK",
+        "KuunKuuyunuK",
+        "KuuyuunynKLK",
+        "KuununKyuuLK",
+        "KunKuuuynLLK",
+        ".KuuuuunKLK.",
+        "..KKLLLLKK..",
+        "....KKKK....",
+    ], palette: palette)
+    static let holesIcon = PixelSprite(rows: [
+        "..KlK..",
+        ".KRLRK.",
+        "KRRRKRK",
+        "KRKRRRK",
+        "KRRRKRK",
+        ".KRRRK.",
+        "..KKK..",
+    ], palette: palette)
     static let neuronOn = PixelSprite(rows: [
         "..KKKK..",
         ".KYYYYK.",
@@ -319,6 +412,13 @@ nonisolated enum PixelArt {
         ("tomatoRed", tomatoRed),
         ("tomatoOrange", tomatoOrange),
         ("tomatoGreen", tomatoGreen),
+        ("tomatoRedFew", tomatoRedFew),
+        ("tomatoOrangeFew", tomatoOrangeFew),
+        ("tomatoGreenFew", tomatoGreenFew),
+        ("tomatoRedMany", tomatoRedMany),
+        ("tomatoOrangeMany", tomatoOrangeMany),
+        ("tomatoGreenMany", tomatoGreenMany),
+        ("holesIcon", holesIcon),
         ("neuronOn", neuronOn),
         ("neuronOff", neuronOff),
         ("basket", basket),
@@ -333,5 +433,14 @@ nonisolated enum PixelArt {
     /// Tomato sprite for a redness value, same buckets as Tomato.spokenDescription.
     static func tomato(redness: Double) -> PixelSprite {
         redness < 1.0 / 3.0 ? tomatoGreen : (redness < 2.0 / 3.0 ? tomatoOrange : tomatoRed)
+    }
+
+    /// Spec 011. holes < 1/3 -> clean sprite (same as tomato(redness:)), < 2/3 -> 1-2 holes, else many.
+    static func tomato(redness: Double, holes: Double = 0) -> PixelSprite {
+        guard holes >= 1.0 / 3.0 else { return tomato(redness: redness) }
+        let many = holes >= 2.0 / 3.0
+        if redness < 1.0 / 3.0 { return many ? tomatoGreenMany : tomatoGreenFew }
+        if redness < 2.0 / 3.0 { return many ? tomatoOrangeMany : tomatoOrangeFew }
+        return many ? tomatoRedMany : tomatoRedFew
     }
 }

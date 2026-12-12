@@ -17,15 +17,15 @@ nonisolated struct WallyGuess: Equatable, Sendable {
     var confidencePercent: Int { Int(((saysRipe ? ripeProbability : 1 - ripeProbability) * 100).rounded()) }
 }
 
-/// The test on new tomatoes, plus the "bad data" Wally that only ever saw red tomatoes.
+/// The test on new tomatoes, plus the "bad data" Wally that never saw a tomato with holes.
 nonisolated enum Exam {
     static let newTomatoes: [Tomato] = [
-        Tomato(id: 100, redness: 0.90, size: 0.85),
-        Tomato(id: 101, redness: 0.10, size: 0.75),
-        Tomato(id: 102, redness: 0.90, size: 0.25),
-        Tomato(id: 103, redness: 0.20, size: 0.20),
-        Tomato(id: 104, redness: 0.75, size: 0.60),
-        Tomato(id: 105, redness: 0.40, size: 0.30),
+        Tomato(id: 100, redness: 0.90, size: 0.85, holes: 0.00),
+        Tomato(id: 101, redness: 0.85, size: 0.80, holes: 0.85),
+        Tomato(id: 102, redness: 0.90, size: 0.25, holes: 0.10),
+        Tomato(id: 103, redness: 0.20, size: 0.20, holes: 0.00),
+        Tomato(id: 104, redness: 0.75, size: 0.60, holes: 0.15),
+        Tomato(id: 105, redness: 0.80, size: 0.90, holes: 0.70),
     ]
 
     static func guesses(of network: NeuralNetwork, on tomatoes: [Tomato] = newTomatoes) -> [WallyGuess] {
@@ -37,16 +37,16 @@ nonisolated enum Exam {
     }
 
     static let unvariedExamples: [TrainingExample] = [
-        TrainingExample(input: [0.85, 0.90], target: [1]),
-        TrainingExample(input: [0.80, 0.65], target: [1]),
-        TrainingExample(input: [0.90, 0.45], target: [1]),
-        TrainingExample(input: [0.85, 0.05], target: [0]),
-        TrainingExample(input: [0.80, 0.10], target: [0]),
-        TrainingExample(input: [0.90, 0.00], target: [0]),
+        TrainingExample(input: [0.85, 0.90, 0], target: [1]),
+        TrainingExample(input: [0.80, 0.65, 0], target: [1]),
+        TrainingExample(input: [0.90, 0.45, 0], target: [1]),
+        TrainingExample(input: [0.85, 0.05, 0], target: [0]),
+        TrainingExample(input: [0.80, 0.10, 0], target: [0]),
+        TrainingExample(input: [0.90, 0.00, 0], target: [0]),
     ]
 
     static func unvariedWally() -> NeuralNetwork {
-        var network = NeuralNetwork(inputCount: 2, hiddenCount: 4, outputCount: 1, seed: 2026)
+        var network = NeuralNetwork(inputCount: 3, hiddenCount: 4, outputCount: 1, seed: 2026)
         _ = network.train(on: unvariedExamples, learningRate: 2.0, epochs: 300)
         return network
     }
@@ -84,9 +84,9 @@ nonisolated struct NextWordModel: Equatable, Sendable {
     }
 
     static let wallySentences: [String] = [
-        "ripe tomatoes are red and big",
-        "ripe tomatoes are sweet and big",
-        "ripe tomatoes are red and shiny",
+        "good tomatoes are red and big",
+        "good tomatoes are sweet and big",
+        "good tomatoes are red and shiny",
         "green tomatoes are small and sour",
         "wally likes red tomatoes",
         "wally sorts tomatoes into baskets",

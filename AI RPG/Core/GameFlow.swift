@@ -47,7 +47,7 @@ final class GameFlow {
     }
 
     static func freshBrain() -> NeuralNetwork {
-        NeuralNetwork(inputCount: 2, hiddenCount: 4, outputCount: 1, seed: 2026)
+        NeuralNetwork(inputCount: 3, hiddenCount: 4, outputCount: 1, seed: 2026)
     }
 
     init(stage: GameStage = .title, hasSeenTrainIntro: Bool = false) {
