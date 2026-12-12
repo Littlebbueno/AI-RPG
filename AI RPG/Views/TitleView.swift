@@ -115,7 +115,7 @@ struct TitleView: View {
     private var startArea: some View {
         VStack(spacing: AIRPGTheme.Spacing.s) {
             Button(action: onStart) {
-                PixelText("Start", pixelSize: AIRPGTheme.PixelScale.text)
+                PixelText("Start", pixelSize: AIRPGTheme.PixelScale.button)
             }
             .buttonStyle(PixelButtonStyle())
             .frame(width: 216)

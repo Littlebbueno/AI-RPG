@@ -145,7 +145,7 @@ struct TeachView: View {
     private var actions: some View {
         HStack(spacing: AIRPGTheme.Spacing.m) {
             Button { flow.teaching.undo() } label: {
-                PixelText("Undo", pixelSize: AIRPGTheme.PixelScale.icon)
+                PixelText("Undo", pixelSize: AIRPGTheme.PixelScale.button)
             }
             .buttonStyle(PixelButtonStyle(kind: .secondary))
             .frame(maxWidth: 140)
@@ -154,7 +154,7 @@ struct TeachView: View {
             .accessibilityIdentifier("teach.undo")
 
             Button { flow.advance() } label: {
-                PixelText("Train Pip", pixelSize: AIRPGTheme.PixelScale.icon)
+                PixelText("Train Pip", pixelSize: AIRPGTheme.PixelScale.button)
             }
             .buttonStyle(PixelButtonStyle())
             .disabled(!session.canTrain)
@@ -190,7 +190,7 @@ private struct BasketButton: View {
                     .offset(y: -containerScale * 5)
                 }
                 .frame(height: compact ? 72 : 104, alignment: .bottom)
-                PixelText(title, pixelSize: AIRPGTheme.PixelScale.icon)
+                PixelText(title, pixelSize: AIRPGTheme.PixelScale.button)
             }
             .padding(.vertical, compact ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.s)
         }
