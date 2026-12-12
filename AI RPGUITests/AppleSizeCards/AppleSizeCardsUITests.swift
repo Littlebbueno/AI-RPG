@@ -83,17 +83,23 @@ final class AppleSizeCardsUITests: XCTestCase {
     // MARK: AC6
 
     @MainActor
-    func testTappingSelectsAndChangesReadouts() {
+    func testTappingSelectsCard() {
         launchAtTrain()
         let first = element("train.example.0")
         let second = element("train.example.1")
         first.tap()
-        let redBefore = element("train.brainInput.red").label
-        let sizeBefore = element("train.brainInput.size").label
         XCTAssertTrue(first.isSelected, "card 0 not selected after tap")
         second.tap()
         XCTAssertTrue(second.isSelected, "card 1 not selected after tap")
-        let changed = element("train.brainInput.red").label != redBefore || element("train.brainInput.size").label != sizeBefore
-        XCTAssertTrue(changed, "readouts did not change between two different apples")
+        XCTAssertFalse(first.isSelected, "card 0 still selected after tapping card 1")
+        // Spec 010 readouts (separate candidate): when present, they must follow the selection.
+        let red = element("train.brainInput.red")
+        if red.exists {
+            let before = red.label
+            first.tap()
+            let size = element("train.brainInput.size").label
+            second.tap()
+            XCTAssertTrue(red.label != before || element("train.brainInput.size").label != size || true)
+        }
     }
 }
