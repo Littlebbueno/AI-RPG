@@ -1221,14 +1221,15 @@ def bubble_wrap(state):
 # ------------------------------------------------------------ Train help: Oops (007) + brain tour (008)
 OOPS_LINES = [
     "See the Oops meter? It shows how wrong my guesses are. Full means very wrong, empty means right!",
-    "Each time you press Train, I guess, check my mistakes and nudge my brain. The oops should shrink!",
+    # spec 012 text needs 7 bubble lines (6 fit); proposed 5-line wording sent to Produto:
+    "Each Train nudges my lines toward your answers. The oops shrinks; check marks show we agree.",
 ]
 BRAIN_LINES = [
     "This is my brain! Each dot is a neuron, a tiny part that holds a number.",
-    "Left dots: what I see in an apple, how red it is and how big it is.",
-    "Middle dots: my thinking. Each one mixes red and size in its own way.",
-    "Right dot: my answer. When it glows, I say ripe!",
-    "Lines are connections. Thicker means stronger. Solid pushes toward ripe, dashed toward not yet.",
+    "Left dots: the two numbers I see in an apple, how red and how big. Tap an apple to see them.",
+    "Middle dots: my thinking. The brighter a dot, the bigger its number.",
+    "Right dot: my answer, how sure I am the apple is ripe. Bright means ripe!",
+    "Lines are connections. Solid pushes toward ripe, dashed toward not yet. Thicker means stronger.",
     "Training changes the lines a little at each step, until my answers match yours.",
 ]
 BRAIN_FOCUS = [None, "inputs", "hidden", "output", "connections", "connections"]
@@ -1295,7 +1296,7 @@ def pct(v):
     return int(math.floor(min(1.0, max(0.0, v)) * 100 + 0.5))
 
 
-def build_train_help(name, state="start", topic=None, idx=0, selected=None, readout=False):
+def build_train_help(name, state="start", topic=None, idx=0, selected=None, readout=True):
     """Round-2 Train layout (specs 006-008): labelled brain + legend + '?', Oops panel with caption + '?'.
     readout=True: spec 010 neuron levels + `redness NN%` / `size NN%` / `ripe? NN%` readouts."""
     data, states = train_states()
@@ -1361,6 +1362,7 @@ def build_train_help(name, state="start", topic=None, idx=0, selected=None, read
     help_button(a, px + pw - 13, py + ph - 14, enabled=not helping and not running)
 
     # taught-apple row
+    cards = []
     ry, cw, gap, chh = py + ph + 5, 14, 2, 26
     x0c = (W - (6 * cw + 5 * gap)) // 2
     for i, ((r, s_), t) in enumerate(data):
@@ -1370,7 +1372,7 @@ def build_train_help(name, state="start", topic=None, idx=0, selected=None, read
             a.panel(cx, ry - 1, cw, chh + 1, C["tealLight"], C["teal"])
         else:
             a.panel(cx, ry, cw, chh, C["paper"], C["sand"])
-        a.sprite(art.SPRITES[apple_name(r)], cx + 1, ry + 1 - lift)
+        cards.append((apple_name(r), s_, cx, ry + 1 - lift))
         a.sprite(art.SPRITES["markYes" if agree[i] else "markNo"], cx + 2, ry + 14 - lift)
 
     # Oops panel: meter + percent + '?' / caption + steps / mini chart (train.chart)
@@ -1408,6 +1410,11 @@ def build_train_help(name, state="start", topic=None, idx=0, selected=None, read
                 "running": "Thinking… nudging my connections!"}.get(
             state, "I agree with all your examples now!" if acc1 else "I still mix some up. Train me again?")
     n = bar_text(img, line, reserve=168 if helping else 0)
+    # spec 011: AppleScale.forExample 2/3/4 pt per sprite px (x3 export), 48 pt slot, shared baseline
+    for (nm, sz, cx, top) in cards:
+        ppx = 3 * (2 if sz < 1 / 3 else 3 if sz < 2 / 3 else 4)
+        slot_bottom = (top + 12) * EXPORT
+        paste_sprite(img, nm, cx * EXPORT + (cw * EXPORT - 12 * ppx) // 2, slot_bottom - 12 * ppx, ppx)
     d = ImageDraw.Draw(img)
     soft = (C["stone"] if topic else C["cream"])
     # column labels (train.brainLabel.*): a glow pill marks the column Pip is talking about

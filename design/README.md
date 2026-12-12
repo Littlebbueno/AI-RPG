@@ -370,3 +370,21 @@ so an orange apple (`redness 40-60%`) never looks like a red one (`90%`). Pick t
 References: `10-readout-start` (initial net, red apple selected), `10-readout-red`, `-orange`,
 `-green` (trained net, apple of that colour selected), `10-readout-help-inputs` (brain tour,
 inputs in focus), `10-neuron-levels` (the five looks at game size and 2x).
+
+## 14. Sized apples on Train cards (spec 011) and the new help lines (spec 012)
+
+Every Train reference (`08-oops-*`, `09-brain-*`, `10-readout-*`) now shows the round-4 Train:
+level neurons + readouts (spec 010) and sized apples on the example cards (spec 011).
+
+**Spec 011 cards:** the apple uses `AppleScale.forExample` (2 / 3 / 4 pt per sprite px, so 24 / 36 / 48 pt),
+centred in a 48 pt slot and **bottom-aligned** to the slot (shared baseline), so the ✓ / ✗ badge
+stays at the same height on every card. Card width stays at least 48 pt, so the big apple fits
+inside the card border. Nothing else on the card changes (selected = raised tealLight card).
+
+**Spec 012 lines:** `09-brain-line*` and `08-oops-help*` use the new texts. Measured in the
+dialogue bubble (with the next arrow), at the default text size:
+- brain lines need 4, 5, 4, 4, 6 and 5 of the 6 rows. Line 5 fills the bubble completely.
+- oops line 2 as written in the spec needs **7 rows and overflows**. The references use the
+  5-row wording proposed to Produto: `Each Train nudges my lines toward your answers. The oops shrinks; check marks show we agree.`
+- Legend: no brightness sample. The legend row is full up to the `?` key, and the readouts
+  already show the numbers. The accessibility label is exactly the spec text.
