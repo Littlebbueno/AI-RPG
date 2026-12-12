@@ -15,19 +15,19 @@ final class BrainHelpUITests: XCTestCase {
 
     private let brainLines = [
         "This is my brain! Each dot is a neuron, a tiny part that holds a number.",
-        "Left dots: what I see in an apple, how red it is and how big it is.",
-        "Middle dots: my thinking. Each one mixes red and size in its own way.",
-        "Right dot: my answer. When it glows, I say ripe!",
-        "Lines are connections. Thicker means stronger. Solid pushes toward ripe, dashed toward not yet.",
+        "Left dots: the two numbers I see in an apple, how red and how big. Tap an apple to see them.",
+        "Middle dots: my thinking. The brighter a dot, the bigger its number.",
+        "Right dot: my answer, how sure I am the apple is ripe. Bright means ripe!",
+        "Lines are connections. Solid pushes toward ripe, dashed toward not yet. Thicker means stronger.",
         "Training changes the lines a little at each step, until my answers match yours.",
     ]
     private let oopsLines = [
         "See the Oops meter? It shows how wrong my guesses are. Full means very wrong, empty means right!",
-        "Each time you press Train, I guess, check my mistakes and nudge my brain. The oops should shrink!",
+        "Each time you press Train, I nudge my lines to agree with you. The oops shrinks and the check marks show where I agree.",
     ]
     private let startLine = "Press Train and watch my brain learn!"
     private let agreeLine = "I agree with all your examples now!"
-    private let legend = "Solid line pushes toward ripe. Dashed line pushes toward not yet. Thicker line is stronger."
+    private let legend = "Solid line pushes toward ripe. Dashed line pushes toward not yet. Thicker line is stronger. Brighter dot means a bigger number."
     private let helpLabel = "What is Pip's brain?"
     private let helpButtons = ["train.train", "train.test", "train.oopsHelp", "train.brainHelp"]
 
