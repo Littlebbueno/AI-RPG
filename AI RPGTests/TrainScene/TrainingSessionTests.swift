@@ -11,15 +11,15 @@ import Testing
 
 // MARK: - Helpers
 
-private func pipBrain() -> NeuralNetwork {
+private func wallyBrain() -> NeuralNetwork {
     NeuralNetwork(inputCount: 2, hiddenCount: 4, outputCount: 1, seed: 2026)
 }
 
-/// Examples from the first `count` apples of a batch, labelled truthfully.
-private func truthfulExamples(seed: UInt64 = Orchard.defaultTeachingSeed, count: Int = 6) -> [TrainingExample] {
-    var session = TeachingSession(apples: Orchard.teachingBatch(seed: seed))
+/// Examples from the first `count` tomatoes of a batch, labelled truthfully.
+private func truthfulExamples(seed: UInt64 = TomatoField.defaultTeachingSeed, count: Int = 6) -> [TrainingExample] {
+    var session = TeachingSession(tomatoes: TomatoField.teachingBatch(seed: seed))
     for _ in 0..<count {
-        session.label(ripe: session.currentApple!.isRipe)
+        session.label(ripe: session.currentTomato!.isRipe)
     }
     return session.examples
 }
@@ -53,7 +53,7 @@ struct TrainingSessionTests {
 
     @Test("AC1: a new session starts at step 0 with the initial loss")
     func newSession() {
-        let net = pipBrain()
+        let net = wallyBrain()
         let examples = truthfulExamples()
         let session = TrainingSession(network: net, examples: examples)
         #expect(session.network == net)
@@ -66,7 +66,7 @@ struct TrainingSessionTests {
 
     @Test("AC2: tick() equals 10 manual trainSteps at learning rate 2.0")
     func tickMatchesManualSteps() {
-        let net = pipBrain()
+        let net = wallyBrain()
         let examples = truthfulExamples()
         var session = TrainingSession(network: net, examples: examples)
         var manual = net
@@ -90,7 +90,7 @@ struct TrainingSessionTests {
 
     @Test("AC3: trainRound() adds 300 steps and 30 loss entries, same as 30 ticks")
     func trainRound() {
-        let start = TrainingSession(network: pipBrain(), examples: truthfulExamples())
+        let start = TrainingSession(network: wallyBrain(), examples: truthfulExamples())
         var round = start
         round.trainRound()
         #expect(round.stepCount == 300)
@@ -135,7 +135,7 @@ struct TrainingSessionTests {
 
     @Test("AC4: oopsPercent follows the formula while training")
     func oopsFormulaWhileTraining() {
-        var session = TrainingSession(network: pipBrain(), examples: truthfulExamples(seed: 1, count: 8))
+        var session = TrainingSession(network: wallyBrain(), examples: truthfulExamples(seed: 1, count: 8))
         #expect(session.oopsPercent == expectedOops(session.currentLoss))
         for _ in 0..<30 {
             session.tick()
@@ -144,15 +144,15 @@ struct TrainingSessionTests {
         }
     }
 
-    @Test("AC5: agreements compare Pip's guess with each taught target, in order")
+    @Test("AC5: agreements compare Wally's guess with each taught target, in order")
     func agreements() {
         // Mix correct and wrong labels so both true and false agreements can appear.
-        var teaching = TeachingSession(apples: Orchard.teachingBatch(seed: 2))
+        var teaching = TeachingSession(tomatoes: TomatoField.teachingBatch(seed: 2))
         for i in 0..<10 {
-            let truth = teaching.currentApple!.isRipe
+            let truth = teaching.currentTomato!.isRipe
             teaching.label(ripe: i % 3 == 0 ? !truth : truth)
         }
-        var session = TrainingSession(network: pipBrain(), examples: teaching.examples)
+        var session = TrainingSession(network: wallyBrain(), examples: teaching.examples)
         for _ in 0..<3 {
             let net = session.network
             let expected = session.examples.map { ex in
@@ -164,7 +164,7 @@ struct TrainingSessionTests {
         }
     }
 
-    @Test("AC6: one round with 6 truthful apples learns them all", arguments: [UInt64(1), 2, 3, 2026])
+    @Test("AC6: one round with 6 truthful tomatoes learns them all", arguments: [UInt64(1), 2, 3, 2026])
     func oneRoundLearns(seed: UInt64) {
         let brain = GameFlow().brain
         var session = TrainingSession(network: brain, examples: truthfulExamples(seed: seed))
@@ -177,10 +177,10 @@ struct TrainingSessionTests {
 
     @Test("Training a session does not change the network it was created from")
     func valueSemantics() {
-        let net = pipBrain()
+        let net = wallyBrain()
         var session = TrainingSession(network: net, examples: truthfulExamples())
         session.trainRound()
-        #expect(net == pipBrain())
+        #expect(net == wallyBrain())
         #expect(session.network != net)
     }
 }
@@ -233,16 +233,16 @@ struct GameFlowTrainingTests {
     @Test("AC8: beginTraining with 2 labels tops up with truthful labels to exactly 6")
     func beginWithTwo() throws {
         let flow = GameFlow(stage: .teach)
-        let batch = flow.teaching.apples
+        let batch = flow.teaching.tomatoes
         flow.teaching.label(ripe: !batch[0].isRipe) // wrong on purpose
         flow.teaching.label(ripe: batch[1].isRipe)
         flow.beginTraining()
 
         #expect(flow.teaching.labelled.count == 6)
-        #expect(flow.teaching.labelled[0] == LabelledApple(apple: batch[0], saidRipe: !batch[0].isRipe))
-        #expect(flow.teaching.labelled[1] == LabelledApple(apple: batch[1], saidRipe: batch[1].isRipe))
+        #expect(flow.teaching.labelled[0] == LabelledTomato(tomato: batch[0], saidRipe: !batch[0].isRipe))
+        #expect(flow.teaching.labelled[1] == LabelledTomato(tomato: batch[1], saidRipe: batch[1].isRipe))
         for i in 2..<6 {
-            #expect(flow.teaching.labelled[i] == LabelledApple(apple: batch[i], saidRipe: batch[i].isRipe))
+            #expect(flow.teaching.labelled[i] == LabelledTomato(tomato: batch[i], saidRipe: batch[i].isRipe))
         }
         let training = try #require(flow.training)
         #expect(training.examples == flow.teaching.examples)
@@ -293,6 +293,6 @@ struct GameFlowTrainingTests {
         flow.restart()
         #expect(flow.training == nil)
         #expect(flow.stage == .title)
-        #expect(flow.brain == pipBrain())
+        #expect(flow.brain == wallyBrain())
     }
 }

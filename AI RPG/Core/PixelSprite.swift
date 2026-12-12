@@ -57,7 +57,7 @@ nonisolated struct PixelSprite: Equatable, Sendable {
         self.pixels = pixels
     }
 
-    /// A copy one pixel taller with row `y` drawn twice (used to stretch Pip's legs while idling).
+    /// A copy one pixel taller with row `y` drawn twice (used to stretch Wally's legs while idling).
     func repeatingRow(_ y: Int) -> PixelSprite {
         precondition(y >= 0 && y < height, "Row out of bounds")
         let row = Array(pixels[(y * width)..<((y + 1) * width)])

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// First screen: game name, subtitle, Pip idling under a tiny glowing network, one Start button.
+/// First screen: game name, subtitle, Wally idling under a tiny glowing network, one Start button.
 struct TitleView: View {
     let onStart: () -> Void
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -59,13 +59,13 @@ struct TitleView: View {
     private func skyColumn(_ scales: Scales) -> some View {
         VStack(spacing: AIRPGTheme.Spacing.m) {
             VStack(spacing: AIRPGTheme.Spacing.xs) {
-                PixelText("Pip", color: AIRPGTheme.Palette.glow, shadow: AIRPGTheme.Palette.ink,
+                PixelText("Wally", color: AIRPGTheme.Palette.glow, shadow: AIRPGTheme.Palette.ink,
                           pixelSize: scales.logo)
                 PixelText("Learns", color: AIRPGTheme.Palette.glowLight, shadow: AIRPGTheme.Palette.ink,
                           pixelSize: scales.logo)
             }
             .accessibilityRepresentation {
-                Text("Pip Learns")
+                Text("Wally Learns")
                     .accessibilityAddTraits(.isHeader)
             }
             .accessibilityIdentifier("title.name")
@@ -83,14 +83,14 @@ struct TitleView: View {
         }
     }
 
-    /// Pip and the props, bottom pixels resting on the grass line.
+    /// Wally and the props, bottom pixels resting on the grass line.
     private func stage(_ scales: Scales) -> some View {
         HStack(alignment: .bottom, spacing: 0) {
             ZStack(alignment: .bottom) {
-                // Apples sit inside the basket: drawn first so the basket rim covers their bottoms.
+                // Tomatoes sit inside the basket: drawn first so the basket rim covers their bottoms.
                 HStack(spacing: -scales.prop * 4) {
-                    PixelSpriteView(sprite: PixelArt.appleRed, pixelSize: scales.prop)
-                    PixelSpriteView(sprite: PixelArt.appleRed, pixelSize: scales.prop)
+                    PixelSpriteView(sprite: PixelArt.tomatoRed, pixelSize: scales.prop)
+                    PixelSpriteView(sprite: PixelArt.tomatoRed, pixelSize: scales.prop)
                         .offset(y: scales.prop * 2)
                 }
                 .padding(.bottom, scales.prop * 4)
@@ -98,15 +98,15 @@ struct TitleView: View {
             }
             PixelSpriteView(sprite: PixelArt.sprout, pixelSize: scales.prop)
             Spacer(minLength: 0)
-            PipIdleView(pixelSize: scales.hero, face: PixelArt.pip)
+            WallyIdleView(pixelSize: scales.hero, face: PixelArt.wally)
                 .accessibilityElement()
-                .accessibilityLabel("Pip, a tiny robot")
+                .accessibilityLabel("Wally, a tiny robot")
                 .accessibilityAddTraits(.isImage)
-                .accessibilityIdentifier("title.pip")
+                .accessibilityIdentifier("title.wally")
             Spacer(minLength: 0)
             PixelSpriteView(sprite: PixelArt.sprout, pixelSize: scales.prop)
             VStack(spacing: 0) {
-                PixelSpriteView(sprite: PixelArt.appleGreen, pixelSize: scales.prop)
+                PixelSpriteView(sprite: PixelArt.tomatoGreen, pixelSize: scales.prop)
                 PixelSpriteView(sprite: PixelArt.crate, pixelSize: scales.prop)
             }
         }

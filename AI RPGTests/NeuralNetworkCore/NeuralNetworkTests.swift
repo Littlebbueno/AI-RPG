@@ -62,7 +62,7 @@ private let xorExamples: [TrainingExample] = [
 
 /// 6×6 grid in steps of 0.2, minus the points on the line redness + size = 1.
 /// Target [1] (ripe) when redness + size > 1. 30 examples, all ≥ 0.2 (in sum) from the line.
-private let appleExamples: [TrainingExample] = {
+private let tomatoExamples: [TrainingExample] = {
     var out: [TrainingExample] = []
     for i in 0...5 {
         for j in 0...5 where i + j != 5 {
@@ -304,12 +304,12 @@ struct NeuralNetworkTrainingTests {
     func trainEqualsRepeatedSteps() {
         var a = NeuralNetwork(inputCount: 2, hiddenCount: 4, outputCount: 1, seed: 4)
         var b = a
-        let returned = a.train(on: appleExamples, learningRate: 1.0, epochs: 25)
+        let returned = a.train(on: tomatoExamples, learningRate: 1.0, epochs: 25)
         var last = 0.0
-        for _ in 0..<25 { last = b.trainStep(on: appleExamples, learningRate: 1.0) }
+        for _ in 0..<25 { last = b.trainStep(on: tomatoExamples, learningRate: 1.0) }
         #expect(a == b)
         #expect(returned == last)
-        #expect(isClose(returned, a.loss(on: appleExamples), tolerance: 1e-12))
+        #expect(isClose(returned, a.loss(on: tomatoExamples), tolerance: 1e-12))
     }
 
     @Test("Training is deterministic for the same seed")
@@ -331,12 +331,12 @@ struct NeuralNetworkTrainingTests {
                       learningRate: 0.3)
     }
 
-    @Test("AC9: gradient check on XOR and apples")
+    @Test("AC9: gradient check on XOR and tomatoes")
     func gradientCheckKnownSets() {
         checkGradient(net: NeuralNetwork(inputCount: 2, hiddenCount: 4, outputCount: 1, seed: 1),
                       examples: xorExamples, learningRate: 0.5)
         checkGradient(net: NeuralNetwork(inputCount: 2, hiddenCount: 3, outputCount: 1, seed: 6),
-                      examples: appleExamples, learningRate: 2.0)
+                      examples: tomatoExamples, learningRate: 2.0)
     }
 
     @Test("AC9: gradient check with non-zero biases and odd sizes")
@@ -364,7 +364,7 @@ struct NeuralNetworkTrainingTests {
     @Test("AC10: small learning rate never increases the loss over 100 steps",
           arguments: [UInt64(1), 2, 3, 4, 5])
     func lossNeverIncreases(seed: UInt64) {
-        for examples in [xorExamples, appleExamples] {
+        for examples in [xorExamples, tomatoExamples] {
             var net = NeuralNetwork(inputCount: 2, hiddenCount: 4, outputCount: 1, seed: seed)
             var previous = net.loss(on: examples)
             for step in 0..<100 {
@@ -378,8 +378,8 @@ struct NeuralNetworkTrainingTests {
     @Test("Training lowers the loss (the oops meter goes down)")
     func trainingLowersLoss() {
         var net = NeuralNetwork(inputCount: 2, hiddenCount: 4, outputCount: 1, seed: 1)
-        let start = net.loss(on: appleExamples)
-        let end = net.train(on: appleExamples, learningRate: 2.0, epochs: 200)
+        let start = net.loss(on: tomatoExamples)
+        let end = net.train(on: tomatoExamples, learningRate: 2.0, epochs: 200)
         #expect(end < start)
     }
 
@@ -393,13 +393,13 @@ struct NeuralNetworkTrainingTests {
         #expect(net.accuracy(on: xorExamples) == 1.0)
     }
 
-    @Test("AC12: linearly separable apples are sorted perfectly (seed 1)")
-    func learnsApples() {
-        #expect(appleExamples.count >= 20)
+    @Test("AC12: linearly separable tomatoes are sorted perfectly (seed 1)")
+    func learnsTomatoes() {
+        #expect(tomatoExamples.count >= 20)
         var net = NeuralNetwork(inputCount: 2, hiddenCount: 4, outputCount: 1, seed: 1)
-        net.train(on: appleExamples, learningRate: 2.0, epochs: 2_000)
-        #expect(net.accuracy(on: appleExamples) == 1.0)
-        // A clearly ripe and a clearly unripe apple Pip never saw.
+        net.train(on: tomatoExamples, learningRate: 2.0, epochs: 2_000)
+        #expect(net.accuracy(on: tomatoExamples) == 1.0)
+        // A clearly ripe and a clearly unripe tomato Wally never saw.
         #expect(net.predict([0.95, 0.9])[0] > 0.5)
         #expect(net.predict([0.05, 0.1])[0] < 0.5)
     }
@@ -424,7 +424,7 @@ struct NeuralNetworkTrainingTests {
 
     @Test("AC15: 2-4-1 on 20 examples for 1_000 epochs takes under 1 second")
     func speed() {
-        let examples = Array(appleExamples.prefix(20))
+        let examples = Array(tomatoExamples.prefix(20))
         #expect(examples.count == 20)
         var net = NeuralNetwork(inputCount: 2, hiddenCount: 4, outputCount: 1, seed: 1)
         let clock = ContinuousClock()

@@ -35,10 +35,10 @@ struct PixelSpriteView: View {
     }
 }
 
-#Preview("Pip") {
+#Preview("Wally") {
     HStack(spacing: AIRPGTheme.Spacing.l) {
-        PixelSpriteView(sprite: PixelArt.pip, pixelSize: 8)
-        PixelSpriteView(sprite: PixelArt.pipBlink, pixelSize: 8)
+        PixelSpriteView(sprite: PixelArt.wally, pixelSize: 8)
+        PixelSpriteView(sprite: PixelArt.wallyBlink, pixelSize: 8)
     }
     .padding()
     .background(AIRPGTheme.Palette.cream)

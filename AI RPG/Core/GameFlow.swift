@@ -28,7 +28,7 @@ nonisolated enum GameStage: Int, CaseIterable, Sendable {
     }
 }
 
-/// Which scene the player is on, plus what Pip has been taught.
+/// Which scene the player is on, plus what Wally has been taught.
 @Observable @MainActor
 final class GameFlow {
     private(set) var stage: GameStage
@@ -43,7 +43,7 @@ final class GameFlow {
     }
 
     static func freshTeaching() -> TeachingSession {
-        TeachingSession(apples: Orchard.teachingBatch(seed: Orchard.defaultTeachingSeed))
+        TeachingSession(tomatoes: TomatoField.teachingBatch(seed: TomatoField.defaultTeachingSeed))
     }
 
     static func freshBrain() -> NeuralNetwork {
@@ -66,11 +66,11 @@ final class GameFlow {
         }
     }
 
-    /// Prepares a training run from what Pip was taught. With fewer than the minimum labels,
-    /// first labels the next apples truthfully until there are exactly `minimumExamples`.
+    /// Prepares a training run from what Wally was taught. With fewer than the minimum labels,
+    /// first labels the next tomatoes truthfully until there are exactly `minimumExamples`.
     func beginTraining() {
-        while teaching.labelled.count < TeachingSession.minimumExamples, let apple = teaching.currentApple {
-            teaching.label(ripe: apple.isRipe)
+        while teaching.labelled.count < TeachingSession.minimumExamples, let tomato = teaching.currentTomato {
+            teaching.label(ripe: tomato.isRipe)
         }
         training = TrainingSession(network: brain, examples: teaching.examples)
     }

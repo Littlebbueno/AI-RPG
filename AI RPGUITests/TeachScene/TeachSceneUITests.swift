@@ -13,9 +13,9 @@ final class TeachSceneUITests: XCTestCase {
     private var app: XCUIApplication!
 
     private let intro = [
-        "Beep! I'm Pip. My brain is brand new… it knows nothing yet.",
-        "Can you teach me which apples are ripe?",
-        "Tip: ripe apples are red and big. Drop each apple in a basket!",
+        "Beep! I'm Wally. My brain is brand new… it knows nothing yet.",
+        "Can you teach me which tomatoes are ripe?",
+        "Tip: ripe tomatoes are red and big. Drop each tomato in a basket!",
     ]
     private let askLine = "Ripe or not yet?"
     private let enoughLine = "I think I've got enough examples. Let's train!"
@@ -85,7 +85,7 @@ final class TeachSceneUITests: XCTestCase {
     }
 
     @MainActor
-    private func progress(_ n: Int) -> String { "\(n) of 12 apples sorted" }
+    private func progress(_ n: Int) -> String { "\(n) of 12 tomatoes sorted" }
 
     // MARK: AC12
 
@@ -93,9 +93,9 @@ final class TeachSceneUITests: XCTestCase {
     func testLaunchArgumentTeachShowsTeachScreen() throws {
         launchAtTeach()
         XCTAssertFalse(element("title.screen").exists, "title shown despite -startStage teach")
-        let pip = element("teach.pip")
-        XCTAssertTrue(pip.waitForExistence(timeout: 5))
-        XCTAssertEqual(pip.label, "Pip, a tiny robot")
+        let wally = element("teach.wally")
+        XCTAssertTrue(wally.waitForExistence(timeout: 5))
+        XCTAssertEqual(wally.label, "Wally, a tiny robot")
     }
 
     @MainActor
@@ -173,40 +173,40 @@ final class TeachSceneUITests: XCTestCase {
     // MARK: AC15
 
     @MainActor
-    func testSortingUpdatesProgressAndApple() throws {
+    func testSortingUpdatesProgressAndTomato() throws {
         launchAtTeach()
         finishIntro()
         let progressText = element("teach.progress")
-        let apple = element("teach.apple")
+        let tomato = element("teach.tomato")
         XCTAssertTrue(progressText.waitForExistence(timeout: 5))
         XCTAssertEqual(progressText.label, progress(0))
-        XCTAssertTrue(apple.waitForExistence(timeout: 5))
+        XCTAssertTrue(tomato.waitForExistence(timeout: 5))
 
         let pattern = NSPredicate(format: "SELF MATCHES %@",
-                                  "^Apple: (green|orange|red), (small|medium|big)$")
-        var seenLabels: [String] = [apple.label]
-        XCTAssertTrue(pattern.evaluate(with: apple.label), "unexpected apple label: \(apple.label)")
+                                  "^Tomato: (green|orange|red), (small|medium|big)$")
+        var seenLabels: [String] = [tomato.label]
+        XCTAssertTrue(pattern.evaluate(with: tomato.label), "unexpected tomato label: \(tomato.label)")
 
         for n in 1...11 {
             let basket = button(n.isMultiple(of: 2) ? "teach.notYet" : "teach.ripe")
             XCTAssertTrue(waitForEnabled(basket, true))
             basket.tap()
             XCTAssertTrue(waitForLabel(progressText, progress(n)), "progress not \(progress(n))")
-            XCTAssertTrue(apple.waitForExistence(timeout: 3))
-            XCTAssertTrue(pattern.evaluate(with: apple.label), "unexpected apple label: \(apple.label)")
-            seenLabels.append(apple.label)
+            XCTAssertTrue(tomato.waitForExistence(timeout: 3))
+            XCTAssertTrue(pattern.evaluate(with: tomato.label), "unexpected tomato label: \(tomato.label)")
+            seenLabels.append(tomato.label)
         }
-        XCTAssertGreaterThan(Set(seenLabels).count, 1, "the apple description never changed")
+        XCTAssertGreaterThan(Set(seenLabels).count, 1, "the tomato description never changed")
     }
 
     // MARK: AC16
 
     @MainActor
-    func testTrainUnlocksAfterSixApples() throws {
+    func testTrainUnlocksAfterSixTomatoes() throws {
         launchAtTeach()
         let train = button("teach.train")
         XCTAssertTrue(train.waitForExistence(timeout: 5))
-        XCTAssertEqual(train.label, "Train Pip")
+        XCTAssertEqual(train.label, "Train Wally")
         XCTAssertFalse(train.isEnabled, "Train enabled during intro")
 
         finishIntro()
@@ -214,12 +214,12 @@ final class TeachSceneUITests: XCTestCase {
         for n in 1...5 {
             sort(1, ripe: n.isMultiple(of: 2))
             XCTAssertTrue(waitForLabel(element("teach.progress"), progress(n)))
-            XCTAssertFalse(train.isEnabled, "Train enabled after only \(n) apples")
+            XCTAssertFalse(train.isEnabled, "Train enabled after only \(n) tomatoes")
             XCTAssertEqual(dialogue.label, askLine)
         }
         sort(1)
         XCTAssertTrue(waitForLabel(element("teach.progress"), progress(6)))
-        XCTAssertTrue(waitForEnabled(train, true), "Train not enabled after 6 apples")
+        XCTAssertTrue(waitForEnabled(train, true), "Train not enabled after 6 tomatoes")
         XCTAssertTrue(waitForLabel(dialogue, enoughLine))
     }
 
@@ -235,7 +235,7 @@ final class TeachSceneUITests: XCTestCase {
         XCTAssertEqual(undo.label, "Undo")
         XCTAssertFalse(undo.isEnabled, "Undo enabled with nothing sorted")
 
-        let firstApple = element("teach.apple").label
+        let firstTomato = element("teach.tomato").label
         sort(3)
         XCTAssertTrue(waitForLabel(progressText, progress(3)))
         XCTAssertTrue(waitForEnabled(undo, true))
@@ -245,7 +245,7 @@ final class TeachSceneUITests: XCTestCase {
         undo.tap()
         XCTAssertTrue(waitForLabel(progressText, progress(0)))
         XCTAssertTrue(waitForEnabled(undo, false), "Undo still enabled at 0 sorted")
-        XCTAssertEqual(element("teach.apple").label, firstApple, "first apple not current again after undoing all")
+        XCTAssertEqual(element("teach.tomato").label, firstTomato, "first tomato not current again after undoing all")
     }
 
     @MainActor
@@ -264,7 +264,7 @@ final class TeachSceneUITests: XCTestCase {
     // MARK: AC18
 
     @MainActor
-    func testAfterTwelveAppleGoneAndBasketsDisabled() throws {
+    func testAfterTwelveTomatoGoneAndBasketsDisabled() throws {
         launchAtTeach()
         finishIntro()
         let ripe = button("teach.ripe")
@@ -275,7 +275,7 @@ final class TeachSceneUITests: XCTestCase {
             basket.tap()
         }
         XCTAssertTrue(waitForLabel(element("teach.progress"), progress(12)))
-        XCTAssertTrue(waitForDisappearance(element("teach.apple")), "teach.apple still shown after 12")
+        XCTAssertTrue(waitForDisappearance(element("teach.tomato")), "teach.tomato still shown after 12")
         XCTAssertTrue(waitForEnabled(ripe, false), "Ripe still enabled after 12")
         XCTAssertTrue(waitForEnabled(notYet, false), "Not yet still enabled after 12")
         XCTAssertTrue(button("teach.train").isEnabled)
