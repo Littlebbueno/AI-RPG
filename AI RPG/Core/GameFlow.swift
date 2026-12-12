@@ -3,12 +3,13 @@ import Observation
 
 /// The story beats, in play order.
 nonisolated enum GameStage: Int, CaseIterable, Sendable {
-    case title, teach, train, test, wrapUp
+    case title, story, teach, train, test, wrapUp
 
     /// Name used by the `-startStage` launch argument.
     var launchName: String {
         switch self {
         case .title: "title"
+        case .story: "story"
         case .teach: "teach"
         case .train: "train"
         case .test: "test"
@@ -38,8 +39,15 @@ final class GameFlow {
     /// false on a new GameFlow. Not reset by restart(): the intro plays once per app launch.
     private(set) var hasSeenTrainIntro: Bool
 
+    /// false on a new GameFlow. Not reset by restart(): the opening story plays once per app launch.
+    private(set) var hasSeenStory: Bool
+
     func markTrainIntroSeen() {
         hasSeenTrainIntro = true
+    }
+
+    func markStorySeen() {
+        hasSeenStory = true
     }
 
     static func freshTeaching() -> TeachingSession {
@@ -50,16 +58,23 @@ final class GameFlow {
         NeuralNetwork(inputCount: 3, hiddenCount: 4, outputCount: 1, seed: 2026)
     }
 
-    init(stage: GameStage = .title, hasSeenTrainIntro: Bool = false) {
+    init(stage: GameStage = .title, hasSeenTrainIntro: Bool = false, hasSeenStory: Bool = false) {
         self.stage = stage
         self.hasSeenTrainIntro = hasSeenTrainIntro
+        self.hasSeenStory = hasSeenStory
         teaching = Self.freshTeaching()
         brain = Self.freshBrain()
         if stage == .train { beginTraining() }
     }
 
     /// Moves to the next stage in declaration order. At .wrapUp it stays at .wrapUp.
+    /// From .title the opening story is skipped once it has been seen. Leaving .story marks it seen.
     func advance() {
+        if stage == .title, hasSeenStory {
+            stage = .teach
+            return
+        }
+        if stage == .story { hasSeenStory = true }
         if let next = GameStage(rawValue: stage.rawValue + 1) {
             stage = next
             if next == .train { beginTraining() }
@@ -88,7 +103,7 @@ final class GameFlow {
         brain = session.network
     }
 
-    /// Back to .title, with a fresh teaching round and an untrained brain. Keeps `hasSeenTrainIntro`.
+    /// Back to .title, with a fresh teaching round and an untrained brain. Keeps `hasSeenTrainIntro` and `hasSeenStory`.
     func restart() {
         stage = .title
         teaching = Self.freshTeaching()
