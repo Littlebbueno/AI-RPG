@@ -58,9 +58,9 @@ struct TrainView: View {
             VStack(spacing: 0) {
                 TopSkyBand()
 
-                VStack(spacing: compact ? AIRPGTheme.Spacing.s : AIRPGTheme.Spacing.m) {
+                VStack(spacing: tight ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.m) {
                     if let session {
-                        brainPanel(session: session, minHeight: tight ? 100 : 150)
+                        brainPanel(session: session, minHeight: 150, tight: tight)
                             .frame(maxHeight: .infinity)
                             // While Pip explains the Oops meter, the brain steps back (design §11; brain tour unchanged).
                             .opacity(helpStep?.topic == .oops ? 0.3 : 1)
@@ -70,8 +70,8 @@ struct TrainView: View {
                     actions
                 }
                 .padding(.horizontal, AIRPGTheme.Spacing.screen)
-                .padding(.top, compact ? AIRPGTheme.Spacing.s : AIRPGTheme.Spacing.m)
-                .padding(.bottom, DialogueLayout.buttonGap)
+                .padding(.top, tight ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.m)
+                .padding(.bottom, tight ? AIRPGTheme.Spacing.m : DialogueLayout.buttonGap)
                 .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
                 .frame(maxWidth: .infinity)
 
@@ -96,7 +96,7 @@ struct TrainView: View {
 
     // MARK: Brain panel: network, legend and the "?" key
 
-    private func brainPanel(session: TrainingSession, minHeight: CGFloat) -> some View {
+    private func brainPanel(session: TrainingSession, minHeight: CGFloat, tight: Bool) -> some View {
         VStack(spacing: AIRPGTheme.Spacing.xs) {
             BrainPanel(network: session.network,
                        input: session.examples.indices.contains(selected)
@@ -116,7 +116,7 @@ struct TrainView: View {
                 beginHelp([.brain], intro: false)
             }
         }
-        .padding(AIRPGTheme.Spacing.s)
+        .padding(tight ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.s)
         .background(PixelPanelBackground(fill: AIRPGTheme.Colors.brainBackground,
                                          shade: AIRPGTheme.Colors.brainBackground))
         .accessibilityElement(children: .contain)
@@ -359,7 +359,7 @@ private struct BrainPanel: View {
                 }
             }
         }
-        .frame(minHeight: minHeight)
+        .frame(minHeight: max(minHeight, Layout.minHeight(hidden: network.hiddenWeights.count)))
     }
 
     // MARK: Focus
@@ -401,14 +401,27 @@ private struct BrainPanel: View {
         let inputReadoutWidth: CGFloat
         let outputReadoutWidth: CGFloat
 
+        /// Distance between neighbouring neurons of a column: 11 art px, so the halos never touch (spec 010).
+        static let neuronGap: CGFloat = 44
+        /// Room kept under the column labels, and below the last neuron, for the halo ticks.
+        static let topClear: CGFloat = 42
+        static let bottomClear: CGFloat = 20
+
+        /// Height the network needs: label row, four neurons 44 pt apart and their halos.
+        static func minHeight(hidden count: Int) -> CGFloat {
+            topClear + neuronGap * CGFloat(max(count - 1, 0)) + bottomClear
+        }
+
         init(size: CGSize, hidden count: Int) {
             func snap(_ v: CGFloat) -> CGFloat { (v / AIRPGTheme.PixelScale.unit).rounded() * AIRPGTheme.PixelScale.unit }
             let w = size.width, h = size.height
             let xIn = snap(w * 0.26), xHidden = snap(w * 0.52), xOut = snap(w * 0.78)
-            // Network sits below the column labels (top 30%) so the neuron halos clear them.
-            inputs = [CGPoint(x: xIn, y: snap(h * 0.42)), CGPoint(x: xIn, y: snap(h * 0.74))]
-            hidden = (0..<count).map { CGPoint(x: xHidden, y: snap(h * (0.38 + 0.48 * CGFloat($0) / CGFloat(max(count - 1, 1))))) }
-            outputs = [CGPoint(x: xOut, y: snap(h * 0.56))]
+            // The network sits below the column labels and keeps 44 pt between neurons on every device.
+            let span = Self.neuronGap * CGFloat(max(count - 1, 0))
+            let yMid = max(snap((Self.topClear + (h - Self.bottomClear)) / 2), Self.topClear + span / 2)
+            inputs = [CGPoint(x: xIn, y: yMid - Self.neuronGap / 2), CGPoint(x: xIn, y: yMid + Self.neuronGap / 2)]
+            hidden = (0..<count).map { CGPoint(x: xHidden, y: yMid - span / 2 + Self.neuronGap * CGFloat($0)) }
+            outputs = [CGPoint(x: xOut, y: yMid)]
             let half = AIRPGTheme.Network.neuronScale * 4, gap: CGFloat = 8
             inputReadoutWidth = max(0, xIn - half - gap)
             outputReadoutWidth = max(0, w - (xOut + half + gap))
@@ -630,7 +643,7 @@ private struct OopsChart: View {
         Canvas(rendersAsynchronously: false) { context, size in
             draw(context, size: size)
         }
-        .frame(minHeight: compact ? 32 : 48, maxHeight: compact ? 32 : 48)
+        .frame(minHeight: compact ? 20 : 48, maxHeight: compact ? 20 : 48)
         .accessibilityHidden(true)
         .accessibilityIdentifier("train.chart")
     }
