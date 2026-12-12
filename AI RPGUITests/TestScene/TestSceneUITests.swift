@@ -290,6 +290,7 @@ final class TestSceneUITests: XCTestCase {
         let start = button("title.start")
         XCTAssertTrue(start.waitForExistence(timeout: 5))
         start.tap()
+        if element("story.screen").waitForExistence(timeout: 2) { button("story.skip").tap() } // spec 012: story unseen when started mid-game
         XCTAssertTrue(element("teach.screen").waitForExistence(timeout: 5), "teach.screen not shown after restart")
         XCTAssertTrue(waitForLabel(element("teach.dialogue"), teachIntro1), "Teach intro not restarted")
         XCTAssertTrue(waitForLabel(element("teach.progress"), "0 of 12 tomatoes sorted"), "progress not reset")
