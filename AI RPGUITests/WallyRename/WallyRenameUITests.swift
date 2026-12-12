@@ -45,11 +45,17 @@ final class WallyRenameUITests: XCTestCase {
         XCTAssertTrue(ids.isEmpty && labels.isEmpty, "\(scene): old names left: \(ids + labels)")
     }
 
+    /// Title always shows Wally. In dialogue scenes (spec 013) the portrait shows whoever speaks: Wally or Gohan.
     @MainActor
     private func assertWally(_ scene: String) {
         let wally = element("\(scene).wally")
-        XCTAssertTrue(wally.waitForExistence(timeout: 5), "\(scene).wally missing")
-        XCTAssertEqual(wally.label, "Wally, a tiny robot", "\(scene).wally label")
+        let gohan = element("\(scene).gohan")
+        if scene == "title" {
+            XCTAssertTrue(wally.waitForExistence(timeout: 5), "\(scene).wally missing")
+        } else {
+            XCTAssertTrue(wally.waitForExistence(timeout: 5) || gohan.exists, "\(scene): no speaker portrait (wally or gohan)")
+        }
+        if wally.exists { XCTAssertEqual(wally.label, "Wally, a tiny robot", "\(scene).wally label") }
         XCTAssertFalse(element("\(scene).pip").exists, "\(scene).pip still exists")
     }
 

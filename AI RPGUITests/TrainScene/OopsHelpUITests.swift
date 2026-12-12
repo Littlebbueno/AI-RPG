@@ -21,7 +21,7 @@ final class OopsHelpUITests: XCTestCase {
         "See the Oops meter? It shows how wrong my guesses are. Full means very wrong, empty means right!",
         "Each time you press Train, I guess, check my mistakes and nudge my brain. The oops should shrink!",
     ]
-    private let startLine = "Press Train and watch my brain learn!"
+    private let startLine = "Press Train and watch Wally's brain learn!"
     private let agreeLine = "I agree with all your examples now!"
     private let caption = "Oops = how wrong Wally is"
     private let helpLabel = "What is the Oops meter?"

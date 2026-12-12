@@ -55,7 +55,10 @@ final class DialogueBarUITests: XCTestCase {
     private func assertDialogueBar(_ scene: String, _ state: String,
                                    file: StaticString = #filePath, line: UInt = #line) {
         let dialogue = element("\(scene).dialogue")
-        let wally = element("\(scene).wally")
+        // Spec 013: the portrait is Gohan's or Wally's; only the current speaker's id exists.
+        let gohanPortrait = element("\(scene).gohan")
+        _ = gohanPortrait.waitForExistence(timeout: 5)
+        let wally = gohanPortrait.exists ? gohanPortrait : element("\(scene).wally")
         XCTAssertTrue(dialogue.waitForExistence(timeout: 5), "\(scene).dialogue missing (\(state))", file: file, line: line)
         XCTAssertTrue(wally.waitForExistence(timeout: 5), "\(scene).wally missing (\(state))", file: file, line: line)
 
