@@ -27,12 +27,12 @@ final class TestSceneUITests: XCTestCase {
 
     /// spokenDescription of Exam.newApples, in order (derived from the spec 003 rule).
     private let newAppleDescriptions = [
-        "Apple: red, big",      // 100 (0.90, 0.85)
-        "Apple: green, big",    // 101 (0.10, 0.75)
-        "Apple: red, small",    // 102 (0.90, 0.25)
-        "Apple: green, small",  // 103 (0.20, 0.20)
-        "Apple: red, medium",   // 104 (0.75, 0.60)
-        "Apple: orange, small", // 105 (0.40, 0.30)
+        "Apple: red, undamaged",    // 100 (0.90, 0.05) best
+        "Apple: red, many holes",   // 101 (0.90, 0.70) not best
+        "Apple: green, undamaged",  // 102 (0.10, 0.05) not best
+        "Apple: green, many holes", // 103 (0.20, 0.80) not best
+        "Apple: red, undamaged",    // 104 (0.75, 0.20) best
+        "Apple: orange, undamaged", // 105 (0.40, 0.30) not best
     ]
 
     override func setUpWithError() throws {
@@ -79,7 +79,7 @@ final class TestSceneUITests: XCTestCase {
 
     /// Splits a card label into (description, says ripe, percent, correct), or nil if malformed.
     private func parseCard(_ label: String) -> (description: String, saysRipe: Bool, percent: Int, correct: Bool)? {
-        let pattern = #"^(Apple: (?:green|orange|red), (?:small|medium|big))\. Pip says (ripe|not yet), (\d+)% sure\. (Correct|Wrong)$"#
+        let pattern = #"^(Apple: (?:green|orange|red), (?:undamaged|a few holes|many holes))\. Pip says (ripe|not yet), (\d+)% sure\. (Correct|Wrong)$"#
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let match = regex.firstMatch(in: label, range: NSRange(label.startIndex..., in: label)),
               match.numberOfRanges == 5 else { return nil }
@@ -101,7 +101,7 @@ final class TestSceneUITests: XCTestCase {
             }
             XCTAssertEqual(parsed.description, newAppleDescriptions[i], "\(prefix).\(i) apple", file: file, line: line)
             XCTAssertTrue((50...100).contains(parsed.percent), "\(prefix).\(i) percent \(parsed.percent)", file: file, line: line)
-            let isRipe = [true, false, true, false, true, false][i]
+            let isRipe = [true, false, false, false, true, false][i]
             XCTAssertEqual(parsed.correct, parsed.saysRipe == isRipe,
                            "\(prefix).\(i) Correct/Wrong does not match what Pip says: \(card.label)", file: file, line: line)
             if parsed.correct { correct += 1 }
@@ -200,16 +200,16 @@ final class TestSceneUITests: XCTestCase {
         XCTAssertTrue(waitForDisappearance(bad), "test.badData still shown after tapping")
 
         let correct = checkCards("test.badCard")
-        XCTAssertEqual(correct, 3, "unvaried cards marked Correct")
-        XCTAssertTrue(waitForLabel(element("test.badScore"), "Unvaried Pip got 3 of 6 right"),
+        XCTAssertEqual(correct, 4, "unvaried cards marked Correct")
+        XCTAssertTrue(waitForLabel(element("test.badScore"), "Unvaried Pip got 4 of 6 right"),
                       "badScore: got \(element("test.badScore").label)")
         XCTAssertTrue(waitForLabel(element("test.dialogue"), badDataLine), "dialogue: got \(element("test.dialogue").label)")
 
         let card1 = element("test.badCard.1").label
-        XCTAssertTrue(card1.hasPrefix("Apple: green, big. Pip says ripe, "), card1)
-        XCTAssertTrue(card1.hasSuffix("% sure. Wrong"), card1)
+        XCTAssertTrue(card1.hasPrefix("Apple: red, many holes. Pip says not yet, "), card1)
+        XCTAssertTrue(card1.hasSuffix("% sure. Correct"), card1)
         let expected: [(saysRipe: Bool, correct: Bool)] = [
-            (true, true), (true, false), (false, false), (false, true), (true, true), (true, false),
+            (true, true), (false, true), (true, false), (false, true), (true, true), (true, false),
         ]
         for (i, exp) in expected.enumerated() {
             let parsed = try XCTUnwrap(parseCard(element("test.badCard.\(i)").label))
@@ -319,9 +319,9 @@ final class TestSceneUITests: XCTestCase {
         for _ in 0..<6 {
             let apple = element("teach.apple")
             XCTAssertTrue(apple.waitForExistence(timeout: 5))
-            // Sort truthfully as far as words tell: red → Ripe, else big → Ripe, otherwise Not yet.
+            // Sort truthfully as far as words tell: red and undamaged → Ripe, otherwise Not yet.
             let label = apple.label
-            let ripe = label.contains("red") && !label.contains("small") || label.contains("orange, big")
+            let ripe = label.contains("red") && label.contains("undamaged")
             let basket = button(ripe ? "teach.ripe" : "teach.notYet")
             XCTAssertTrue(waitFor(basket, "enabled == true"))
             basket.tap()
@@ -348,7 +348,7 @@ final class TestSceneUITests: XCTestCase {
         let bad = button("test.badData")
         XCTAssertTrue(bad.waitForExistence(timeout: 5))
         bad.tap()
-        XCTAssertTrue(waitForLabel(element("test.badScore"), "Unvaried Pip got 3 of 6 right"))
+        XCTAssertTrue(waitForLabel(element("test.badScore"), "Unvaried Pip got 4 of 6 right"))
         goToWrap()
 
         // Wrap-up and play again

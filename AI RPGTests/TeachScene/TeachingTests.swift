@@ -19,48 +19,49 @@ private func defaultBatch() -> [Apple] {
 @Suite("Spec 003 · Apple")
 struct AppleTests {
 
-    @Test("AC1: truth rule is redness + size > 1.0")
-    func ripeRule() {
-        #expect(Apple(id: 0, redness: 0.8, size: 0.3).isRipe == true)
-        #expect(Apple(id: 0, redness: 0.5, size: 0.5).isRipe == false)
-        #expect(Apple(id: 1, redness: 1.0, size: 1.0).isRipe == true)
-        #expect(Apple(id: 2, redness: 0.0, size: 0.0).isRipe == false)
-        #expect(Apple(id: 3, redness: 0.2, size: 0.9).isRipe == true)
-        #expect(Apple(id: 4, redness: 0.9, size: 0.05).isRipe == false)
+    @Test("Spec 013 AC1: truth rule is redness - damage > 0.4")
+    func bestRule() {
+        #expect(Apple(id: 0, redness: 0.9, damage: 0.1).isBest == true)
+        #expect(Apple(id: 0, redness: 0.8, damage: 0.39).isBest == true)
+        #expect(Apple(id: 0, redness: 0.9, damage: 0.5).isBest == false)
+        #expect(Apple(id: 0, redness: 0.5, damage: 0.0).isBest == true)
+        #expect(Apple(id: 0, redness: 0.3, damage: 0.0).isBest == false)
+        #expect(Apple(id: 0, redness: 0.4, damage: 0.0).isBest == false, "at the line is not best")
+        #expect(Apple(id: 0, redness: 0.9, damage: 0.5).isBest == false, "red but damaged")
     }
 
-    @Test("AC1: features is [redness, size]; init keeps values")
+    @Test("Spec 013 AC2: features is [redness, damage]; init keeps values")
     func features() {
-        let apple = Apple(id: 7, redness: 0.25, size: 0.75)
+        let apple = Apple(id: 7, redness: 0.25, damage: 0.75)
         #expect(apple.id == 7)
         #expect(apple.redness == 0.25)
-        #expect(apple.size == 0.75)
+        #expect(apple.damage == 0.75)
         #expect(apple.features == [0.25, 0.75])
     }
 
-    @Test("AC2: spoken description examples from the spec")
+    @Test("Spec 013 AC2: spoken description examples from the spec")
     func spokenExamples() {
-        #expect(Apple(id: 0, redness: 0.9, size: 0.2).spokenDescription == "Apple: red, small")
-        #expect(Apple(id: 0, redness: 0.1, size: 0.9).spokenDescription == "Apple: green, big")
-        #expect(Apple(id: 0, redness: 0.5, size: 0.5).spokenDescription == "Apple: orange, medium")
+        #expect(Apple(id: 0, redness: 0.9, damage: 0.1).spokenDescription == "Apple: red, undamaged")
+        #expect(Apple(id: 0, redness: 0.5, damage: 0.5).spokenDescription == "Apple: orange, a few holes")
+        #expect(Apple(id: 0, redness: 0.1, damage: 0.9).spokenDescription == "Apple: green, many holes")
     }
 
-    @Test("AC2: description thresholds at 1/3 and 2/3",
+    @Test("AC2: colour word thresholds at 1/3 and 2/3",
           arguments: [
             (0.0, "green"), (0.33, "green"), (1.0 / 3.0, "orange"), (0.6, "orange"),
             (2.0 / 3.0, "red"), (1.0, "red"),
           ])
     func colourWords(redness: Double, word: String) {
-        #expect(Apple(id: 0, redness: redness, size: 0.0).spokenDescription == "Apple: \(word), small")
+        #expect(Apple(id: 0, redness: redness, damage: 0.0).spokenDescription == "Apple: \(word), undamaged")
     }
 
-    @Test("AC2: size word thresholds at 1/3 and 2/3",
+    @Test("Spec 013 AC2: damage word cut points",
           arguments: [
-            (0.0, "small"), (0.33, "small"), (1.0 / 3.0, "medium"), (0.6, "medium"),
-            (2.0 / 3.0, "big"), (1.0, "big"),
+            (0.0, "undamaged"), (0.333, "undamaged"), (0.334, "a few holes"), (0.5, "a few holes"),
+            (0.666, "a few holes"), (0.667, "many holes"), (1.0, "many holes"),
           ])
-    func sizeWords(size: Double, word: String) {
-        #expect(Apple(id: 0, redness: 1.0, size: size).spokenDescription == "Apple: red, \(word)")
+    func damageWords(damage: Double, word: String) {
+        #expect(Apple(id: 0, redness: 1.0, damage: damage).spokenDescription == "Apple: red, \(word)")
     }
 }
 
@@ -70,16 +71,16 @@ struct AppleTests {
 @Suite("Spec 003 · Orchard teaching batch")
 struct OrchardTests {
 
-    @Test("AC3: 12 clear apples, ids 0…11, exactly 6 ripe", arguments: [UInt64(1), 2, 2026, 0, 99])
+    @Test("AC3: 12 clear apples, ids 0…11, exactly 6 best", arguments: [UInt64(1), 2, 2026, 0, 99])
     func batchShape(seed: UInt64) {
         let batch = Orchard.teachingBatch(seed: seed)
         #expect(batch.count == 12)
         #expect(batch.map { $0.id } == Array(0..<12))
-        #expect(batch.filter { $0.isRipe }.count == 6)
+        #expect(batch.filter { $0.isBest }.count == 6)
         for apple in batch {
             #expect((0.0...1.0).contains(apple.redness), "redness out of range: \(apple)")
-            #expect((0.0...1.0).contains(apple.size), "size out of range: \(apple)")
-            #expect(abs(apple.redness + apple.size - 1.0) >= 0.15, "apple too close to the line: \(apple)")
+            #expect((0.0...1.0).contains(apple.damage), "damage out of range: \(apple)")
+            #expect(abs(apple.redness - apple.damage - 0.4) >= 0.15, "apple too close to the line: \(apple)")
         }
     }
 
@@ -90,6 +91,20 @@ struct OrchardTests {
         #expect(Orchard.teachingBatch(seed: 1) != Orchard.teachingBatch(seed: 2))
     }
 
+    @Test("Spec 013 AC4: golden apples for the default seed")
+    func goldenApples() {
+        let b = defaultBatch()
+        func near(_ a: Apple, _ r: Double, _ d: Double, best: Bool, _ n: Int) {
+            #expect(abs(a.redness - r) <= 0.01, "apple \(n) redness \(a.redness)")
+            #expect(abs(a.damage - d) <= 0.01, "apple \(n) damage \(a.damage)")
+            #expect(a.isBest == best, "apple \(n) isBest")
+        }
+        near(b[0], 0.79, 0.73, best: false, 0)
+        near(b[1], 0.95, 0.80, best: false, 1)
+        near(b[2], 0.33, 0.23, best: false, 2)
+        near(b[6], 0.69, 0.13, best: true, 6)
+    }
+
     @Test("Default teaching seed is 2026")
     func defaultSeed() {
         #expect(Orchard.defaultTeachingSeed == 2026)
@@ -97,7 +112,7 @@ struct OrchardTests {
 
     @Test("Product decision: the app's round mixes ripe and not-ripe apples")
     func mixedOrder() {
-        let ripeFlags = Orchard.teachingBatch(seed: Orchard.defaultTeachingSeed).map(\.isRipe)
+        let ripeFlags = Orchard.teachingBatch(seed: Orchard.defaultTeachingSeed).map(\.isBest)
         #expect(Set(ripeFlags.prefix(6)).count == 2, "the first six apples are all the same kind")
     }
 }
@@ -110,12 +125,12 @@ struct TeachingSessionTests {
 
     @Test("LabelledApple.isCorrect compares the answer with the truth")
     func labelledAppleCorrectness() {
-        let ripe = Apple(id: 0, redness: 0.9, size: 0.8)
-        let unripe = Apple(id: 1, redness: 0.1, size: 0.2)
-        #expect(LabelledApple(apple: ripe, saidRipe: true).isCorrect)
-        #expect(!LabelledApple(apple: ripe, saidRipe: false).isCorrect)
-        #expect(LabelledApple(apple: unripe, saidRipe: false).isCorrect)
-        #expect(!LabelledApple(apple: unripe, saidRipe: true).isCorrect)
+        let ripe = Apple(id: 0, redness: 0.9, damage: 0.1)
+        let unripe = Apple(id: 1, redness: 0.1, damage: 0.8)
+        #expect(LabelledApple(apple: ripe, saidBest: true).isCorrect)
+        #expect(!LabelledApple(apple: ripe, saidBest: false).isCorrect)
+        #expect(LabelledApple(apple: unripe, saidBest: false).isCorrect)
+        #expect(!LabelledApple(apple: unripe, saidBest: true).isCorrect)
     }
 
     @Test("Minimum examples is 6")
@@ -140,12 +155,12 @@ struct TeachingSessionTests {
     func labelOne() {
         let batch = defaultBatch()
         var session = TeachingSession(apples: batch)
-        session.label(ripe: true)
-        #expect(session.labelled == [LabelledApple(apple: batch[0], saidRipe: true)])
+        session.label(best: true)
+        #expect(session.labelled == [LabelledApple(apple: batch[0], saidBest: true)])
         #expect(session.currentApple == batch[1])
-        session.label(ripe: false)
-        #expect(session.labelled == [LabelledApple(apple: batch[0], saidRipe: true),
-                                     LabelledApple(apple: batch[1], saidRipe: false)])
+        session.label(best: false)
+        #expect(session.labelled == [LabelledApple(apple: batch[0], saidBest: true),
+                                     LabelledApple(apple: batch[1], saidBest: false)])
         #expect(session.currentApple == batch[2])
         #expect(session.apples == batch)
     }
@@ -155,15 +170,15 @@ struct TeachingSessionTests {
         let batch = defaultBatch()
         var session = TeachingSession(apples: batch)
         for n in 1...12 {
-            session.label(ripe: n.isMultiple(of: 2))
+            session.label(best: n.isMultiple(of: 2))
             #expect(session.labelled.count == n)
             #expect(session.canTrain == (n >= 6), "canTrain wrong after \(n) labels")
             #expect(session.isFinished == (n == 12), "isFinished wrong after \(n) labels")
         }
         #expect(session.currentApple == nil)
         let finished = session
-        session.label(ripe: true)
-        session.label(ripe: false)
+        session.label(best: true)
+        session.label(best: false)
         #expect(session == finished)
         #expect(session.labelled.count == 12)
     }
@@ -171,9 +186,9 @@ struct TeachingSessionTests {
     @Test("AC7: canTrain is false at 5 labels")
     func fiveIsNotEnough() {
         var session = TeachingSession(apples: defaultBatch())
-        for _ in 0..<5 { session.label(ripe: true) }
+        for _ in 0..<5 { session.label(best: true) }
         #expect(!session.canTrain)
-        session.label(ripe: true)
+        session.label(best: true)
         #expect(session.canTrain)
     }
 
@@ -181,16 +196,16 @@ struct TeachingSessionTests {
     func undoLast() {
         let batch = defaultBatch()
         var session = TeachingSession(apples: batch)
-        session.label(ripe: true)
-        session.label(ripe: false)
-        session.label(ripe: true)
+        session.label(best: true)
+        session.label(best: false)
+        session.label(best: true)
         session.undo()
-        #expect(session.labelled == [LabelledApple(apple: batch[0], saidRipe: true),
-                                     LabelledApple(apple: batch[1], saidRipe: false)])
+        #expect(session.labelled == [LabelledApple(apple: batch[0], saidBest: true),
+                                     LabelledApple(apple: batch[1], saidBest: false)])
         #expect(session.currentApple == batch[2])
         // Relabel differently after undo.
-        session.label(ripe: false)
-        #expect(session.labelled.last == LabelledApple(apple: batch[2], saidRipe: false))
+        session.label(best: false)
+        #expect(session.labelled.last == LabelledApple(apple: batch[2], saidBest: false))
     }
 
     @Test("AC8: undo on an empty session changes nothing")
@@ -205,7 +220,7 @@ struct TeachingSessionTests {
     func undoAfterFinish() {
         let batch = defaultBatch()
         var session = TeachingSession(apples: batch)
-        for _ in 0..<12 { session.label(ripe: true) }
+        for _ in 0..<12 { session.label(best: true) }
         session.undo()
         #expect(!session.isFinished)
         #expect(session.currentApple == batch[11])
@@ -221,8 +236,8 @@ struct TeachingSessionTests {
         var session = TeachingSession(apples: batch)
         // Answer apples 0…3 correctly, 4…7 wrongly.
         for i in 0..<8 {
-            let truth = batch[i].isRipe
-            session.label(ripe: i < 4 ? truth : !truth)
+            let truth = batch[i].isBest
+            session.label(best: i < 4 ? truth : !truth)
         }
         #expect(session.mistakeCount == 4)
         session.undo()
@@ -235,8 +250,8 @@ struct TeachingSessionTests {
         var good = TeachingSession(apples: batch)
         var bad = TeachingSession(apples: batch)
         for apple in batch {
-            good.label(ripe: apple.isRipe)
-            bad.label(ripe: !apple.isRipe)
+            good.label(best: apple.isBest)
+            bad.label(best: !apple.isBest)
         }
         #expect(good.mistakeCount == 0)
         #expect(bad.mistakeCount == 12)
@@ -248,7 +263,7 @@ struct TeachingSessionTests {
         let batch = defaultBatch()
         var session = TeachingSession(apples: batch)
         let answers = [true, false, false, true, true, false, true]
-        for answer in answers { session.label(ripe: answer) }
+        for answer in answers { session.label(best: answer) }
         let examples = session.examples
         #expect(examples.count == answers.count)
         for (i, example) in examples.enumerated() {
@@ -262,9 +277,9 @@ struct TeachingSessionTests {
 
     @Test("Wrong labels become bad data in examples (Pip believes the teacher)")
     func wrongLabelsKept() {
-        let apple = Apple(id: 0, redness: 0.95, size: 0.9) // clearly ripe
+        let apple = Apple(id: 0, redness: 0.95, damage: 0.05) // clearly best
         var session = TeachingSession(apples: [apple])
-        session.label(ripe: false)
+        session.label(best: false)
         #expect(session.examples == [TrainingExample(input: [0.95, 0.9], target: [0])])
     }
 }
@@ -286,8 +301,8 @@ struct GameFlowTeachingTests {
     func restartResets() {
         let flow = GameFlow()
         flow.advance()
-        flow.teaching.label(ripe: true)
-        flow.teaching.label(ripe: false)
+        flow.teaching.label(best: true)
+        flow.teaching.label(best: false)
         flow.brain.train(on: flow.teaching.examples, learningRate: 2.0, epochs: 5)
         #expect(flow.teaching.labelled.count == 2)
         #expect(flow.brain != NeuralNetwork(inputCount: 2, hiddenCount: 4, outputCount: 1, seed: 2026))
@@ -301,7 +316,7 @@ struct GameFlowTeachingTests {
     @Test("AC19: labelled examples stay in GameFlow when moving to the train stage")
     func examplesSurviveAdvance() {
         let flow = GameFlow(stage: .teach)
-        for _ in 0..<6 { flow.teaching.label(ripe: true) }
+        for _ in 0..<6 { flow.teaching.label(best: true) }
         let taught = flow.teaching
         flow.advance()
         #expect(flow.stage == .train)

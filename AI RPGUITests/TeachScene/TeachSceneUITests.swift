@@ -183,7 +183,7 @@ final class TeachSceneUITests: XCTestCase {
         XCTAssertTrue(apple.waitForExistence(timeout: 5))
 
         let pattern = NSPredicate(format: "SELF MATCHES %@",
-                                  "^Apple: (green|orange|red), (small|medium|big)$")
+                                  "^Apple: (green|orange|red), (undamaged|a few holes|many holes)$")
         var seenLabels: [String] = [apple.label]
         XCTAssertTrue(pattern.evaluate(with: apple.label), "unexpected apple label: \(apple.label)")
 

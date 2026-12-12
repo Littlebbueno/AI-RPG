@@ -51,9 +51,12 @@ final class NeuronReadabilityUITests: XCTestCase {
     @MainActor
     func testReadoutsExist() {
         launchAtTrain()
-        for id in ["train.brainInput.red", "train.brainInput.size", "train.brainOutput"] {
+        for id in ["train.brainInput.red", "train.brainInput.damage", "train.brainOutput"] {
             XCTAssertTrue(element(id).waitForExistence(timeout: 5), "\(id) missing")
         }
+        XCTAssertFalse(element("train.brainInput.size").exists, "train.brainInput.size must not exist any more")
+        let damageLabel = element("train.brainInput.damage").label
+        XCTAssertTrue(NSPredicate(format: "SELF MATCHES %@", #"^damage \d{1,3}%$"#).evaluate(with: damageLabel), damageLabel)
         XCTAssertEqual(element("train.brain").label, "Pip's brain: 2 inputs, 4 hidden neurons, 1 output")
     }
 
@@ -63,9 +66,9 @@ final class NeuronReadabilityUITests: XCTestCase {
     }
 
     /// The UI test target cannot see app types, so the exact number is checked against the
-    /// colour and size words of the selected card (same cut points: 1/3 and 2/3).
+    /// colour and damage words of the selected card (same cut points: 1/3 and 2/3).
     @MainActor
-    func testRednessAndSizeFollowTheSelectedApple() throws {
+    func testRednessAndDamageFollowTheSelectedApple() throws {
         launchAtTrain()
         var count = 0
         while element("train.example.\(count)").exists { count += 1 }
@@ -74,27 +77,27 @@ final class NeuronReadabilityUITests: XCTestCase {
         for index in 0..<count {
             let card = element("train.example.\(index)")
             card.tap()
-            let words = card.label   // "Apple: orange, medium, taught ..."
+            let words = card.label   // "Apple: orange, a few holes, taught ..."
             func range(_ word: String) -> ClosedRange<Int> {
                 switch word {
-                case "green", "small": return 0...34
-                case "orange", "medium": return 33...67
+                case "green", "undamaged": return 0...34
+                case "orange", "a few holes": return 33...67
                 default: return 66...100
                 }
             }
             let parts = words.dropFirst("Apple: ".count).split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
-            let colour = parts[0], sizeWord = parts[1]
+            let colour = parts[0], damageWord = parts[1]
             let redLabel = element("train.brainInput.red")
-            let sizeLabel = element("train.brainInput.size")
+            let damageLabel = element("train.brainInput.damage")
             XCTAssertTrue(redLabel.waitForExistence(timeout: 5))
             // wait until the readout matches the pattern for this card
             let okRed = NSPredicate(format: "label MATCHES %@", #"^redness \d{1,3}%$"#)
             XCTAssertTrue(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: okRed, object: redLabel)], timeout: 5) == .completed,
                           "card \(index): redness readout format: '\(redLabel.label)'")
             let r = try XCTUnwrap(percent(redLabel.label, prefix: "redness"), "card \(index): \(redLabel.label)")
-            let z = try XCTUnwrap(percent(sizeLabel.label, prefix: "size"), "card \(index): \(sizeLabel.label)")
+            let z = try XCTUnwrap(percent(damageLabel.label, prefix: "damage"), "card \(index): \(damageLabel.label)")
             XCTAssertTrue(range(colour).contains(r), "card \(index) is \(colour): redness readout \(r)%")
-            XCTAssertTrue(range(sizeWord).contains(z), "card \(index) is \(sizeWord): size readout \(z)%")
+            XCTAssertTrue(range(damageWord).contains(z), "card \(index) is \(damageWord): damage readout \(z)%")
             rednessSeen.insert(r)
         }
         XCTAssertGreaterThan(rednessSeen.count, 1, "redness readout never changed between apples")
@@ -130,12 +133,12 @@ final class NeuronReadabilityUITests: XCTestCase {
         launchAtTrain()
         let brain = element("train.brain").frame
         let red = element("train.brainInput.red").frame
-        let size = element("train.brainInput.size").frame
+        let damage = element("train.brainInput.damage").frame
         let output = element("train.brainOutput").frame
-        XCTAssertLessThan(red.midY, size.midY, "redness readout must be above size readout")
+        XCTAssertLessThan(red.midY, damage.midY, "redness readout must be above damage readout")
         XCTAssertLessThan(red.midX, output.midX, "input readouts must be left of the output readout")
-        XCTAssertLessThan(size.midX, output.midX)
-        for (name, f) in [("red", red), ("size", size), ("output", output)] {
+        XCTAssertLessThan(damage.midX, output.midX)
+        for (name, f) in [("red", red), ("damage", damage), ("output", output)] {
             XCTAssertTrue(brain.insetBy(dx: -1, dy: -1).contains(f), "\(name) readout \(f) outside train.brain \(brain)")
         }
     }
