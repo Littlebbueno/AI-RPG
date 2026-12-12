@@ -15,10 +15,10 @@ struct BrainHelpTests {
 
     static let brainLines = [
         "This is my brain! Each dot is a neuron, a tiny part that holds a number.",
-        "Left dots: what I see in a tomato, how red it is and how big it is.",
-        "Middle dots: my thinking. Each one mixes red and size in its own way.",
-        "Right dot: my answer. When it glows, I say ripe!",
-        "Lines are connections. Thicker means stronger. Solid pushes toward ripe, dashed toward not yet.",
+        "Left dots: what I see in a tomato. How red it is, how big it is and how many holes it has.",
+        "Middle dots: my thinking. Each one mixes red, size and holes in its own way.",
+        "Right dot: my answer. When it glows, I say good!",
+        "Lines are connections. Thicker means stronger. Solid pushes toward good, dashed toward bad.",
         "Training changes the lines a little at each step, until my answers match yours.",
     ]
     static let oopsLines = [

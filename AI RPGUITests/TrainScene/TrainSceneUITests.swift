@@ -77,7 +77,7 @@ final class TrainSceneUITests: XCTestCase {
 
     private let examplePattern = NSPredicate(
         format: "SELF MATCHES %@",
-        "^Tomato: (green|orange|red), (small|medium|big), taught (ripe|not yet), Wally (agrees|disagrees)$")
+        "^Tomato: (green|orange|red), (small|medium|big), (no|some|many) holes, taught (good|bad), Wally (agrees|disagrees)$")
 
     // MARK: AC10
 
@@ -108,7 +108,7 @@ final class TrainSceneUITests: XCTestCase {
     func testStaticLabels() throws {
         launchAtTrain()
         XCTAssertEqual(element("train.wally").label, "Wally, a tiny robot")
-        XCTAssertEqual(element("train.brain").label, "Wally's brain: 2 inputs, 4 hidden neurons, 1 output")
+        XCTAssertEqual(element("train.brain").label, "Wally's brain: 3 inputs, 4 hidden neurons, 1 output")
         XCTAssertEqual(element("train.oops").label, "Oops meter")
         XCTAssertTrue(element("train.chart").exists, "train.chart missing")
         let percent = try XCTUnwrap(oopsPercent())
@@ -199,7 +199,7 @@ final class TrainSceneUITests: XCTestCase {
         for i in 0..<7 {
             let label = element("train.example.\(i)").label
             XCTAssertTrue(examplePattern.evaluate(with: label), "unexpected tomato label: \(label)")
-            XCTAssertTrue(label.contains(", taught ripe, "), "tomato \(i) was sorted as Ripe: \(label)")
+            XCTAssertTrue(label.contains(", taught good, "), "tomato \(i) was sorted as Good: \(label)")
         }
     }
 

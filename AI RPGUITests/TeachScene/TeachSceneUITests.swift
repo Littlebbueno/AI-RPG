@@ -14,10 +14,10 @@ final class TeachSceneUITests: XCTestCase {
 
     private let intro = [
         "Beep! I'm Wally. My brain is brand new… it knows nothing yet.",
-        "Can you teach me which tomatoes are ripe?",
-        "Tip: ripe tomatoes are red and big. Drop each tomato in a basket!",
+        "Can you teach me which tomatoes are good?",
+        "Tip: good tomatoes are red, big and have no holes. Drop each tomato in a basket!",
     ]
-    private let askLine = "Ripe or not yet?"
+    private let askLine = "Good or bad?"
     private let enoughLine = "I think I've got enough examples. Let's train!"
 
     override func setUpWithError() throws {
@@ -140,14 +140,14 @@ final class TeachSceneUITests: XCTestCase {
         XCTAssertTrue(waitForLabel(dialogue, intro[0]))
         XCTAssertTrue(ripe.waitForExistence(timeout: 5))
         XCTAssertTrue(notYet.waitForExistence(timeout: 5))
-        XCTAssertEqual(ripe.label, "Ripe")
-        XCTAssertEqual(notYet.label, "Not yet")
+        XCTAssertEqual(ripe.label, "Good")
+        XCTAssertEqual(notYet.label, "Bad")
         XCTAssertTrue(next.exists)
         XCTAssertEqual(next.label, "Next")
 
         for lineIndex in 1...2 {
-            XCTAssertFalse(ripe.isEnabled, "Ripe enabled during intro")
-            XCTAssertFalse(notYet.isEnabled, "Not yet enabled during intro")
+            XCTAssertFalse(ripe.isEnabled, "Good enabled during intro")
+            XCTAssertFalse(notYet.isEnabled, "Bad enabled during intro")
             next.tap()
             XCTAssertTrue(waitForLabel(dialogue, intro[lineIndex]), "intro line \(lineIndex + 1) not shown")
         }
@@ -183,7 +183,7 @@ final class TeachSceneUITests: XCTestCase {
         XCTAssertTrue(tomato.waitForExistence(timeout: 5))
 
         let pattern = NSPredicate(format: "SELF MATCHES %@",
-                                  "^Tomato: (green|orange|red), (small|medium|big)$")
+                                  "^Tomato: (green|orange|red), (small|medium|big), (no|some|many) holes$")
         var seenLabels: [String] = [tomato.label]
         XCTAssertTrue(pattern.evaluate(with: tomato.label), "unexpected tomato label: \(tomato.label)")
 
@@ -276,8 +276,8 @@ final class TeachSceneUITests: XCTestCase {
         }
         XCTAssertTrue(waitForLabel(element("teach.progress"), progress(12)))
         XCTAssertTrue(waitForDisappearance(element("teach.tomato")), "teach.tomato still shown after 12")
-        XCTAssertTrue(waitForEnabled(ripe, false), "Ripe still enabled after 12")
-        XCTAssertTrue(waitForEnabled(notYet, false), "Not yet still enabled after 12")
+        XCTAssertTrue(waitForEnabled(ripe, false), "Good still enabled after 12")
+        XCTAssertTrue(waitForEnabled(notYet, false), "Bad still enabled after 12")
         XCTAssertTrue(button("teach.train").isEnabled)
     }
 

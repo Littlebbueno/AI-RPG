@@ -109,7 +109,7 @@ final class DialogueBarUITests: XCTestCase {
             assertHittable("teach.dialogueNext", "intro tap \(i + 1)")
             next.tap()
         }
-        XCTAssertTrue(waitFor(element("teach.dialogue"), "label == %@", "Ripe or not yet?"), "ask line not shown")
+        XCTAssertTrue(waitFor(element("teach.dialogue"), "label == %@", "Good or bad?"), "ask line not shown")
         assertDialogueBar("teach", "sorting")
         assertHittable("teach.ripe", "sorting")
         assertHittable("teach.notYet", "sorting")

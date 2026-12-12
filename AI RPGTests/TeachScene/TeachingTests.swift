@@ -19,7 +19,7 @@ private func defaultBatch() -> [Tomato] {
 @Suite("Spec 003 · Tomato")
 struct TomatoTests {
 
-    @Test("AC1: truth rule is redness + size > 1.0")
+    @Test("AC1: with no holes the truth rule is redness + size > 1.0")
     func ripeRule() {
         #expect(Tomato(id: 0, redness: 0.8, size: 0.3).isRipe == true)
         #expect(Tomato(id: 0, redness: 0.5, size: 0.5).isRipe == false)
@@ -35,14 +35,14 @@ struct TomatoTests {
         #expect(tomato.id == 7)
         #expect(tomato.redness == 0.25)
         #expect(tomato.size == 0.75)
-        #expect(tomato.features == [0.25, 0.75])
+        #expect(tomato.features == [0.25, 0.75, 0])
     }
 
     @Test("AC2: spoken description examples from the spec")
     func spokenExamples() {
-        #expect(Tomato(id: 0, redness: 0.9, size: 0.2).spokenDescription == "Tomato: red, small")
-        #expect(Tomato(id: 0, redness: 0.1, size: 0.9).spokenDescription == "Tomato: green, big")
-        #expect(Tomato(id: 0, redness: 0.5, size: 0.5).spokenDescription == "Tomato: orange, medium")
+        #expect(Tomato(id: 0, redness: 0.9, size: 0.2).spokenDescription == "Tomato: red, small, no holes")
+        #expect(Tomato(id: 0, redness: 0.1, size: 0.9).spokenDescription == "Tomato: green, big, no holes")
+        #expect(Tomato(id: 0, redness: 0.5, size: 0.5).spokenDescription == "Tomato: orange, medium, no holes")
     }
 
     @Test("AC2: description thresholds at 1/3 and 2/3",
@@ -51,7 +51,7 @@ struct TomatoTests {
             (2.0 / 3.0, "red"), (1.0, "red"),
           ])
     func colourWords(redness: Double, word: String) {
-        #expect(Tomato(id: 0, redness: redness, size: 0.0).spokenDescription == "Tomato: \(word), small")
+        #expect(Tomato(id: 0, redness: redness, size: 0.0).spokenDescription == "Tomato: \(word), small, no holes")
     }
 
     @Test("AC2: size word thresholds at 1/3 and 2/3",
@@ -60,7 +60,42 @@ struct TomatoTests {
             (2.0 / 3.0, "big"), (1.0, "big"),
           ])
     func sizeWords(size: Double, word: String) {
-        #expect(Tomato(id: 0, redness: 1.0, size: size).spokenDescription == "Tomato: red, \(word)")
+        #expect(Tomato(id: 0, redness: 1.0, size: size).spokenDescription == "Tomato: red, \(word), no holes")
+    }
+
+    @Test("Spec 011 AC1: good needs redness + size > 1 and holes < 1/3")
+    func holesRule() {
+        #expect(Tomato(id: 0, redness: 0.9, size: 0.9, holes: 0.1).isRipe)
+        #expect(Tomato(id: 0, redness: 0.9, size: 0.9, holes: 0.33).isRipe)
+        #expect(!Tomato(id: 0, redness: 0.9, size: 0.9, holes: 0.34).isRipe)
+        #expect(!Tomato(id: 0, redness: 0.9, size: 0.9, holes: 0.9).isRipe)
+        #expect(!Tomato(id: 0, redness: 0.2, size: 0.2, holes: 0).isRipe)
+        #expect(!Tomato(id: 0, redness: 0.2, size: 0.2, holes: 0.9).isRipe)
+        #expect(Tomato.holesLimit == 1.0 / 3.0)
+    }
+
+    @Test("Spec 011 AC1: holes defaults to 0 and features is [redness, size, holes]")
+    func holesDefaultAndFeatures() {
+        #expect(Tomato(id: 0, redness: 0.9, size: 0.9).holes == 0)
+        let tomato = Tomato(id: 3, redness: 0.25, size: 0.75, holes: 0.5)
+        #expect(tomato.holes == 0.5)
+        #expect(tomato.features == [0.25, 0.75, 0.5])
+    }
+
+    @Test("Spec 011 AC2: spoken description with holes")
+    func spokenHoles() {
+        #expect(Tomato(id: 0, redness: 0.9, size: 0.9, holes: 0.0).spokenDescription == "Tomato: red, big, no holes")
+        #expect(Tomato(id: 0, redness: 0.5, size: 0.5, holes: 0.5).spokenDescription == "Tomato: orange, medium, some holes")
+        #expect(Tomato(id: 0, redness: 0.1, size: 0.1, holes: 0.9).spokenDescription == "Tomato: green, small, many holes")
+    }
+
+    @Test("Spec 011 AC2: holes word thresholds at 1/3 and 2/3",
+          arguments: [
+            (0.0, "no holes"), (0.33, "no holes"), (1.0 / 3.0, "some holes"), (0.5, "some holes"),
+            (0.66, "some holes"), (2.0 / 3.0, "many holes"), (1.0, "many holes"),
+          ])
+    func holesWords(holes: Double, words: String) {
+        #expect(Tomato(id: 0, redness: 1.0, size: 1.0, holes: holes).spokenDescription == "Tomato: red, big, \(words)")
     }
 }
 
@@ -70,7 +105,11 @@ struct TomatoTests {
 @Suite("Spec 003 · TomatoField teaching batch")
 struct TomatoFieldTests {
 
-    @Test("AC3: 12 clear tomatoes, ids 0…11, exactly 6 ripe", arguments: [UInt64(1), 2, 2026, 0, 99])
+    /// Slot kinds of spec 011, in id order: G good, H beautiful but holey, C clean but wrong colour/size.
+    private static let slots = Array("GHGCGHCGHGCG")
+
+    @Test("Spec 011 AC3: 12 tomatoes, ids 0…11, 6 good, values in [0, 1], margins from the colour line and the holes limit",
+          arguments: [UInt64(1), 2, 2026, 0, 99])
     func batchShape(seed: UInt64) {
         let batch = TomatoField.teachingBatch(seed: seed)
         #expect(batch.count == 12)
@@ -79,8 +118,45 @@ struct TomatoFieldTests {
         for tomato in batch {
             #expect((0.0...1.0).contains(tomato.redness), "redness out of range: \(tomato)")
             #expect((0.0...1.0).contains(tomato.size), "size out of range: \(tomato)")
-            #expect(abs(tomato.redness + tomato.size - 1.0) >= 0.15, "tomato too close to the line: \(tomato)")
+            #expect((0.0...1.0).contains(tomato.holes), "holes out of range: \(tomato)")
+            #expect(abs(tomato.redness + tomato.size - 1.0) >= 0.15, "tomato too close to the colour line: \(tomato)")
+            #expect(abs(tomato.holes - Tomato.holesLimit) >= 0.15 - 1e-12, "tomato too close to the holes limit: \(tomato)")
         }
+    }
+
+    @Test("Spec 011 AC3: slot pattern G H G C G H C G H G C G", arguments: [UInt64(1), 2, 2026, 0, 99])
+    func slotPattern(seed: UInt64) {
+        let batch = TomatoField.teachingBatch(seed: seed)
+        for (tomato, kind) in zip(batch, Self.slots) {
+            let colour = tomato.redness + tomato.size
+            switch kind {
+            case "G":   // good: ripe colour, clean
+                #expect(tomato.isRipe, "slot \(tomato.id) should be good: \(tomato)")
+                #expect(colour > 1 && tomato.holes <= Tomato.holesLimit - 0.15 + 1e-12, "slot \(tomato.id) G: \(tomato)")
+            case "H":   // beautiful but holey
+                #expect(!tomato.isRipe, "slot \(tomato.id) should be bad: \(tomato)")
+                #expect(colour > 1 && tomato.holes >= Tomato.holesLimit + 0.15 - 1e-12, "slot \(tomato.id) H: \(tomato)")
+            default:    // clean but wrong colour or size
+                #expect(!tomato.isRipe, "slot \(tomato.id) should be bad: \(tomato)")
+                #expect(colour < 1 && tomato.holes <= Tomato.holesLimit - 0.15 + 1e-12, "slot \(tomato.id) C: \(tomato)")
+            }
+        }
+    }
+
+    @Test("Spec 011 AC3: seed 2026 starts with the three values from the spec")
+    func seed2026Prefix() {
+        let batch = TomatoField.teachingBatch(seed: 2026)
+        let expected: [(Double, Double, Double)] = [
+            (0.6518054188393808, 0.6866205714479614, 0.15203683835908122),
+            (0.9695485406982934, 0.9023637553636121, 0.7523510408079669),
+            (0.5079353096308274, 0.6893317793052701, 0.12544363733442376),
+        ]
+        for (i, values) in expected.enumerated() {
+            #expect(abs(batch[i].redness - values.0) < 1e-12, "id \(i) redness \(batch[i].redness)")
+            #expect(abs(batch[i].size - values.1) < 1e-12, "id \(i) size \(batch[i].size)")
+            #expect(abs(batch[i].holes - values.2) < 1e-12, "id \(i) holes \(batch[i].holes)")
+        }
+        #expect(batch[0].isRipe && !batch[1].isRipe && batch[2].isRipe)
     }
 
     @Test("AC4: same seed gives equal batches; seeds 1 and 2 differ")
@@ -265,7 +341,7 @@ struct TeachingSessionTests {
         let tomato = Tomato(id: 0, redness: 0.95, size: 0.9) // clearly ripe
         var session = TeachingSession(tomatoes: [tomato])
         session.label(ripe: false)
-        #expect(session.examples == [TrainingExample(input: [0.95, 0.9], target: [0])])
+        #expect(session.examples == [TrainingExample(input: [0.95, 0.9, 0], target: [0])])
     }
 }
 
@@ -279,7 +355,22 @@ struct GameFlowTeachingTests {
     func initialState() {
         let flow = GameFlow()
         #expect(flow.teaching == TeachingSession(tomatoes: TomatoField.teachingBatch(seed: 2026)))
-        #expect(flow.brain == NeuralNetwork(inputCount: 2, hiddenCount: 4, outputCount: 1, seed: 2026))
+        #expect(flow.brain == NeuralNetwork(inputCount: 3, hiddenCount: 4, outputCount: 1, seed: 2026))
+    }
+
+    @Test("Spec 011 AC4: the fresh brain has 3 inputs, 4 hidden neurons and 21 numbers")
+    func freshBrainHasThreeInputs() {
+        let brain = GameFlow().brain
+        #expect(brain.inputCount == 3)
+        #expect(brain.hiddenWeights.count == 4)
+        #expect(brain.hiddenWeights.allSatisfy { $0.count == 3 })
+        #expect(brain.hiddenBiases.count == 4)
+        #expect(brain.outputWeights.count == 1)
+        #expect(brain.outputWeights.allSatisfy { $0.count == 4 })
+        #expect(brain.outputBiases.count == 1)
+        let total = brain.hiddenWeights.reduce(0) { $0 + $1.count } + brain.hiddenBiases.count
+            + brain.outputWeights.reduce(0) { $0 + $1.count } + brain.outputBiases.count
+        #expect(total == 21)
     }
 
     @Test("AC11: restart() resets teaching and brain")
@@ -290,12 +381,12 @@ struct GameFlowTeachingTests {
         flow.teaching.label(ripe: false)
         flow.brain.train(on: flow.teaching.examples, learningRate: 2.0, epochs: 5)
         #expect(flow.teaching.labelled.count == 2)
-        #expect(flow.brain != NeuralNetwork(inputCount: 2, hiddenCount: 4, outputCount: 1, seed: 2026))
+        #expect(flow.brain != NeuralNetwork(inputCount: 3, hiddenCount: 4, outputCount: 1, seed: 2026))
 
         flow.restart()
         #expect(flow.stage == .title)
         #expect(flow.teaching == TeachingSession(tomatoes: TomatoField.teachingBatch(seed: 2026)))
-        #expect(flow.brain == NeuralNetwork(inputCount: 2, hiddenCount: 4, outputCount: 1, seed: 2026))
+        #expect(flow.brain == NeuralNetwork(inputCount: 3, hiddenCount: 4, outputCount: 1, seed: 2026))
     }
 
     @Test("AC19: labelled examples stay in GameFlow when moving to the train stage")

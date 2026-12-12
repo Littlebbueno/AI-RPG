@@ -12,7 +12,7 @@ import Testing
 // MARK: - Helpers
 
 private func wallyBrain() -> NeuralNetwork {
-    NeuralNetwork(inputCount: 2, hiddenCount: 4, outputCount: 1, seed: 2026)
+    NeuralNetwork(inputCount: 3, hiddenCount: 4, outputCount: 1, seed: 2026)
 }
 
 /// Examples from the first `count` tomatoes of a batch, labelled truthfully.
@@ -173,6 +173,16 @@ struct TrainingSessionTests {
         #expect(session.currentLoss < 0.05)
         #expect(session.currentLoss < session.lossHistory[0])
         #expect(session.agreements == Array(repeating: true, count: 6))
+    }
+
+    @Test("Spec 011 AC5: seed-2026 batch, truthful, first 6…12 tomatoes: one round learns them all",
+          arguments: Array(6...12))
+    func oneRoundLearnsEveryPrefix(count: Int) {
+        var session = TrainingSession(network: GameFlow().brain, examples: truthfulExamples(count: count))
+        #expect(session.oopsPercent >= 95, "new network should start with a big oops (\(session.currentLoss))")
+        session.trainRound()
+        #expect(session.accuracy == 1.0, "accuracy after one round with \(count) tomatoes")
+        #expect(session.currentLoss < 0.05, "loss after one round with \(count) tomatoes: \(session.currentLoss)")
     }
 
     @Test("Training a session does not change the network it was created from")

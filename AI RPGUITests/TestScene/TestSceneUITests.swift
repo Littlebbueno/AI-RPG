@@ -14,12 +14,12 @@ final class TestSceneUITests: XCTestCase {
 
     private let startLine = "New tomatoes I've never seen! Let's see what I learned."
     private let perfectLine = "6 of 6! I learned the idea, not just your examples!"
-    private let badDataLine = "This Wally only ever saw red tomatoes. Now it thinks big means ripe!"
+    private let badDataLine = "This Wally never saw a tomato with holes. Now it calls holey ones good!"
     private let wrapLines = [
-        "You trained a real neural network! My brain has 17 numbers, and training nudged them until my guesses got good.",
-        "Good, varied examples matter. A robot that never saw a green tomato gets fooled.",
+        "You trained a real neural network! My brain has 21 numbers, and training nudged them until my guesses got good.",
+        "Good, varied examples matter. A robot that never saw a tomato with holes gets fooled.",
         "Chatbots use the same idea, with billions of numbers, trained on tons of text to guess the next word.",
-        "Your turn! I read a few sentences. Which word comes next? Ripe tomatoes are red and…",
+        "Your turn! I read a few sentences. Which word comes next? Good tomatoes are red and…",
         "The end. Thanks for teaching me!",
     ]
     private let afterWordLine = "\"big\" came next most often in what I read. That's next-word guessing!"
@@ -27,12 +27,12 @@ final class TestSceneUITests: XCTestCase {
 
     /// spokenDescription of Exam.newTomatoes, in order (derived from the spec 003 rule).
     private let newTomatoDescriptions = [
-        "Tomato: red, big",      // 100 (0.90, 0.85)
-        "Tomato: green, big",    // 101 (0.10, 0.75)
-        "Tomato: red, small",    // 102 (0.90, 0.25)
-        "Tomato: green, small",  // 103 (0.20, 0.20)
-        "Tomato: red, medium",   // 104 (0.75, 0.60)
-        "Tomato: orange, small", // 105 (0.40, 0.30)
+        "Tomato: red, big, no holes",     // 100 (0.90, 0.85, 0.00)
+        "Tomato: red, big, many holes",   // 101 (0.85, 0.80, 0.85)
+        "Tomato: red, small, no holes",   // 102 (0.90, 0.25, 0.10)
+        "Tomato: green, small, no holes", // 103 (0.20, 0.20, 0.00)
+        "Tomato: red, medium, no holes",  // 104 (0.75, 0.60, 0.15)
+        "Tomato: red, big, many holes",   // 105 (0.80, 0.90, 0.70)
     ]
 
     override func setUpWithError() throws {
@@ -79,13 +79,13 @@ final class TestSceneUITests: XCTestCase {
 
     /// Splits a card label into (description, says ripe, percent, correct), or nil if malformed.
     private func parseCard(_ label: String) -> (description: String, saysRipe: Bool, percent: Int, correct: Bool)? {
-        let pattern = #"^(Tomato: (?:green|orange|red), (?:small|medium|big))\. Wally says (ripe|not yet), (\d+)% sure\. (Correct|Wrong)$"#
+        let pattern = #"^(Tomato: (?:green|orange|red), (?:small|medium|big), (?:no|some|many) holes?)\. Wally says (good|bad), (\d+)% sure\. (Correct|Wrong)$"#
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let match = regex.firstMatch(in: label, range: NSRange(label.startIndex..., in: label)),
               match.numberOfRanges == 5 else { return nil }
         func group(_ i: Int) -> String { String(label[Range(match.range(at: i), in: label)!]) }
         guard let percent = Int(group(3)) else { return nil }
-        return (group(1), group(2) == "ripe", percent, group(4) == "Correct")
+        return (group(1), group(2) == "good", percent, group(4) == "Correct")
     }
 
     /// Checks six cards with the given prefix and returns how many say Correct.
@@ -206,7 +206,7 @@ final class TestSceneUITests: XCTestCase {
         XCTAssertTrue(waitForLabel(element("test.dialogue"), badDataLine), "dialogue: got \(element("test.dialogue").label)")
 
         let card1 = element("test.badCard.1").label
-        XCTAssertTrue(card1.hasPrefix("Tomato: green, big. Wally says ripe, "), card1)
+        XCTAssertTrue(card1.hasPrefix("Tomato: red, big, many holes. Wally says good, "), card1)
         XCTAssertTrue(card1.hasSuffix("% sure. Wrong"), card1)
         let expected: [(saysRipe: Bool, correct: Bool)] = [
             (true, true), (true, false), (false, false), (false, true), (true, true), (true, false),
@@ -319,9 +319,10 @@ final class TestSceneUITests: XCTestCase {
         for _ in 0..<6 {
             let tomato = element("teach.tomato")
             XCTAssertTrue(tomato.waitForExistence(timeout: 5))
-            // Sort truthfully as far as words tell: red → Ripe, else big → Ripe, otherwise Not yet.
+            // Sort truthfully as far as words tell: red (not small) or orange and big, and no holes → Good, otherwise Bad.
             let label = tomato.label
-            let ripe = label.contains("red") && !label.contains("small") || label.contains("orange, big")
+            let ripe = (label.contains("red") && !label.contains("small") || label.contains("orange, big"))
+                && label.hasSuffix("no holes")
             let basket = button(ripe ? "teach.ripe" : "teach.notYet")
             XCTAssertTrue(waitFor(basket, "enabled == true"))
             basket.tap()
