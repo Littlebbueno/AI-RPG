@@ -109,15 +109,15 @@ final class DialogueBarUITests: XCTestCase {
             assertHittable("teach.dialogueNext", "intro tap \(i + 1)")
             next.tap()
         }
-        XCTAssertTrue(waitFor(element("teach.dialogue"), "label == %@", "Ripe or not yet?"), "ask line not shown")
+        XCTAssertTrue(waitFor(element("teach.dialogue"), "label == %@", "Best apple, or not?"), "ask line not shown")
         assertDialogueBar("teach", "sorting")
-        assertHittable("teach.ripe", "sorting")
-        assertHittable("teach.notYet", "sorting")
+        assertHittable("teach.best", "sorting")
+        assertHittable("teach.notBest", "sorting")
 
-        let ripe = button("teach.ripe")
-        let notYet = button("teach.notYet")
+        let best = button("teach.best")
+        let notBest = button("teach.notBest")
         for i in 0..<6 {
-            let basket = i.isMultiple(of: 2) ? ripe : notYet
+            let basket = i.isMultiple(of: 2) ? best : notBest
             XCTAssertTrue(waitFor(basket, "enabled == true"), "basket disabled while sorting")
             basket.tap()
         }
@@ -127,7 +127,7 @@ final class DialogueBarUITests: XCTestCase {
         assertHittable("teach.undo", "6 apples sorted")
 
         for i in 6..<12 {
-            let basket = i.isMultiple(of: 2) ? ripe : notYet
+            let basket = i.isMultiple(of: 2) ? best : notBest
             XCTAssertTrue(waitFor(basket, "enabled == true"), "basket disabled while sorting")
             basket.tap()
         }
@@ -189,13 +189,13 @@ final class DialogueBarUITests: XCTestCase {
         }
         XCTAssertTrue(waitFor(element("wrap.dialogue"), "label BEGINSWITH %@", "Your turn! I read a few sentences."),
                       "word line not shown")
-        for word in ["big", "shiny", "sour"] {
+        for word in ["clean", "shiny", "sour"] {
             assertHittable("wrap.word.\(word)", "word line")
         }
         assertDialogueBar("wrap", "word line")
 
-        button("wrap.word.big").tap()
-        XCTAssertTrue(waitFor(element("wrap.dialogue"), "label BEGINSWITH %@", "\"big\" came next"),
+        button("wrap.word.clean").tap()
+        XCTAssertTrue(waitFor(element("wrap.dialogue"), "label BEGINSWITH %@", "\"clean\" came next"),
                       "line after the word tap not shown")
         assertDialogueBar("wrap", "after the word tap")
         assertHittable("wrap.next", "after the word tap")

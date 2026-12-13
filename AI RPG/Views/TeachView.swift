@@ -1,15 +1,15 @@
 import SwiftUI
 
-/// Teach scene: Pip meets the apples and the player sorts them into "Ripe" / "Not yet".
+/// Teach scene: Pip meets the apples and the player sorts them into "Best" / "Not best".
 struct TeachView: View {
     @Bindable var flow: GameFlow
 
     static let introLines = [
         "Beep! I'm Pip. My brain is brand new… it knows nothing yet.",
-        "Can you teach me which apples are ripe? I only see two numbers: how red and how damaged.",
-        "Tip: ripe apples are red and undamaged. Drop each apple in a basket!",
+        "Help me pick only the best apples! I see two numbers: how red and how damaged.",
+        "Tip: the best apples are red and undamaged. Drop each apple in a basket!",
     ]
-    static let askLine = "Ripe or not yet?"
+    static let askLine = "Best apple, or not?"
     static let readyLine = "I think I've got enough examples. Let's train!"
 
     @State private var introIndex = 0
@@ -124,20 +124,20 @@ struct TeachView: View {
     private func baskets(compact: Bool) -> some View {
         let enabled = !inIntro && !session.isFinished
         return HStack(spacing: AIRPGTheme.Spacing.m) {
-            BasketButton(title: "Ripe", container: PixelArt.basket,
+            BasketButton(title: "Best", container: PixelArt.basket,
                          sorted: session.labelled.filter(\.saidBest).map(\.apple),
-                         compact: compact) { sort(ripe: true) }
-                .accessibilityIdentifier("teach.ripe")
-            BasketButton(title: "Not yet", container: PixelArt.crate,
+                         compact: compact) { sort(best: true) }
+                .accessibilityIdentifier("teach.best")
+            BasketButton(title: "Not best", container: PixelArt.crate,
                          sorted: session.labelled.filter { !$0.saidBest }.map(\.apple),
-                         compact: compact) { sort(ripe: false) }
-                .accessibilityIdentifier("teach.notYet")
+                         compact: compact) { sort(best: false) }
+                .accessibilityIdentifier("teach.notBest")
         }
         .disabled(!enabled)
     }
 
-    private func sort(ripe: Bool) {
-        flow.teaching.label(best: ripe)
+    private func sort(best: Bool) {
+        flow.teaching.label(best: best)
     }
 
     // MARK: Undo / Train

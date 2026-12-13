@@ -110,7 +110,7 @@ final class NeuronReadabilityUITests: XCTestCase {
         launchAtTrain()
         element("train.example.0").tap()
         let out = element("train.brainOutput")
-        let format = NSPredicate(format: "label MATCHES %@", #"^ripe\? \d{1,3}%$"#)
+        let format = NSPredicate(format: "label MATCHES %@", #"^best\? \d{1,3}%$"#)
         XCTAssertTrue(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: format, object: out)], timeout: 5) == .completed,
                       "output readout format: '\(out.label)'")
         let before = out.label

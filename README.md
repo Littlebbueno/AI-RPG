@@ -1,7 +1,7 @@
 # Pip Learns: a test of OpenBot agent orchestration
 
 **Pip Learns** is a short pixel-art game for iPhone and iPad. You teach a tiny
-robot, Pip, which apples are ripe. Pip's brain is a real, tiny neural network
+robot, Pip, which apples are the best: red and undamaged. Pip's brain is a real, tiny neural network
 that runs on the device. As you play, you learn the basics of how neural networks
 learn, and how chatbots (LLMs) use the same idea to guess the next word. It is
 built in the spirit of a Swift Student Challenge entry: about 3 minutes long,

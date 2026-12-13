@@ -14,15 +14,15 @@ final class TestSceneUITests: XCTestCase {
 
     private let startLine = "New apples I've never seen! Let's see what I learned."
     private let perfectLine = "6 of 6! I learned the idea, not just your examples!"
-    private let badDataLine = "This Pip only ever saw red apples. Now it thinks big means ripe!"
+    private let badDataLine = "This Pip only ever saw red apples. Now it thinks any clean apple is best!"
     private let wrapLines = [
         "You trained a real neural network! My brain has 17 numbers, and training nudged them until my guesses got good.",
         "Good, varied examples matter. A robot that never saw a green apple gets fooled.",
         "Chatbots use the same idea, with billions of numbers, trained on tons of text to guess the next word.",
-        "Your turn! I read a few sentences. Which word comes next? Ripe apples are red and…",
+        "Your turn! I read a few sentences. Which word comes next? Best apples are red and…",
         "The end. Thanks for teaching me!",
     ]
-    private let afterWordLine = "\"big\" came next most often in what I read. That's next-word guessing!"
+    private let afterWordLine = "\"clean\" came next most often in what I read. That's next-word guessing!"
     private let teachIntro1 = "Beep! I'm Pip. My brain is brand new… it knows nothing yet."
 
     /// spokenDescription of Exam.newApples, in order (derived from the spec 003 rule).
@@ -77,15 +77,15 @@ final class TestSceneUITests: XCTestCase {
         XCTAssertTrue(element("test.screen").waitForExistence(timeout: 10), "test.screen not shown")
     }
 
-    /// Splits a card label into (description, says ripe, percent, correct), or nil if malformed.
-    private func parseCard(_ label: String) -> (description: String, saysRipe: Bool, percent: Int, correct: Bool)? {
-        let pattern = #"^(Apple: (?:green|orange|red), (?:undamaged|a few holes|many holes))\. Pip says (ripe|not yet), (\d+)% sure\. (Correct|Wrong)$"#
+    /// Splits a card label into (description, says best, percent, correct), or nil if malformed.
+    private func parseCard(_ label: String) -> (description: String, saysBest: Bool, percent: Int, correct: Bool)? {
+        let pattern = #"^(Apple: (?:green|orange|red), (?:undamaged|a few holes|many holes))\. Pip says (best|not best), (\d+)% sure\. (Correct|Wrong)$"#
         guard let regex = try? NSRegularExpression(pattern: pattern),
               let match = regex.firstMatch(in: label, range: NSRange(label.startIndex..., in: label)),
               match.numberOfRanges == 5 else { return nil }
         func group(_ i: Int) -> String { String(label[Range(match.range(at: i), in: label)!]) }
         guard let percent = Int(group(3)) else { return nil }
-        return (group(1), group(2) == "ripe", percent, group(4) == "Correct")
+        return (group(1), group(2) == "best", percent, group(4) == "Correct")
     }
 
     /// Checks six cards with the given prefix and returns how many say Correct.
@@ -101,8 +101,8 @@ final class TestSceneUITests: XCTestCase {
             }
             XCTAssertEqual(parsed.description, newAppleDescriptions[i], "\(prefix).\(i) apple", file: file, line: line)
             XCTAssertTrue((50...100).contains(parsed.percent), "\(prefix).\(i) percent \(parsed.percent)", file: file, line: line)
-            let isRipe = [true, false, false, false, true, false][i]
-            XCTAssertEqual(parsed.correct, parsed.saysRipe == isRipe,
+            let isBest = [true, false, false, false, true, false][i]
+            XCTAssertEqual(parsed.correct, parsed.saysBest == isBest,
                            "\(prefix).\(i) Correct/Wrong does not match what Pip says: \(card.label)", file: file, line: line)
             if parsed.correct { correct += 1 }
         }
@@ -135,7 +135,7 @@ final class TestSceneUITests: XCTestCase {
 
     /// From wrap line 1, steps to line 4, taps a word, and steps to line 5.
     @MainActor
-    private func walkWrap(tapping word: String = "big", file: StaticString = #filePath, line: UInt = #line) {
+    private func walkWrap(tapping word: String = "clean", file: StaticString = #filePath, line: UInt = #line) {
         let next = button("wrap.next")
         let dialogue = element("wrap.dialogue")
         for i in 1...3 {
@@ -206,14 +206,14 @@ final class TestSceneUITests: XCTestCase {
         XCTAssertTrue(waitForLabel(element("test.dialogue"), badDataLine), "dialogue: got \(element("test.dialogue").label)")
 
         let card1 = element("test.badCard.1").label
-        XCTAssertTrue(card1.hasPrefix("Apple: red, many holes. Pip says not yet, "), card1)
+        XCTAssertTrue(card1.hasPrefix("Apple: red, many holes. Pip says not best, "), card1)
         XCTAssertTrue(card1.hasSuffix("% sure. Correct"), card1)
-        let expected: [(saysRipe: Bool, correct: Bool)] = [
+        let expected: [(saysBest: Bool, correct: Bool)] = [
             (true, true), (false, true), (true, false), (false, true), (true, true), (true, false),
         ]
         for (i, exp) in expected.enumerated() {
             let parsed = try XCTUnwrap(parseCard(element("test.badCard.\(i)").label))
-            XCTAssertEqual(parsed.saysRipe, exp.saysRipe, "Unvaried Pip on card \(i)")
+            XCTAssertEqual(parsed.saysBest, exp.saysBest, "Unvaried Pip on card \(i)")
             XCTAssertEqual(parsed.correct, exp.correct, "Unvaried Pip correct on card \(i)")
         }
         // The real Pip's cards and score stay.
@@ -253,23 +253,23 @@ final class TestSceneUITests: XCTestCase {
             next.tap()
         }
         XCTAssertTrue(waitForLabel(element("wrap.dialogue"), wrapLines[3]))
-        for word in ["big", "shiny", "sour"] {
+        for word in ["clean", "shiny", "sour"] {
             let b = button("wrap.word.\(word)")
             XCTAssertTrue(b.waitForExistence(timeout: 5), "wrap.word.\(word) missing")
             XCTAssertEqual(b.label, word)
         }
-        XCTAssertEqual(element("wrap.bar.big").value as? String, "50%")
+        XCTAssertEqual(element("wrap.bar.clean").value as? String, "50%")
         XCTAssertEqual(element("wrap.bar.shiny").value as? String, "25%")
         XCTAssertEqual(element("wrap.bar.sour").value as? String, "25%")
         XCTAssertFalse(next.exists && next.isHittable, "wrap.next visible before a word is tapped")
 
-        // Tapping any word (not the top one) still names "big".
+        // Tapping any word (not the top one) still names "clean".
         button("wrap.word.sour").tap()
         XCTAssertTrue(waitForLabel(element("wrap.dialogue"), afterWordLine),
                       "got \(element("wrap.dialogue").label)")
         XCTAssertTrue(next.waitForExistence(timeout: 5), "wrap.next not shown after tapping a word")
         XCTAssertTrue(next.isHittable)
-        XCTAssertEqual(element("wrap.bar.big").value as? String, "50%")
+        XCTAssertEqual(element("wrap.bar.clean").value as? String, "50%")
     }
 
     // MARK: AC15
@@ -319,10 +319,10 @@ final class TestSceneUITests: XCTestCase {
         for _ in 0..<6 {
             let apple = element("teach.apple")
             XCTAssertTrue(apple.waitForExistence(timeout: 5))
-            // Sort truthfully as far as words tell: red and undamaged → Ripe, otherwise Not yet.
+            // Sort truthfully as far as words tell: red and undamaged → Best, otherwise Not best.
             let label = apple.label
-            let ripe = label.contains("red") && label.contains("undamaged")
-            let basket = button(ripe ? "teach.ripe" : "teach.notYet")
+            let best = label.contains("red") && label.contains("undamaged")
+            let basket = button(best ? "teach.best" : "teach.notBest")
             XCTAssertTrue(waitFor(basket, "enabled == true"))
             basket.tap()
         }

@@ -271,8 +271,8 @@ final class OopsHelpUITests: XCTestCase {
             XCTAssertTrue(waitFor(wrapNext, "hittable == true"), "wrap.next missing")
             wrapNext.tap()
         }
-        let word = button("wrap.word.big")
-        XCTAssertTrue(word.waitForExistence(timeout: 5), "wrap.word.big missing")
+        let word = button("wrap.word.clean")
+        XCTAssertTrue(word.waitForExistence(timeout: 5), "wrap.word.clean missing")
         word.tap()
         XCTAssertTrue(waitFor(wrapNext, "hittable == true"), "wrap.next missing after the word")
         wrapNext.tap()
@@ -288,10 +288,10 @@ final class OopsHelpUITests: XCTestCase {
             XCTAssertTrue(teachNext.waitForExistence(timeout: 5), "teach.dialogueNext missing")
             teachNext.tap()
         }
-        let ripe = button("teach.ripe")
+        let best = button("teach.best")
         for _ in 0..<6 {
-            XCTAssertTrue(waitFor(ripe, "enabled == true"), "teach.ripe disabled")
-            ripe.tap()
+            XCTAssertTrue(waitFor(best, "enabled == true"), "teach.best disabled")
+            best.tap()
         }
         let teachTrain = button("teach.train")
         XCTAssertTrue(waitFor(teachTrain, "enabled == true"), "teach.train not enabled")
