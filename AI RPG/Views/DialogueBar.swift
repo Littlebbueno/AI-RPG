@@ -109,7 +109,9 @@ struct DialogueBar<Accessory: View>: View {
     private var largeContent: some View {
         VStack(alignment: .trailing, spacing: AIRPGTheme.Spacing.xs) {
             BubbleScroll(maxHeight: textViewport) { dialogueText }
-                .accessibilityElement(children: .combine)
+                // The scroll view would swallow the text: expose it as the label, like the default bubble does.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(dialogue)
                 .accessibilityIdentifier(dialogueIdentifier)
             accessory()
         }
