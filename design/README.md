@@ -417,3 +417,34 @@ oops 5/5, bad data 4, wrap line 4 5, picked 4. Brain line 2 fills the bubble exa
 - `PixelScale.text` (4) and `.icon` (3) do not change.
 - The longest labels at scale 2: `TEST PIP` 94 pt and `NOT BEST` 90 pt wide, so they fit every
   button on iPhone SE with no wrap.
+
+## 16. Large text, AX5 (spec 016)
+
+References: `screens/12-ax5-{title,teach,train,train-help,test,test-baddata,wrap}.png`, made by
+`tools/build_ax5.py` on iPhone SE (375 x 667) at AX5. Each sheet: round 5 default capture (unchanged)
+| AX5 top | AX5 scrolled to the end. **Default sizes do not change at all.** Only `isAccessibilitySize` changes the layout.
+
+**Tokens** (`AIRPGTheme.swift`):
+- `Typography.pixelTextMaxScale = 1.5`: pixel labels grow in whole pixels only (button 2 -> 3, text 4 -> 6).
+- `LargeText.pipScalePhone = 4`, `pipScalePad = 8`: Pip in the dialogue bar.
+  `DialogueLayout.pipScale(_:accessibilitySize:)` returns these.
+- `LargeText.bubbleMaxFraction = 0.42` (spec cap 45 %). Snap the text viewport to whole lines
+  (no half-cut line), scroll the text, show a thin dusk scroll indicator.
+  The next arrow (44 x 44) gets its own row at the bottom right of the bubble, so text never runs under it.
+- `Layout.accessibilityMargin = 16`. `LargeText.titleHeroScale = 8`.
+
+**Every screen at AX sizes:**
+- The scene scrolls vertically. The action buttons (Undo / Train Pip, Train / Test Pip, Next)
+  are pinned just above the dialogue bar, so they never scroll away.
+- Text wraps, never truncates (`lineLimit(nil)`, `fixedSize(horizontal: false, vertical: true)`).
+- **Title:** logo shrinks to fit the width; tagline wraps; hero Pip at 8; Start and footer under it (scroll).
+- **Teach:** apple at teach size; baskets side by side with the label under the basket;
+  progress squares, then the progress text wrapping under them.
+- **Train:** the diagram has no text labels inside; the readouts move to **one column** under it
+  (part titles What Pip sees / Thinking / Answer in lavender, values in yellow). Legend: one item per line.
+  Example cards wrap. **Oops panel stacked:** OOPS + ?, full-width meter, percent on its own line,
+  caption, steps, chart. Nothing overlaps.
+- **Test:** answer cards in **one column** (apple left, answer + "% sure" right, mark under the apple).
+  Unvaried Pip mini cards become rows (apple, mark, word). The "What if my examples were bad?" button grows with its text.
+- **Wrap-up:** each word panel stacks the pixel word, then the bar + percent.
+- iPad: same rules; content stays capped at `maxContentWidth`.

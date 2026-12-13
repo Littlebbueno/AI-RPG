@@ -59,6 +59,23 @@ nonisolated enum AIRPGTheme {
         static let buttonHeight: CGFloat = 56
         /// Content is centred and capped on iPad.
         static let maxContentWidth: CGFloat = 560
+        /// Spec 016: side margin at accessibility text sizes (default sizes keep their margins).
+        static let accessibilityMargin: CGFloat = 16
+    }
+
+    // MARK: Large text (spec 016)
+    /// Values for Dynamic Type accessibility sizes (AX1...AX5). Default sizes do not change.
+    enum LargeText {
+        /// Pip in the dialogue bar at accessibility sizes. Phone: 4 (default bar keeps its size).
+        static let pipScalePhone: CGFloat = 4
+        /// iPad keeps a bigger Pip at accessibility sizes.
+        static let pipScalePad: CGFloat = 8
+        /// The speech bubble is at most this share of the screen height (spec cap: 45 %).
+        /// Snap the text viewport to whole lines; the text scrolls with an indicator,
+        /// and the next arrow sits in its own row so it is never covered.
+        static let bubbleMaxFraction: CGFloat = 0.42
+        /// Hero Pip on the title at accessibility sizes (phone).
+        static let titleHeroScale: CGFloat = 8
     }
 
     // MARK: Typography
@@ -72,6 +89,9 @@ nonisolated enum AIRPGTheme {
         static let caption = Font.system(.caption, design: .rounded).weight(.semibold)
         /// Numbers that change during training (oops value, accuracy).
         static let number = Font.system(.headline, design: .rounded).weight(.bold).monospacedDigit()
+        /// Spec 016: pixel-font labels (PixelText) may grow with Dynamic Type up to this factor,
+        /// rounded to whole pixels: button labels 2 -> 3, text 4 -> 6. Never more, so they stay crisp.
+        static let pixelTextMaxScale: CGFloat = 1.5
     }
 
     // MARK: Motion
