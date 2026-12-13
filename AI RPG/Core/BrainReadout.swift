@@ -21,7 +21,7 @@ nonisolated enum BrainReadout {
         Int((clamp(value) * 100).rounded())
     }
 
-    /// "redness 50%", "size 70%", "ripe? 12%".
+    /// "redness 50%", "damage 70%", "ripe? 12%".
     static func inputText(name: String, value: Double) -> String {
         "\(name) \(percent(value))%"
     }

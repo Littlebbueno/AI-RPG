@@ -6,8 +6,8 @@ struct TeachView: View {
 
     static let introLines = [
         "Beep! I'm Pip. My brain is brand new… it knows nothing yet.",
-        "Can you teach me which apples are ripe? I only see two numbers: how red and how big.",
-        "Tip: ripe apples are red and big. Drop each apple in a basket!",
+        "Can you teach me which apples are ripe? I only see two numbers: how red and how damaged.",
+        "Tip: ripe apples are red and undamaged. Drop each apple in a basket!",
     ]
     static let askLine = "Ripe or not yet?"
     static let readyLine = "I think I've got enough examples. Let's train!"
@@ -81,8 +81,8 @@ struct TeachView: View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
             if let apple = session.currentApple {
-                PixelSpriteView(sprite: PixelArt.apple(redness: apple.redness),
-                                pixelSize: AIRPGTheme.AppleScale.forSize(apple.size))
+                PixelSpriteView(sprite: PixelArt.apple(redness: apple.redness, damage: apple.damage),
+                                pixelSize: AIRPGTheme.AppleScale.teach)
                     .accessibilityElement()
                     .accessibilityLabel(apple.spokenDescription)
                     .accessibilityAddTraits(.isImage)
@@ -125,11 +125,11 @@ struct TeachView: View {
         let enabled = !inIntro && !session.isFinished
         return HStack(spacing: AIRPGTheme.Spacing.m) {
             BasketButton(title: "Ripe", container: PixelArt.basket,
-                         sorted: session.labelled.filter(\.saidRipe).map(\.apple),
+                         sorted: session.labelled.filter(\.saidBest).map(\.apple),
                          compact: compact) { sort(ripe: true) }
                 .accessibilityIdentifier("teach.ripe")
             BasketButton(title: "Not yet", container: PixelArt.crate,
-                         sorted: session.labelled.filter { !$0.saidRipe }.map(\.apple),
+                         sorted: session.labelled.filter { !$0.saidBest }.map(\.apple),
                          compact: compact) { sort(ripe: false) }
                 .accessibilityIdentifier("teach.notYet")
         }
@@ -137,7 +137,7 @@ struct TeachView: View {
     }
 
     private func sort(ripe: Bool) {
-        flow.teaching.label(ripe: ripe)
+        flow.teaching.label(best: ripe)
     }
 
     // MARK: Undo / Train
@@ -183,7 +183,7 @@ private struct BasketButton: View {
                     PixelSpriteView(sprite: container, pixelSize: containerScale)
                     HStack(spacing: -AIRPGTheme.PixelScale.unit * 2) {
                         ForEach(sorted.suffix(3)) { apple in
-                            PixelSpriteView(sprite: PixelArt.apple(redness: apple.redness),
+                            PixelSpriteView(sprite: PixelArt.apple(redness: apple.redness, damage: apple.damage),
                                             pixelSize: AIRPGTheme.PixelScale.icon)
                         }
                     }

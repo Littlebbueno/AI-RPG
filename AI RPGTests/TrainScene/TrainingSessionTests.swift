@@ -19,7 +19,7 @@ private func pipBrain() -> NeuralNetwork {
 private func truthfulExamples(seed: UInt64 = Orchard.defaultTeachingSeed, count: Int = 6) -> [TrainingExample] {
     var session = TeachingSession(apples: Orchard.teachingBatch(seed: seed))
     for _ in 0..<count {
-        session.label(ripe: session.currentApple!.isRipe)
+        session.label(best: session.currentApple!.isBest)
     }
     return session.examples
 }
@@ -149,8 +149,8 @@ struct TrainingSessionTests {
         // Mix correct and wrong labels so both true and false agreements can appear.
         var teaching = TeachingSession(apples: Orchard.teachingBatch(seed: 2))
         for i in 0..<10 {
-            let truth = teaching.currentApple!.isRipe
-            teaching.label(ripe: i % 3 == 0 ? !truth : truth)
+            let truth = teaching.currentApple!.isBest
+            teaching.label(best: i % 3 == 0 ? !truth : truth)
         }
         var session = TrainingSession(network: pipBrain(), examples: teaching.examples)
         for _ in 0..<3 {
@@ -220,7 +220,7 @@ struct GameFlowTrainingTests {
     @Test("AC8: beginTraining with 8 labels uses exactly those 8 examples")
     func beginWithEight() throws {
         let flow = GameFlow(stage: .teach)
-        for i in 0..<8 { flow.teaching.label(ripe: i.isMultiple(of: 2)) } // some may be wrong: kept as taught
+        for i in 0..<8 { flow.teaching.label(best: i.isMultiple(of: 2)) } // some may be wrong: kept as taught
         let taught = flow.teaching.examples
         flow.beginTraining()
         let training = try #require(flow.training)
@@ -234,15 +234,15 @@ struct GameFlowTrainingTests {
     func beginWithTwo() throws {
         let flow = GameFlow(stage: .teach)
         let batch = flow.teaching.apples
-        flow.teaching.label(ripe: !batch[0].isRipe) // wrong on purpose
-        flow.teaching.label(ripe: batch[1].isRipe)
+        flow.teaching.label(best: !batch[0].isBest) // wrong on purpose
+        flow.teaching.label(best: batch[1].isBest)
         flow.beginTraining()
 
         #expect(flow.teaching.labelled.count == 6)
-        #expect(flow.teaching.labelled[0] == LabelledApple(apple: batch[0], saidRipe: !batch[0].isRipe))
-        #expect(flow.teaching.labelled[1] == LabelledApple(apple: batch[1], saidRipe: batch[1].isRipe))
+        #expect(flow.teaching.labelled[0] == LabelledApple(apple: batch[0], saidBest: !batch[0].isBest))
+        #expect(flow.teaching.labelled[1] == LabelledApple(apple: batch[1], saidBest: batch[1].isBest))
         for i in 2..<6 {
-            #expect(flow.teaching.labelled[i] == LabelledApple(apple: batch[i], saidRipe: batch[i].isRipe))
+            #expect(flow.teaching.labelled[i] == LabelledApple(apple: batch[i], saidBest: batch[i].isBest))
         }
         let training = try #require(flow.training)
         #expect(training.examples == flow.teaching.examples)
@@ -262,7 +262,7 @@ struct GameFlowTrainingTests {
     @Test("Advancing into .train begins training automatically")
     func advanceBeginsTraining() throws {
         let flow = GameFlow(stage: .teach)
-        for _ in 0..<7 { flow.teaching.label(ripe: true) }
+        for _ in 0..<7 { flow.teaching.label(best: true) }
         flow.advance()
         #expect(flow.stage == .train)
         let training = try #require(flow.training)

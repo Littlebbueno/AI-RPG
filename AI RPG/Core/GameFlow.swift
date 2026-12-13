@@ -70,7 +70,7 @@ final class GameFlow {
     /// first labels the next apples truthfully until there are exactly `minimumExamples`.
     func beginTraining() {
         while teaching.labelled.count < TeachingSession.minimumExamples, let apple = teaching.currentApple {
-            teaching.label(ripe: apple.isRipe)
+            teaching.label(best: apple.isBest)
         }
         training = TrainingSession(network: brain, examples: teaching.examples)
     }

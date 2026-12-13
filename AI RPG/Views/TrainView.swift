@@ -139,8 +139,8 @@ struct TrainView: View {
                     let taughtRipe = session.examples[index].target[0] >= 0.5
                     let description = index < labelled.count ? labelled[index].apple.spokenDescription : "Apple"
                     let redness = session.examples[index].input[0]
-                    let size = session.examples[index].input[1]
-                    ExampleCard(redness: redness, size: size, agrees: agreements[index], selected: index == selected,
+                    let damage = session.examples[index].input[1]
+                    ExampleCard(redness: redness, damage: damage, agrees: agreements[index], selected: index == selected,
                                 width: cardWidth, compact: compact) {
                         selected = index
                     }
@@ -339,8 +339,8 @@ private struct BrainPanel: View {
                         width: layout.inputReadoutWidth, identifier: "train.brainInput.red")
                     .position(x: layout.inputs[0].x - neuronSize / 2 - readoutGap - layout.inputReadoutWidth / 2,
                               y: layout.inputs[0].y)
-                readout(name: "size", value: input[1], part: .inputs, alignment: .trailing,
-                        width: layout.inputReadoutWidth, identifier: "train.brainInput.size")
+                readout(name: "damage", value: input[1], part: .inputs, alignment: .trailing,
+                        width: layout.inputReadoutWidth, identifier: "train.brainInput.damage")
                     .position(x: layout.inputs[1].x - neuronSize / 2 - readoutGap - layout.inputReadoutWidth / 2,
                               y: layout.inputs[1].y)
                 readout(name: "ripe?", value: output[0], part: .output, alignment: .leading,
@@ -608,7 +608,7 @@ private struct Halo: View {
 /// One taught apple with Pip's agreement badge (✓ / ✗ by shape). Tap to select.
 private struct ExampleCard: View {
     let redness: Double
-    let size: Double
+    let damage: Double
     let agrees: Bool
     let selected: Bool
     let width: CGFloat
@@ -620,9 +620,9 @@ private struct ExampleCard: View {
         let spriteScale: CGFloat = width >= 56 ? 4 : 3
         Button(action: action) {
             VStack(spacing: u) {
-                // Fixed 48 pt slot: small, medium and big apples all stand on the same baseline (spec 011).
-                PixelSpriteView(sprite: PixelArt.apple(redness: redness),
-                                pixelSize: AIRPGTheme.AppleScale.forExample(size))
+                // Fixed 48 pt slot: every apple stands on the same baseline (spec 011).
+                PixelSpriteView(sprite: PixelArt.apple(redness: redness, damage: damage),
+                                pixelSize: AIRPGTheme.AppleScale.example)
                     .frame(height: AIRPGTheme.AppleScale.exampleSlot, alignment: .bottom)
                 PixelSpriteView(sprite: agrees ? PixelArt.markYes : PixelArt.markNo, pixelSize: spriteScale)
             }

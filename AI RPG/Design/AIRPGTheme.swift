@@ -144,28 +144,17 @@ nonisolated enum AIRPGTheme {
     }
 
     // MARK: Apples
-    /// Apple size is shown by integer sprite scale (12 px apple), same buckets as
-    /// Apple.spokenDescription: small < 1/3, medium < 2/3, else big.
+    /// Every apple is drawn at one fixed integer sprite scale per place (12 px apple); apples no longer vary in size.
+    /// Order: teach >= card >= miniCard >= example >= 2.
     enum AppleScale {
-        static let small: CGFloat = 6    // 72 pt
-        static let medium: CGFloat = 8   // 96 pt
-        static let big: CGFloat = 10     // 120 pt
-        static func forSize(_ size: Double) -> CGFloat {
-            size < 1.0 / 3.0 ? small : (size < 2.0 / 3.0 ? medium : big)
-        }
-        /// Test scene cards (spec 005): 48 / 60 / 72 pt apples on 116 pt cards.
-        static func forCard(_ size: Double) -> CGFloat {
-            size < 1.0 / 3.0 ? 4 : (size < 2.0 / 3.0 ? 5 : 6)
-        }
-        /// Small "Unvaried Pip" cards: 24 / 36 / 48 pt apples on 56 pt cards.
-        static func forMiniCard(_ size: Double) -> CGFloat {
-            size < 1.0 / 3.0 ? 2 : (size < 2.0 / 3.0 ? 3 : 4)
-        }
-        /// Train example cards (spec 011): 24 / 36 / 48 pt apples (12 px sprite at scale 2 / 3 / 4).
-        /// Same buckets as Apple.spokenDescription: small < 1/3, medium < 2/3, else big.
-        static func forExample(_ size: Double) -> CGFloat {
-            size < 1.0 / 3.0 ? 2 : (size < 2.0 / 3.0 ? 3 : 4)
-        }
+        /// Teach scene: 96 pt apple.
+        static let teach: CGFloat = 8
+        /// Test scene cards (spec 005): 60 pt apples on 116 pt cards.
+        static let card: CGFloat = 5
+        /// Small "Unvaried Pip" cards: 36 pt apples on 56 pt cards.
+        static let miniCard: CGFloat = 3
+        /// Train example cards (spec 011): 36 pt apples.
+        static let example: CGFloat = 3
         /// Height of the fixed slot that holds an example card's apple, so every apple stands on one baseline.
         static let exampleSlot: CGFloat = 48
     }
