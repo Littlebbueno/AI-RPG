@@ -14,6 +14,8 @@ struct DialogueBar<Accessory: View>: View {
     var pipScale: CGFloat = AIRPGTheme.PixelScale.large
     /// Called when the bubble is tapped (Teach uses it to advance the intro).
     var onTap: (() -> Void)?
+    /// Smaller bubble cap than `LargeText.bubbleMaxFraction` (Train's focus mode on a short phone).
+    var bubbleMaxFraction: CGFloat?
     /// Shown at the bubble's bottom-right, next to the text (Teach's "next" arrow).
     @ViewBuilder var accessory: () -> Accessory
 
@@ -98,7 +100,7 @@ struct DialogueBar<Accessory: View>: View {
 
     /// Room for the text inside the bubble: the 42 % cap, less padding, shade and the arrow row.
     private var textViewport: CGFloat {
-        let cap = (screenHeight ?? 667) * AIRPGTheme.LargeText.bubbleMaxFraction
+        let cap = (screenHeight ?? 667) * (bubbleMaxFraction ?? AIRPGTheme.LargeText.bubbleMaxFraction)
         let chrome = AIRPGTheme.Spacing.m * 2 + AIRPGTheme.Shape.depth
             + (hasAccessory ? AIRPGTheme.Layout.minTap + AIRPGTheme.Spacing.xs : 0)
         let lines = max(1, ((cap - chrome) / lineHeight).rounded(.down))
@@ -132,7 +134,7 @@ extension DialogueBar where Accessory == EmptyView {
     init(face: PixelSprite, dialogue: String, pipIdentifier: String, dialogueIdentifier: String,
          pipScale: CGFloat = AIRPGTheme.PixelScale.large, screenHeight: CGFloat? = nil) {
         self.init(face: face, dialogue: dialogue, pipIdentifier: pipIdentifier,
-                  dialogueIdentifier: dialogueIdentifier, pipScale: pipScale, onTap: nil,
+                  dialogueIdentifier: dialogueIdentifier, pipScale: pipScale, onTap: nil, bubbleMaxFraction: nil,
                   screenHeight: screenHeight) { EmptyView() }
     }
 }
