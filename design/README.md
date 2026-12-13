@@ -448,3 +448,16 @@ References: `screens/12-ax5-{title,teach,train,train-help,test,test-baddata,wrap
   Unvaried Pip mini cards become rows (apple, mark, word). The "What if my examples were bad?" button grows with its text.
 - **Wrap-up:** each word panel stacks the pixel word, then the bar + percent.
 - iPad: same rules; content stays capped at `maxContentWidth`.
+
+### 16.1 iPhone SE at default text size (AC11, option a)
+
+Only windows shorter than 700 pt (`ShortPhone.maxHeight`) change. iPhone 17 and iPad stay pixel-identical.
+Values (`AIRPGTheme.ShortPhone`), with the SE height budget (667 pt):
+- **Dialogue bar:** Pip scale 4 (was 6): 88 pt tall, 64 pt wide. The bubble gets 32 pt more width,
+  so the long brain-tour lines lose about one row. Bubble keeps body text and its arrow beside the text.
+- **Title:** logo 6 (was 8), hero Pip 8 (was 12), mini network neurons 3 (was 4). Ground stays 176 pt, so
+  Start (56) + footer fit inside it. Budget: status 20 + sky ~250 + stage ~200 + ground 176 = ~646 pt.
+- **Train:** brain panel minimum 120 (was 150), it still grows into spare room. With Pip at 4 the bar
+  needs ~166 pt even for a 5-row brain line; content ~430 pt. Total ~600 pt.
+- **Test cards:** mark at scale 2 (was 3), so "Not best" fits beside it on 3 columns (no "Not b...").
+- Everything else (colours, button height 56, pixel label scale 2, apple sizes) stays the same.

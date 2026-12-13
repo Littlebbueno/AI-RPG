@@ -78,6 +78,24 @@ nonisolated enum AIRPGTheme {
         static let titleHeroScale: CGFloat = 8
     }
 
+    // MARK: Short phones (spec 016, AC11 option a)
+    /// iPhone SE and other windows shorter than `maxHeight`, at default text sizes only.
+    /// iPhone 17 and iPad (taller windows) keep every default value pixel-identical.
+    enum ShortPhone {
+        /// Applies when the window height is below this (SE = 667).
+        static let maxHeight: CGFloat = 700
+        /// Dialogue bar Pip (was 6): 22 rows x 4 = 88 pt tall, 64 pt wide, so the bubble gains 32 pt of width.
+        static let pipScale: CGFloat = 4
+        /// Title: logo (was 8), hero Pip (was 12), mini network neurons (was 4).
+        static let titleLogoScale: CGFloat = 6
+        static let titleHeroScale: CGFloat = 8
+        static let titleNeuronScale: CGFloat = 3
+        /// Train: smallest brain panel height (was 150). The panel still grows into spare room.
+        static let trainBrainMinHeight: CGFloat = 120
+        /// Test cards: the right/wrong mark (was icon 3) so "Not best" fits on 3 columns without "Not b...".
+        static let testMarkScale: CGFloat = 2
+    }
+
     // MARK: Typography
     /// Body copy uses SF Rounded so it supports Dynamic Type. Pixel font (PixelText) is only
     /// for the logo, scene titles, button labels and short shouts like "OOPS".
