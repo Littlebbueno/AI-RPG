@@ -102,14 +102,22 @@ final class LargeTextLayoutUITests: XCTestCase {
         }
     }
 
-    /// AC5/6/8: the listed elements exist and no two of them overlap.
+    /// AC2/5/6/8 (amended): the listed elements exist and no two of them overlap.
+    /// Pinned elements (action buttons, dialogue) are compared with their full
+    /// frames. Scrolling content is compared only by its visible part: the part
+    /// of the frame on screen and above the top of the pinned elements.
     @MainActor
-    private func assertNoOverlap(_ ids: [String], file: StaticString = #filePath, line: UInt = #line) {
+    private func assertNoOverlap(_ ids: [String], pinned: Set<String> = [], file: StaticString = #filePath, line: UInt = #line) {
         var frames: [(String, CGRect)] = []
         for id in ids {
             let e = element(id)
             XCTAssertTrue(e.waitForExistence(timeout: 10), "\(id) missing", file: file, line: line)
             frames.append((id, e.frame))
+        }
+        let pinnedTop = frames.filter { pinned.contains($0.0) }.map { $0.1.minY }.min() ?? screen.maxY
+        let visibleArea = CGRect(x: 0, y: 0, width: screen.width, height: max(0, min(pinnedTop, screen.maxY)))
+        frames = frames.map { id, f in
+            pinned.contains(id) ? (id, f) : (id, f.intersection(visibleArea))
         }
         for i in frames.indices {
             for j in frames.indices where j > i {
@@ -162,7 +170,7 @@ final class LargeTextLayoutUITests: XCTestCase {
         assertInsideWidth()
         walkTeachIntro()
         assertInsideWidth()
-        assertNoOverlap(["teach.progress", "teach.best", "teach.notBest", "teach.undo", "teach.train", "teach.dialogue"])
+        assertNoOverlap(["teach.progress", "teach.best", "teach.notBest", "teach.undo", "teach.train", "teach.dialogue"], pinned: ["teach.undo", "teach.train", "teach.dialogue"])
         for id in ["teach.best", "teach.notBest", "teach.undo", "teach.train"] {
             let b = button(id)
             reach(b, id)
@@ -194,7 +202,8 @@ final class LargeTextLayoutUITests: XCTestCase {
         XCTAssertTrue(element("train.screen").waitForExistence(timeout: 10))
         assertInsideWidth()
         assertNoOverlap(["train.brainInput.red", "train.brainInput.damage", "train.brainOutput",
-                         "train.brainLegend", "train.oops", "train.steps", "train.train", "train.test", "train.dialogue"])
+                         "train.brainLegend", "train.oops", "train.steps", "train.train", "train.test", "train.dialogue"],
+                        pinned: ["train.train", "train.test", "train.dialogue"])
         let red = NSPredicate(format: "SELF MATCHES %@", #"^redness \d{1,3}%$"#)
         let damage = NSPredicate(format: "SELF MATCHES %@", #"^damage \d{1,3}%$"#)
         let out = NSPredicate(format: "SELF MATCHES %@", #"^best\? \d{1,3}%$"#)
