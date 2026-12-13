@@ -69,7 +69,7 @@ struct TestView: View {
                 // Right above the button row: "What if…?", replaced by the Unvaried row in bad data.
                 VStack(spacing: showBadData ? AIRPGTheme.Spacing.s : DialogueLayout.buttonGap) {
                     if revealed {
-                        if showBadData { badRow(dense: dense) } else { badDataButton }
+                        if showBadData { badRow(dense: dense, short: proxy.size.height < AIRPGTheme.ShortPhone.maxHeight) } else { badDataButton }
                     }
                     bottomButton
                 }
@@ -155,7 +155,7 @@ struct TestView: View {
         }
     }
 
-    private func badRow(dense: Bool) -> some View {
+    private func badRow(dense: Bool, short: Bool = false) -> some View {
         VStack(spacing: AIRPGTheme.Spacing.xs) {
             Text("Unvaried Pip got \(Exam.score(badGuesses)) of 6 right")
                 .font(AIRPGTheme.Typography.callout)
@@ -172,7 +172,7 @@ struct TestView: View {
             } else {
             HStack(spacing: AIRPGTheme.Spacing.xxs) {
                 ForEach(Array(badGuesses.enumerated()), id: \.offset) { index, guess in
-                    MiniGuessCard(guess: guess, dense: dense)
+                    MiniGuessCard(guess: guess, dense: dense, short: short)
                         .accessibilityIdentifier("test.badCard.\(index)")
                 }
             }
@@ -345,6 +345,8 @@ private struct MiniGuessCard: View {
     var dense = false
     /// Spec 016: one row per card (apple, badge, word) instead of a narrow column.
     var row = false
+    /// Short phones (iPhone SE): the word wraps to two lines and the mark is drawn smaller, so "Not best" is never cut.
+    var short = false
 
     var body: some View {
         if row { rowBody } else { columnBody }
@@ -376,10 +378,13 @@ private struct MiniGuessCard: View {
             Text(guess.saysBest ? "Best" : "Not best")
                 .font(.system(.caption2, design: .rounded).weight(.semibold))
                 .foregroundStyle(AIRPGTheme.Colors.textPrimary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .lineLimit(short ? 2 : 1, reservesSpace: short)
+                .minimumScaleFactor(short ? 1 : 0.8)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: short)
                 .padding(.horizontal, AIRPGTheme.Spacing.xxs)
-            PixelSpriteView(sprite: guess.isCorrect ? PixelArt.markYes : PixelArt.markNo, pixelSize: 4)
+            PixelSpriteView(sprite: guess.isCorrect ? PixelArt.markYes : PixelArt.markNo,
+                            pixelSize: short ? AIRPGTheme.ShortPhone.testMarkScale : 4)
         }
         .frame(maxWidth: .infinity)
         .pixelPanel(padding: AIRPGTheme.Spacing.xxs)
