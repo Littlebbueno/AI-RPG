@@ -20,7 +20,7 @@ Design chooses the exact layouts below and writes the reference; the contract fi
 At every text size up to AX5, on the smallest supported iPhone (iPhone SE 3rd generation, 375 × 667 pt)
 and on iPad:
 1. **No sideways overflow**: every element's frame lies inside the screen's width; nothing is clipped at the left or right edge.
-2. **No overlap**: text elements and buttons on a screen do not overlap each other (frames do not intersect), except a text on its own panel or a sprite inside its own button.
+2. **No overlap**: text elements and buttons on a screen do not overlap each other (frames do not intersect; amended: in tests, only the visible part counts, so intersect each frame with the visible rectangle of the scroll area, or consider only on-screen/hittable elements, before comparing; the pinned buttons and the bubble never intersect each other, and nothing visible intersects what is pinned), except a text on its own panel or a sprite inside its own button.
 3. **No truncated text**: texts wrap to more lines (or the area scrolls) instead of ending with "...".
 4. **Every button stays reachable and at least 44 × 44 pt**: visible on screen, or visible after scrolling the scene's scroll area (it never needs sideways scrolling).
 5. **Default sizes unchanged.**
