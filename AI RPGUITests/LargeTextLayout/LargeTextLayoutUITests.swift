@@ -13,8 +13,8 @@ import XCTest
 final class LargeTextLayoutUITests: XCTestCase {
 
     private var app: XCUIApplication!
-    private let ax5 = "UICTContentSizeCategoryAccessibilityExtraExtraExtraLarge"
-    private let ax3 = "UICTContentSizeCategoryAccessibilityLarge"
+    private let ax5 = "UICTContentSizeCategoryAccessibilityXXXL"
+    private let ax3 = "UICTContentSizeCategoryAccessibilityL"
 
     override func setUpWithError() throws {
         continueAfterFailure = true
