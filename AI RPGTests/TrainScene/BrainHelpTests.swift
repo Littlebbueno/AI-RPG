@@ -15,20 +15,27 @@ struct BrainHelpTests {
 
     static let brainLines = [
         "This is my brain! Each dot is a neuron, a tiny part that holds a number.",
-        "Left dots: the two numbers I see in an apple, how red and how damaged. Tap an apple to see them.",
+        "Left dots: the two numbers I see in an apple, how red and how damaged.",
         "Middle dots: my thinking. The brighter a dot, the bigger its number.",
         "Right dot: my answer, how sure I am it is a best apple. Bright means best!",
         "Lines are connections. Solid pushes to best, dashed to not best. Thicker is stronger.",
         "Training changes the lines a little at each step, until I pick the same best apples as you.",
+    ]
+    static let learningLines = [
+        "Here is how I learn, in four steps. Watch my brain!",
+        "One, I guess. The two numbers of an apple flow along my lines to my answer.",
+        "Two, I check. I compare my answer with yours. The gap between them is my oops.",
+        "Three, I nudge. Lines that pushed the wrong way get a little weaker, the others a little stronger.",
+        "Four, I repeat. Again and again, on all your apples, until the oops is small!",
     ]
     static let oopsLines = [
         "See the Oops meter? It shows how wrong my guesses are. Full means very wrong, empty means right!",
         "Each Train nudges my lines toward your answers. The oops shrinks; check marks show we agree.",
     ]
 
-    @Test("HelpTopic cases are brain, oops")
+    @Test("HelpTopic cases are brain, oops, learning (spec 019)")
     func helpTopicCases() {
-        #expect(HelpTopic.allCases == [.brain, .oops])
+        #expect(HelpTopic.allCases == [.brain, .oops, .learning])
         #expect(HelpTopic.brain.rawValue == "brain")
         #expect(HelpTopic.oops.rawValue == "oops")
     }
@@ -49,15 +56,15 @@ struct BrainHelpTests {
         #expect(TrainHelp.lines(for: .oops) == Self.oopsLines)
     }
 
-    @Test("AC2: introTopics == [.brain, .oops]")
+    @Test("AC2: introTopics == [.brain, .learning, .oops] (spec 019)")
     func introTopics() {
-        #expect(TrainHelp.introTopics == [.brain, .oops])
+        #expect(TrainHelp.introTopics == [.brain, .learning, .oops])
     }
 
-    @Test("AC2: introLines is the 6 brain lines then the 2 oops lines")
+    @Test("AC2: introLines is the 6 brain, 5 learning, then 2 oops lines (spec 019)")
     func introLines() {
-        #expect(TrainHelp.introLines.count == 8)
-        #expect(TrainHelp.introLines == Self.brainLines + Self.oopsLines)
+        #expect(TrainHelp.introLines.count == 13)
+        #expect(TrainHelp.introLines == Self.brainLines + Self.learningLines + Self.oopsLines)
         #expect(TrainHelp.introLines == TrainHelp.introTopics.flatMap { TrainHelp.lines(for: $0) })
     }
 

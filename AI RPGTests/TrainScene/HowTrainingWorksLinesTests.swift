@@ -22,11 +22,11 @@ struct HowTrainingWorksLinesTests {
         ])
     }
 
-    @Test("AC2: brain and oops lines are exact; intro has 8 lines starting at 0 and 6")
+    @Test("AC2: brain and oops lines are exact; intro has 13 lines starting at 0, 6 and 11")
     func trainLines() {
         #expect(TrainHelp.lines(for: .brain) == [
             "This is my brain! Each dot is a neuron, a tiny part that holds a number.",
-            "Left dots: the two numbers I see in an apple, how red and how damaged. Tap an apple to see them.",
+            "Left dots: the two numbers I see in an apple, how red and how damaged.",
             "Middle dots: my thinking. The brighter a dot, the bigger its number.",
             "Right dot: my answer, how sure I am it is a best apple. Bright means best!",
             "Lines are connections. Solid pushes to best, dashed to not best. Thicker is stronger.",
@@ -36,8 +36,8 @@ struct HowTrainingWorksLinesTests {
             "See the Oops meter? It shows how wrong my guesses are. Full means very wrong, empty means right!",
             "Each Train nudges my lines toward your answers. The oops shrinks; check marks show we agree.",
         ])
-        #expect(TrainHelp.introLines.count == 8)
-        #expect(TrainHelp.lineStarts(for: TrainHelp.introTopics) == [0, 6])
+        #expect(TrainHelp.introLines.count == 13)
+        #expect(TrainHelp.lineStarts(for: TrainHelp.introTopics) == [0, 6, 11])
     }
 
     @Test("AC3: focus per brain line, nil past the end, oops never focuses")
