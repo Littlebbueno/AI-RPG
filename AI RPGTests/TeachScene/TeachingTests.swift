@@ -91,18 +91,38 @@ struct OrchardTests {
         #expect(Orchard.teachingBatch(seed: 1) != Orchard.teachingBatch(seed: 2))
     }
 
-    @Test("Spec 013 AC4: golden apples for the default seed")
+    @Test("Spec 013 AC4 / spec 017 AC2: golden apples for the default seed (set, not index)")
     func goldenApples() {
         let b = defaultBatch()
-        func near(_ a: Apple, _ r: Double, _ d: Double, best: Bool, _ n: Int) {
-            #expect(abs(a.redness - r) <= 0.01, "apple \(n) redness \(a.redness)")
-            #expect(abs(a.damage - d) <= 0.01, "apple \(n) damage \(a.damage)")
-            #expect(a.isBest == best, "apple \(n) isBest")
+        func has(_ r: Double, _ d: Double, best: Bool) {
+            let found = b.contains { abs($0.redness - r) <= 0.01 && abs($0.damage - d) <= 0.01 && $0.isBest == best }
+            #expect(found, "no apple (\(r), \(d)) best=\(best) in the batch")
         }
-        near(b[0], 0.79, 0.73, best: false, 0)
-        near(b[1], 0.95, 0.80, best: false, 1)
-        near(b[2], 0.33, 0.23, best: false, 2)
-        near(b[6], 0.69, 0.13, best: true, 6)
+        has(0.79, 0.73, best: false)
+        has(0.95, 0.80, best: false)
+        has(0.33, 0.23, best: false)
+        has(0.69, 0.13, best: true)
+    }
+
+    @Test("Spec 017 AC1: best and not best alternate starting with best; first six hold 3 + 3",
+          arguments: [UInt64(2026), 1, 7, 42])
+    func alternatingOrder(seed: UInt64) {
+        let batch = Orchard.teachingBatch(seed: seed)
+        #expect(batch.map { $0.id } == Array(0..<12))
+        #expect(batch.filter { $0.isBest }.count == 6)
+        for (i, apple) in batch.enumerated() {
+            #expect(apple.isBest == i.isMultiple(of: 2), "seed \(seed): apple \(i) isBest = \(apple.isBest)")
+        }
+        let firstSix = batch.prefix(6)
+        #expect(firstSix.filter { $0.isBest }.count == 3)
+        #expect(firstSix.filter { !$0.isBest }.count == 3)
+    }
+
+    @Test("Spec 017 AC2: seed 2026 keeps every apple at least the margin from the line")
+    func marginKept() {
+        for apple in Orchard.teachingBatch(seed: 2026) {
+            #expect(abs(apple.redness - apple.damage - 0.4) >= 0.15, "apple too close to the line: \(apple)")
+        }
     }
 
     @Test("Default teaching seed is 2026")
