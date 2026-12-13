@@ -18,6 +18,7 @@ struct TrainView: View {
     @State private var helpIsIntro = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.horizontalSizeClass) private var sizeClass
     private var large: Bool { typeSize.isAccessibilitySize }
 
     private var session: TrainingSession? { flow.training }
@@ -38,16 +39,31 @@ struct TrainView: View {
         return TrainHelp.isFocusMode(for: helpStep.topic)
     }
 
-    /// Spec 018: the brain, centred in the free area above the dialogue bar.
-    private func focusBrain(session: TrainingSession, tight: Bool, minHeight: CGFloat) -> some View {
-        brainPanel(session: session, minHeight: minHeight, tight: tight)
-            .frame(maxHeight: Self.focusBrainMaxHeight)
-            .frame(maxHeight: .infinity)
-            .transition(.opacity)
+    /// The learning step shown on the brain now (spec 019): lines 1 to 4 of the `.learning` topic.
+    private var learningStage: LearningStage? {
+        guard let helpStep, helpStep.topic == .learning else { return nil }
+        return TrainHelp.learningStage(line: helpStep.line)
     }
 
-    /// Largest height of the brain panel in focus mode (it grows into the freed space up to this).
-    static let focusBrainMaxHeight: CGFloat = 460
+    /// Spec 018: the brain, centred in the free area above the dialogue bar. Width = min(free width, 560);
+    /// the network grows to width x 0.85 when the height allows, never below the normal panel; on iPad
+    /// neurons go to 6 and every focus size is x1.5.
+    private func focusBrain(session: TrainingSession, tight: Bool) -> some View {
+        GeometryReader { proxy in
+            let k = sizeClass == .regular ? AIRPGTheme.Focus.padFactor : 1
+            let width = min(proxy.size.width, AIRPGTheme.Focus.maxWidth)
+            let rows = learningStage == nil ? 0 : LearningRows.height(scale: k) + AIRPGTheme.Spacing.xs
+            let padding = (tight ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.s) * 2
+            // Chrome around the diagram: panel padding, one 8 pt gap and the legend row (24 pt).
+            let chrome = padding + AIRPGTheme.Spacing.xs + 24
+            let normal = BrainPanel.normalHeight(scale: k)
+            let network = max(normal, min(width * AIRPGTheme.Focus.maxAspect, proxy.size.height - rows - chrome))
+            brainPanel(session: session, minHeight: normal, tight: tight, scale: k, diagramHeight: network)
+                .frame(width: width)
+                .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+        .transition(.opacity)
+    }
 
     /// Part of the brain diagram to highlight while a brain line shows (spec 008).
     private var currentFocus: BrainPart? {
@@ -84,7 +100,7 @@ struct TrainView: View {
 
                 VStack(spacing: tight ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.m) {
                     if focusMode, let session {
-                        focusBrain(session: session, tight: tight, minHeight: 150)
+                        focusBrain(session: session, tight: tight)
                     } else {
                         if let session {
                             brainPanel(session: session, minHeight: 150, tight: tight)
@@ -103,7 +119,8 @@ struct TrainView: View {
                 .padding(.horizontal, AIRPGTheme.Spacing.screen)
                 .padding(.top, focusMode ? AIRPGTheme.Spacing.m : (tight ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.m))
                 .padding(.bottom, focusMode ? AIRPGTheme.Spacing.m : (tight ? AIRPGTheme.Spacing.m : DialogueLayout.buttonGap))
-                .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
+                // Focus mode picks its own width (560 on iPad), so the 560 cap of the normal screen steps aside.
+                .frame(maxWidth: focusMode ? .infinity : AIRPGTheme.Layout.maxContentWidth)
                 .frame(maxWidth: .infinity)
 
                 DialogueBar(face: pipFace, dialogue: dialogue,
@@ -136,7 +153,7 @@ struct TrainView: View {
         return VStack(spacing: 0) {
             TopSkyBand()
             if focusMode, let session {
-                focusBrain(session: session, tight: true, minHeight: AIRPGTheme.ShortPhone.trainBrainMinHeight)
+                focusBrain(session: session, tight: true)
                     .padding(.horizontal, AIRPGTheme.Spacing.screen)
                     .padding(.vertical, AIRPGTheme.Spacing.s)
                     .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
@@ -186,7 +203,7 @@ struct TrainView: View {
         return VStack(spacing: 0) {
             TopSkyBand()
             if focusMode, let session {
-                focusBrain(session: session, tight: false, minHeight: 170)
+                focusBrain(session: session, tight: false)
                     .padding(.horizontal, margin)
                     .padding(.vertical, AIRPGTheme.Spacing.m)
                     .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
@@ -220,7 +237,10 @@ struct TrainView: View {
             DialogueBar(face: pipFace, dialogue: dialogue,
                         pipIdentifier: "train.pip", dialogueIdentifier: "train.dialogue",
                         pipScale: DialogueLayout.pipScale(proxy.size, accessibilitySize: true),
-                        onTap: { advanceHelp() }, screenHeight: proxy.size.height) {
+                        onTap: { advanceHelp() },
+                        bubbleMaxFraction: focusMode && proxy.size.height < AIRPGTheme.ShortPhone.maxHeight
+                            ? AIRPGTheme.Focus.compactBubbleMaxFraction : nil,
+                        screenHeight: proxy.size.height) {
                 if helping { DialogueNextButton(identifier: "train.dialogueNext", action: advanceHelp) }
             }
         }
@@ -259,15 +279,52 @@ struct TrainView: View {
 
     // MARK: Brain panel: network, legend and the "?" key
 
-    private func brainPanel(session: TrainingSession, minHeight: CGFloat, tight: Bool) -> some View {
-        VStack(spacing: AIRPGTheme.Spacing.xs) {
+    private func brainPanel(session: TrainingSession, minHeight: CGFloat, tight: Bool,
+                            scale: CGFloat = 1, diagramHeight: CGFloat? = nil) -> some View {
+        let stage = learningStage
+        let sizes = AIRPGTheme.Focus.panelMaxTextSize
+        return Group {
+            if let stage, let example = session.examples.first {
+                let demo = LearningDemo(network: session.network, example: example)
+                LearningClock(stage: stage) { frame in
+                    brainContent(session: session, minHeight: minHeight, scale: scale, diagramHeight: diagramHeight,
+                                 learning: (stage, frame, demo))
+                }
+                .id(stage)
+            } else {
+                brainContent(session: session, minHeight: minHeight, scale: scale, diagramHeight: diagramHeight,
+                             learning: nil)
+            }
+        }
+        // Focus mode: text in the panel stops growing at .xxxLarge, so the labelled diagram stays readable.
+        .dynamicTypeSize(focusMode ? DynamicTypeSize.xSmall...sizes : DynamicTypeSize.xSmall...DynamicTypeSize.accessibility5)
+        .padding(tight ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.s)
+        .background(PixelPanelBackground(fill: AIRPGTheme.Colors.brainBackground,
+                                         shade: AIRPGTheme.Colors.brainBackground))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Pip's brain: 2 inputs, 4 hidden neurons, 1 output")
+        .accessibilityIdentifier("train.brain")
+    }
+
+    private func brainContent(session: TrainingSession, minHeight: CGFloat, scale: CGFloat, diagramHeight: CGFloat?,
+                              learning: (stage: LearningStage, frame: LearningFrame, demo: LearningDemo)?) -> some View {
+        // In focus mode the diagram always uses the labelled layout (text is capped at .xxxLarge).
+        let panelLarge = large && !focusMode
+        let shown = learning.map { $0.demo.shown(stage: $0.stage, frame: $0.frame) }
+        return VStack(spacing: AIRPGTheme.Spacing.xs) {
             BrainPanel(network: session.network,
-                       input: session.examples.indices.contains(selected)
-                           ? session.examples[selected].input : [0, 0],
-                       focus: currentFocus,
+                       input: learning?.demo.example.input
+                           ?? (session.examples.indices.contains(selected) ? session.examples[selected].input : [0, 0]),
+                       focus: learning == nil ? currentFocus : nil,
                        minHeight: minHeight,
-                       large: large)
-            if large {
+                       large: panelLarge,
+                       scale: scale,
+                       spread: diagramHeight != nil,
+                       learning: learning?.stage,
+                       learningFrame: learning?.frame,
+                       shown: shown)
+                .frame(height: diagramHeight)
+            if panelLarge {
                 HStack(alignment: .bottom, spacing: AIRPGTheme.Spacing.xs) {
                     BrainLegend()
                     Spacer(minLength: 0)
@@ -279,18 +336,15 @@ struct TrainView: View {
                     Spacer(minLength: 0)
                 }
             }
+            if let learning, let shown {
+                LearningRows(stage: learning.stage, frame: learning.frame, demo: learning.demo, shown: shown, scale: scale)
+            }
         }
         // The "?" key floats over the brain's empty bottom-right corner, so the legend row stays one
         // line tall and the panel needs no extra height for it.
         .overlay(alignment: .bottomTrailing) {
-            if !large && !focusMode { brainHelpKey }
+            if !panelLarge && !focusMode { brainHelpKey }
         }
-        .padding(tight ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.s)
-        .background(PixelPanelBackground(fill: AIRPGTheme.Colors.brainBackground,
-                                         shade: AIRPGTheme.Colors.brainBackground))
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Pip's brain: 2 inputs, 4 hidden neurons, 1 output")
-        .accessibilityIdentifier("train.brain")
     }
 
     private var brainHelpKey: some View {
@@ -509,8 +563,16 @@ private struct BrainPanel: View {
     let minHeight: CGFloat
     /// Spec 016: at the accessibility text sizes the diagram has no text; labels go in a column below.
     var large = false
+    /// Spec 018: 1 on phones, `Focus.padFactor` on iPad while the brain is explained alone (neurons 4 -> 6).
+    var scale: CGFloat = 1
+    /// Focus mode: neurons of a column spread up to 1.5x further apart when the panel is taller than the normal one.
+    var spread = false
+    /// Spec 019: the learning step on screen and what it shows now (nil outside the learning lines).
+    var learning: LearningStage?
+    var learningFrame: LearningFrame?
+    var shown: LearningDemo.Shown?
 
-    private let neuronScale = AIRPGTheme.Network.neuronScale
+    private var neuronScale: CGFloat { AIRPGTheme.Network.neuronScale * scale }
     private var neuronSize: CGFloat { neuronScale * 8 }
     private let dimmed: Double = 0.3
     private let labelY: CGFloat = 8
@@ -528,25 +590,37 @@ private struct BrainPanel: View {
         }
     }
 
-    private var topClear: CGFloat { large ? 16 : Layout.topClear }
+    /// Height of the diagram in the normal Train panel (focus mode never goes below it).
+    static func normalHeight(scale: CGFloat) -> CGFloat {
+        Layout.minHeight(hidden: 4, topClear: Layout.topClear * scale, scale: scale)
+    }
+
+    private var topClear: CGFloat { (large ? 16 : Layout.topClear) * scale }
 
     private var diagram: some View {
         GeometryReader { proxy in
-            let layout = Layout(size: proxy.size, hidden: network.hiddenWeights.count, topClear: topClear)
-            let hidden = network.hiddenActivations(for: input)
-            let output = network.predict(input)
+            let layout = Layout(size: proxy.size, hidden: network.hiddenWeights.count, topClear: topClear, scale: scale, spread: spread)
+            let lines = shown?.lines ?? network
+            let hidden = shown?.hidden ?? network.hiddenActivations(for: input)
+            let output = [shown?.outputDrawn ?? network.predict(input)[0]]
+            // The number in the readout is the real answer even while its neuron is still unlit.
+            let answer = [shown?.output ?? output[0]]
+            let hiddenCount = lines.hiddenWeights.count
             ZStack(alignment: .topLeading) {
                 Canvas(rendersAsynchronously: false) { context, _ in
-                    for (j, row) in network.hiddenWeights.enumerated() {
+                    for (j, row) in lines.hiddenWeights.enumerated() {
                         for (i, w) in row.enumerated() {
-                            drawConnection(context, from: layout.inputs[i], to: layout.hidden[j], weight: w)
+                            let id = LearningDemo.hiddenConnection(input: i, hidden: j, hiddenCount: hiddenCount)
+                            drawConnection(context, from: layout.inputs[i], to: layout.hidden[j], weight: w, id: id)
                         }
                     }
-                    for (k, row) in network.outputWeights.enumerated() {
+                    for (k, row) in lines.outputWeights.enumerated() {
                         for (j, w) in row.enumerated() {
-                            drawConnection(context, from: layout.hidden[j], to: layout.outputs[k], weight: w)
+                            let id = LearningDemo.outputConnection(hidden: j, inputCount: layout.inputs.count, hiddenCount: hiddenCount)
+                            drawConnection(context, from: layout.hidden[j], to: layout.outputs[k], weight: w, id: id)
                         }
                     }
+                    drawLearningOverlay(context, layout: layout, lines: lines)
                 }
                 .opacity(focus == nil || focus == .connections ? 1 : dimmed)
 
@@ -573,31 +647,81 @@ private struct BrainPanel: View {
                             width: layout.inputReadoutWidth, identifier: "train.brainInput.damage")
                         .position(x: layout.inputs[1].x - neuronSize / 2 - readoutGap - layout.inputReadoutWidth / 2,
                                   y: layout.inputs[1].y)
-                    readout(name: "best?", value: output[0], part: .output, alignment: .leading,
+                    readout(name: "best?", value: answer[0], part: .output, alignment: .leading,
                             width: layout.outputReadoutWidth, identifier: "train.brainOutput")
                         .position(x: layout.outputs[0].x + neuronSize / 2 + readoutGap + layout.outputReadoutWidth / 2,
                                   y: layout.outputs[0].y)
 
-                    columnLabel("What Pip sees", part: .inputs, identifier: "train.brainLabel.inputs")
+                    let labelMax = max(40, layout.hidden[0].x - layout.inputs[0].x - 2)
+                    columnLabel("What Pip sees", part: .inputs, identifier: "train.brainLabel.inputs", maxWidth: labelMax)
                         .position(x: layout.inputs[0].x, y: labelY)
-                    columnLabel("Thinking", part: .hidden, identifier: "train.brainLabel.hidden")
+                    columnLabel("Thinking", part: .hidden, identifier: "train.brainLabel.hidden", maxWidth: labelMax)
                         .position(x: layout.hidden[0].x, y: labelY)
-                    columnLabel("Answer", part: .output, identifier: "train.brainLabel.output")
+                    columnLabel("Answer", part: .output, identifier: "train.brainLabel.output", maxWidth: labelMax)
                         .position(x: layout.outputs[0].x, y: labelY)
                 }
 
                 if let focus, let rect = focusRect(focus, layout: layout, size: proxy.size) {
                     Brackets(rect: rect)
                 }
+                // Check: coral brackets on the answer, the neuron whose number is compared with yours.
+                if learning == .check {
+                    let o = layout.outputs[0], u = AIRPGTheme.PixelScale.unit * scale
+                    Brackets(rect: CGRect(x: o.x - neuronSize / 2 - u * 3, y: o.y - neuronSize / 2 - u * 3,
+                                          width: neuronSize + u * 6, height: neuronSize + u * 6),
+                             color: AIRPGTheme.Palette.coral)
+                }
             }
         }
-        .frame(minHeight: max(large ? 0 : minHeight, Layout.minHeight(hidden: network.hiddenWeights.count, topClear: topClear)))
+        .frame(minHeight: max(large ? 0 : minHeight,
+                              Layout.minHeight(hidden: network.hiddenWeights.count, topClear: topClear, scale: scale)))
+    }
+
+    /// Guess: glow pulses travelling along the strong lines (spec 019); Reduce Motion: a ">" in the middle of each line.
+    private func drawLearningOverlay(_ context: GraphicsContext, layout: Layout, lines: NeuralNetwork) {
+        guard learning == .guess, let f = learningFrame else { return }
+        let size = AIRPGTheme.Learning.pulse * scale, tip = AIRPGTheme.PixelScale.unit * scale
+        let step = AIRPGTheme.PixelScale.unit * scale
+        func snap(_ v: CGFloat) -> CGFloat { (v / step).rounded() * step }
+        func pulse(at p: CGPoint) {
+            let c = CGPoint(x: snap(p.x), y: snap(p.y))
+            let core = CGRect(x: c.x - size / 2, y: c.y - size / 2, width: size, height: size)
+            for (dx, dy) in [(-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0)] {
+                let tipRect = CGRect(x: c.x + dx * (size / 2 + tip / 2) - tip / 2,
+                                     y: c.y + dy * (size / 2 + tip / 2) - tip / 2, width: tip, height: tip)
+                context.fill(Path(tipRect), with: .color(AIRPGTheme.Palette.glow))
+            }
+            context.fill(Path(core), with: .color(AIRPGTheme.Palette.glowLight))
+        }
+        func chevron(at p: CGPoint) {
+            let c = CGPoint(x: snap(p.x), y: snap(p.y))
+            for (dx, dy) in [(-1.5, -1.5), (-0.5, -0.5), (-1.5, 0.5)] {
+                context.fill(Path(CGRect(x: c.x + dx * tip, y: c.y + dy * tip, width: tip, height: tip)),
+                             with: .color(AIRPGTheme.Palette.glowLight))
+            }
+        }
+        func at(_ a: CGPoint, _ b: CGPoint, _ t: Double) -> CGPoint {
+            CGPoint(x: a.x + (b.x - a.x) * CGFloat(t), y: a.y + (b.y - a.y) * CGFloat(t))
+        }
+        func strong(_ w: Double) -> Bool { BrainVisual.thickness(forWeight: w) >= 2 }
+        for (j, row) in lines.hiddenWeights.enumerated() {
+            for (i, w) in row.enumerated() {
+                if let t = f.inputPulse, strong(w) { pulse(at: at(layout.inputs[i], layout.hidden[j], t)) }
+                if f.chevrons { chevron(at: at(layout.inputs[i], layout.hidden[j], 0.5)) }
+            }
+        }
+        for row in lines.outputWeights {
+            for (j, w) in row.enumerated() {
+                if let t = f.hiddenPulse, strong(w) { pulse(at: at(layout.hidden[j], layout.outputs[0], t)) }
+                if f.chevrons { chevron(at: at(layout.hidden[j], layout.outputs[0], 0.5)) }
+            }
+        }
     }
 
     // MARK: Readout column (accessibility text sizes)
 
     private var readoutColumn: some View {
-        let output = network.predict(input)
+        let output = [shown?.output ?? network.predict(input)[0]]
         return VStack(alignment: .leading, spacing: AIRPGTheme.Spacing.s) {
             readoutGroup(title: "What Pip sees", part: .inputs, titleId: "train.brainLabel.inputs") {
                 columnReadout(name: "redness", value: input[0], part: .inputs, identifier: "train.brainInput.red")
@@ -689,37 +813,45 @@ private struct BrainPanel: View {
         static let bottomClear: CGFloat = 20
 
         /// Height the network needs: label row, four neurons 44 pt apart and their halos.
-        static func minHeight(hidden count: Int, topClear: CGFloat = Layout.topClear) -> CGFloat {
-            topClear + neuronGap * CGFloat(max(count - 1, 0)) + bottomClear
+        static func minHeight(hidden count: Int, topClear: CGFloat = Layout.topClear, scale: CGFloat = 1) -> CGFloat {
+            topClear + neuronGap * scale * CGFloat(max(count - 1, 0)) + bottomClear * scale
         }
 
-        init(size: CGSize, hidden count: Int, topClear: CGFloat = Layout.topClear) {
-            func snap(_ v: CGFloat) -> CGFloat { (v / AIRPGTheme.PixelScale.unit).rounded() * AIRPGTheme.PixelScale.unit }
+        init(size: CGSize, hidden count: Int, topClear: CGFloat = Layout.topClear, scale: CGFloat = 1, spread: Bool = false) {
+            let grid = AIRPGTheme.PixelScale.unit * scale
+            func snap(_ v: CGFloat) -> CGFloat { (v / grid).rounded() * grid }
             let w = size.width, h = size.height
             let xIn = snap(w * 0.26), xHidden = snap(w * 0.52), xOut = snap(w * 0.78)
             // The network sits below the column labels and keeps 44 pt between neurons on every device.
-            let span = Self.neuronGap * CGFloat(max(count - 1, 0))
-            let yMid = max(snap((topClear + (h - Self.bottomClear)) / 2), topClear + span / 2)
-            inputs = [CGPoint(x: xIn, y: yMid - Self.neuronGap / 2), CGPoint(x: xIn, y: yMid + Self.neuronGap / 2)]
-            hidden = (0..<count).map { CGPoint(x: xHidden, y: yMid - span / 2 + Self.neuronGap * CGFloat($0)) }
+            var gapBetween = Self.neuronGap * scale
+            if spread {
+                let room = (h - topClear - Self.bottomClear * scale) / CGFloat(max(count, 1))
+                gapBetween = min(max(gapBetween, room), gapBetween * 1.5).rounded()
+            }
+            let span = gapBetween * CGFloat(max(count - 1, 0))
+            let yMid = max(snap((topClear + (h - Self.bottomClear * scale)) / 2), topClear + span / 2)
+            inputs = [CGPoint(x: xIn, y: yMid - gapBetween / 2), CGPoint(x: xIn, y: yMid + gapBetween / 2)]
+            hidden = (0..<count).map { CGPoint(x: xHidden, y: yMid - span / 2 + gapBetween * CGFloat($0)) }
             outputs = [CGPoint(x: xOut, y: yMid)]
-            let half = AIRPGTheme.Network.neuronScale * 4, gap: CGFloat = 8
+            let half = AIRPGTheme.Network.neuronScale * scale * 4, gap: CGFloat = 8
             inputReadoutWidth = max(0, xIn - half - gap)
             outputReadoutWidth = max(0, w - (xOut + half + gap))
         }
     }
 
-    private func drawConnection(_ context: GraphicsContext, from a: CGPoint, to b: CGPoint, weight: Double) {
-        let step = BrainVisual.thickness(forWeight: weight)
+    private func drawConnection(_ context: GraphicsContext, from a: CGPoint, to b: CGPoint, weight: Double, id: Int) {
+        // Nudge (spec 019): the changing lines take their new thickness; colour and dash stay with the weight's sign.
+        let step = shown?.thickness[id] ?? BrainVisual.thickness(forWeight: weight)
         let positive = BrainVisual.isPositive(weight)
-        let color: Color = step == 1 ? AIRPGTheme.Colors.weightWeak
+        var color: Color = step == 1 ? AIRPGTheme.Colors.weightWeak
             : (positive ? AIRPGTheme.Colors.weightPositiveOnDark : AIRPGTheme.Colors.weightNegative)
+        if shown?.flash.contains(id) == true { color = AIRPGTheme.Palette.glowLight }
         var path = Path()
         path.move(to: a)
         path.addLine(to: b)
-        let style = StrokeStyle(lineWidth: AIRPGTheme.Network.lineWidth(forThickness: step),
+        let style = StrokeStyle(lineWidth: AIRPGTheme.Network.lineWidth(forThickness: step) * scale,
                                 lineCap: .butt,
-                                dash: positive ? [] : AIRPGTheme.Network.negativeDash)
+                                dash: positive ? [] : AIRPGTheme.Network.negativeDash.map { $0 * scale })
         context.stroke(path, with: .color(color), style: style)
     }
 
@@ -764,27 +896,30 @@ private struct BrainPanel: View {
             .fixedSize()
     }
 
-    private func columnLabel(_ text: String, part: BrainPart, identifier: String) -> some View {
+    private func columnLabel(_ text: String, part: BrainPart, identifier: String, maxWidth: CGFloat) -> some View {
         Text(text)
             .font(AIRPGTheme.Typography.caption)
             .foregroundStyle(labelColor(part))
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
             .padding(.horizontal, AIRPGTheme.Spacing.xxs)
             .background(focus == part ? AIRPGTheme.Palette.glow : Color.clear)
-            .fixedSize()
+            .frame(maxWidth: maxWidth)
+            .fixedSize(horizontal: false, vertical: true)
             .accessibilityLabel(text)
             .accessibilityIdentifier(identifier)
     }
 }
 
 /// Four pixel corner brackets around the focused part of the brain diagram.
-private struct Brackets: View {
+struct Brackets: View {
     let rect: CGRect
+    var color: Color = AIRPGTheme.Palette.glow
 
     var body: some View {
         Canvas(rendersAsynchronously: false) { context, _ in
             let u = AIRPGTheme.PixelScale.unit
             let arm = u * 3
-            let color = AIRPGTheme.Palette.glow
             let corners: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
                 (rect.minX, rect.minY, 1, 1), (rect.maxX, rect.minY, -1, 1),
                 (rect.minX, rect.maxY, 1, -1), (rect.maxX, rect.maxY, -1, -1),

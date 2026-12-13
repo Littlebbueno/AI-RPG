@@ -95,6 +95,61 @@ nonisolated enum AIRPGTheme {
         static let testMarkScale: CGFloat = 2
     }
 
+    // MARK: Focus mode (spec 018): brain explained alone, centred
+    /// Train during a `.brain` / `.learning` help line: everything but train.brain and the dialogue
+    /// bar fades out, the brain panel centres in [top safe area, top of train.dialogue] and grows.
+    enum Focus {
+        /// One fade for hide/show and the move to the centre (easeInOut). Reduce Motion: no animation.
+        static let fade: Double = 0.25
+        /// Panel width = min(window width - 2 x side margin, maxWidth). Margin: Spacing.screen (24),
+        /// Layout.accessibilityMargin (16) at AX sizes.
+        static let maxWidth: CGFloat = 560
+        /// Network area height = min(width x maxAspect, free height - rows - 2 x Spacing.m),
+        /// never below the normal Train value (Layout.minHeight; ShortPhone.trainBrainMinHeight on SE).
+        static let maxAspect: CGFloat = 0.85
+        /// iPad (regular width): neurons at 6 (48 pt) and every focus size x1.5 (art px = 6 pt).
+        static let neuronScalePad: CGFloat = 6
+        static let padFactor: CGFloat = 1.5
+        /// Text inside the focus panel is capped here, so the diagram keeps its labelled layout;
+        /// the bubble keeps the full size (AX5) and VoiceOver reads every value.
+        static let panelMaxTextSize: DynamicTypeSize = .xxxLarge
+        /// SE (ShortPhone.maxHeight) at AX sizes: bubble max height while in focus (LargeText is 0.42).
+        static let compactBubbleMaxFraction: CGFloat = 0.36
+    }
+
+    // MARK: How Pip learns (spec 019): stage visuals inside the focus panel
+    /// Rows added under the legend on .learning lines 1-4 (phone pt; x Focus.padFactor on iPad).
+    enum Learning {
+        /// Gauge row: track 0% (not best) ... 100% (best), "me" marker = output, "you" flag = label.
+        static let gaugeHeight: CGFloat = 84
+        static let trackHeight: CGFloat = 8
+        static let meMarker = CGSize(width: 20, height: 24)     // ink rim, glow fill, glowLight 4 pt core
+        static let flagPole = CGSize(width: 4, height: 32)      // cream
+        static let flagPennant = CGSize(width: 16, height: 12)  // tealLight (best) / coral (not best)
+        static let gapCell: CGFloat = 4                         // coral checker between me and you
+        /// Step marker row: 4 numbered badges joined by a dotted line + loop arrow back to 1.
+        static let stripHeight: CGFloat = 80
+        static let badge: CGFloat = 44
+        static let badgeGap: CGFloat = 12
+        static let loopLine: CGFloat = 4
+        /// Signal pulse (guess): 12 pt glowLight square with 4 pt glow tips, only on lines with
+        /// BrainVisual.thickness >= 2.
+        static let pulse: CGFloat = 12
+        /// Loop lengths in seconds (the animation repeats while the line is on screen).
+        static let guessLoop: Double = 1.8      // 0-0.6 in->hidden, 0.6-1.2 hidden->out, 1.2 answer + me
+        static let checkLoop: Double = 1.6      // 0-0.4 gap fills from me, blinks 2x, hold
+        static let nudgeLoop: Double = 2.0      // 0-0.5 now, 0.5-1.0 flash, 1.0 after state, hold
+        static let repeatBadge: Double = 0.4    // badges 1-4 light in turn = one lap
+        static let markerSlide: Double = 0.3
+        /// Nudge: one real training step on a scratch copy, the shown apple (train.example.0) only;
+        /// the `nudgeLines` lines with the biggest real change move one thickness step
+        /// (thicker if |w| grew, thinner if it shrank).
+        static let nudgeSteps = 1
+        static let nudgeLines = 4
+        /// Repeat: laps show the same scratch copy after these cumulative steps; then restart.
+        static let repeatLaps = [0, 1, 3, 12]
+    }
+
     // MARK: Typography
     /// Body copy uses SF Rounded so it supports Dynamic Type. Pixel font (PixelText) is only
     /// for the logo, scene titles, button labels and short shouts like "OOPS".
