@@ -66,6 +66,7 @@ struct PixelButtonStyle: ButtonStyle {
     enum Kind { case primary, secondary }
     var kind: Kind = .primary
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed
@@ -85,7 +86,7 @@ struct PixelButtonStyle: ButtonStyle {
         }
         return configuration.label
             .frame(maxWidth: .infinity, minHeight: AIRPGTheme.Layout.buttonHeight - AIRPGTheme.Shape.depth)
-            .padding(.horizontal, AIRPGTheme.Spacing.m)
+            .padding(.horizontal, typeSize.isAccessibilitySize ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.m)
             .padding(.bottom, pressed ? 0 : AIRPGTheme.Shape.depth)
             .background(PixelPanelBackground(fill: fill, shade: pressed ? fill : shade,
                                              border: isEnabled ? AIRPGTheme.Colors.outline : AIRPGTheme.Colors.disabledText,
@@ -102,24 +103,45 @@ struct PixelButtonStyle: ButtonStyle {
 struct OopsMeter: View {
     var value: Double
     var segments: Int = 10
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var bar: some View {
+        let filled = Int((value.clamped01 * Double(segments)).rounded(.up))
+        return HStack(spacing: AIRPGTheme.PixelScale.unit) {
+            ForEach(0..<segments, id: \.self) { i in
+                Rectangle()
+                    .fill(i < filled ? AIRPGTheme.Colors.oops : AIRPGTheme.Colors.oopsEmpty)
+                    .frame(height: 24)
+            }
+        }
+        .padding(AIRPGTheme.Spacing.xxs * 2)
+        .background(PixelPanelBackground(fill: AIRPGTheme.Colors.surface, shade: AIRPGTheme.Colors.surface))
+    }
 
     var body: some View {
-        let filled = Int((value.clamped01 * Double(segments)).rounded(.up))
-        HStack(spacing: AIRPGTheme.Spacing.xs) {
-            PixelText("Oops", pixelSize: 3)
-            HStack(spacing: AIRPGTheme.PixelScale.unit) {
-                ForEach(0..<segments, id: \.self) { i in
-                    Rectangle()
-                        .fill(i < filled ? AIRPGTheme.Colors.oops : AIRPGTheme.Colors.oopsEmpty)
-                        .frame(height: 24)
+        Group {
+            if typeSize.isAccessibilitySize {
+                // Spec 016: title row (room for the "?" key), full-width meter, then the percent on its own line.
+                VStack(alignment: .leading, spacing: AIRPGTheme.Spacing.xs) {
+                    PixelText("Oops", pixelSize: 3)
+                        .frame(minHeight: AIRPGTheme.Layout.minTap, alignment: .leading)
+                    bar
+                    Text("\(Int((value.clamped01 * 100).rounded()))%")
+                        .font(AIRPGTheme.Typography.number)
+                        .foregroundStyle(AIRPGTheme.Colors.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(spacing: AIRPGTheme.Spacing.xs) {
+                    PixelText("Oops", pixelSize: 3)
+                    bar
+                    Text("\(Int((value.clamped01 * 100).rounded()))%")
+                        .font(AIRPGTheme.Typography.number)
+                        .foregroundStyle(AIRPGTheme.Colors.textPrimary)
+                        .frame(minWidth: 52, alignment: .trailing)
                 }
             }
-            .padding(AIRPGTheme.Spacing.xxs * 2)
-            .background(PixelPanelBackground(fill: AIRPGTheme.Colors.surface, shade: AIRPGTheme.Colors.surface))
-            Text("\(Int((value.clamped01 * 100).rounded()))%")
-                .font(AIRPGTheme.Typography.number)
-                .foregroundStyle(AIRPGTheme.Colors.textPrimary)
-                .frame(minWidth: 52, alignment: .trailing)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Oops meter")

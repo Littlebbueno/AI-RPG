@@ -22,6 +22,8 @@ struct WrapUpView: View {
     @State private var lineIndex = 0
     @State private var picked: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var large: Bool { typeSize.isAccessibilitySize }
 
     private var onWordLine: Bool { lineIndex == Self.wordLineIndex }
     private var isLastLine: Bool { lineIndex == Self.lines.count - 1 }
@@ -43,6 +45,9 @@ struct WrapUpView: View {
 
     var body: some View {
         GeometryReader { proxy in
+            if large {
+                largeBody(proxy)
+            } else {
             let roomy = proxy.size.height >= 800
             VStack(spacing: 0) {
                 // The sky takes up to its full height first; the cream area keeps at least its content.
@@ -68,10 +73,52 @@ struct WrapUpView: View {
                             pipIdentifier: "wrap.pip", dialogueIdentifier: "wrap.dialogue",
                             pipScale: DialogueLayout.pipScale(proxy.size))
             }
+            }
         }
         .background(AIRPGTheme.Colors.background.ignoresSafeArea())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("wrap.screen")
+    }
+
+    // MARK: Accessibility text sizes (spec 016)
+
+    /// Sky, word panels and captions scroll; Next / Play again stay pinned above the dialogue bar.
+    private func largeBody(_ proxy: GeometryProxy) -> some View {
+        let margin = AIRPGTheme.Layout.accessibilityMargin
+        return VStack(spacing: 0) {
+            ScrollView {
+                VStack(spacing: 0) {
+                    sky
+                        .frame(maxWidth: .infinity)
+                        .frame(height: lineIndex == 0 ? 220 : 120)
+                        .background(AIRPGTheme.Colors.skyMiddle.ignoresSafeArea(edges: .top))
+                    DitherRow(top: AIRPGTheme.Colors.skyMiddle, bottom: AIRPGTheme.Colors.grass)
+                    GroundStrip().frame(height: AIRPGTheme.PixelScale.unit * 3).clipped()
+                    middle
+                        .padding(.horizontal, margin)
+                        .padding(.vertical, AIRPGTheme.Spacing.m)
+                        .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+
+            actions
+                .padding(.horizontal, margin)
+                .padding(.vertical, AIRPGTheme.Spacing.s)
+                .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
+                .frame(maxWidth: .infinity)
+
+            DialogueBar(face: pipFace, dialogue: dialogue,
+                        pipIdentifier: "wrap.pip", dialogueIdentifier: "wrap.dialogue",
+                        pipScale: DialogueLayout.pipScale(proxy.size, accessibilitySize: true),
+                        screenHeight: proxy.size.height)
+        }
+        // The sky colour reaches under the status bar while the content scrolls below it.
+        .background(alignment: .top) {
+            AIRPGTheme.Colors.skyMiddle.frame(height: proxy.safeAreaInsets.top + 1)
+                .ignoresSafeArea(edges: .top)
+        }
     }
 
     // MARK: Sky: stars (hearts on the last line), the brain on line 1, basket + crate props on the grass
@@ -124,6 +171,8 @@ struct WrapUpView: View {
             Text("17 numbers: 12 weights + 5 biases")
                 .font(AIRPGTheme.Typography.caption)
                 .foregroundStyle(AIRPGTheme.Colors.textSecondary)
+                .multilineTextAlignment(large ? .center : .leading)
+                .fixedSize(horizontal: false, vertical: large)
                 .accessibilityHidden(true)
         case Self.wordLineIndex:
             wordChoices
@@ -138,22 +187,29 @@ struct WrapUpView: View {
                 let percent = Int((guess.probability * 100).rounded())
                 let isTop = guess.word == Self.wordGuesses.first?.word
                 Button { pick(guess.word) } label: {
-                    HStack(spacing: AIRPGTheme.Spacing.xs) {
-                        PixelText(guess.word, pixelSize: AIRPGTheme.PixelScale.sprite)
-                        if isTop && picked != nil {
-                            PixelSpriteView(sprite: PixelArt.star, pixelSize: AIRPGTheme.PixelScale.sprite)
-                                .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: AIRPGTheme.Spacing.xs) {
+                        HStack(spacing: AIRPGTheme.Spacing.xs) {
+                            PixelText(guess.word, pixelSize: AIRPGTheme.PixelScale.sprite)
+                            if isTop && picked != nil {
+                                PixelSpriteView(sprite: PixelArt.star, pixelSize: AIRPGTheme.PixelScale.sprite)
+                                    .accessibilityHidden(true)
+                            }
+                            Spacer(minLength: 0)
                         }
-                        Spacer(minLength: 0)
+                        // Room for the bar, which is drawn over the panel below the word.
+                        if large { Color.clear.frame(height: 52) }
                     }
+                    .padding(.vertical, large ? AIRPGTheme.Spacing.xs : 0)
                 }
                 .buttonStyle(WordButtonStyle(selected: picked == guess.word))
                 .accessibilityLabel(guess.word)
                 .accessibilityIdentifier("wrap.word.\(guess.word)")
-                .overlay(alignment: .trailing) {
-                    WordBar(fraction: guess.probability, percent: percent)
-                        .frame(width: 180)
-                        .padding(.trailing, AIRPGTheme.Spacing.m)
+                .overlay(alignment: large ? .bottom : .trailing) {
+                    WordBar(fraction: guess.probability, percent: percent, wide: large)
+                        .frame(width: large ? nil : 180)
+                        .padding(.horizontal, large ? AIRPGTheme.Spacing.m : 0)
+                        .padding(.trailing, large ? 0 : AIRPGTheme.Spacing.m)
+                        .padding(.bottom, large ? AIRPGTheme.Spacing.xs : 0)
                         .padding(.bottom, AIRPGTheme.Shape.depth)
                         .allowsHitTesting(false)
                         .accessibilityElement(children: .ignore)
@@ -173,7 +229,8 @@ struct WrapUpView: View {
                 PixelText("Play again", pixelSize: AIRPGTheme.PixelScale.button)
             }
             .buttonStyle(PixelButtonStyle())
-            .frame(width: AIRPGTheme.PixelScale.unit * 71)
+            .frame(width: large ? nil : AIRPGTheme.PixelScale.unit * 71)
+            .frame(maxWidth: large ? .infinity : nil)
             .accessibilityLabel("Play again")
             .accessibilityIdentifier("wrap.playAgain")
         } else if !onWordLine || picked != nil {
@@ -181,7 +238,8 @@ struct WrapUpView: View {
                 PixelText("Next", pixelSize: AIRPGTheme.PixelScale.button)
             }
             .buttonStyle(PixelButtonStyle())
-            .frame(width: AIRPGTheme.PixelScale.unit * 45)
+            .frame(width: large ? nil : AIRPGTheme.PixelScale.unit * 45)
+            .frame(maxWidth: large ? .infinity : nil)
             .accessibilityLabel("Next")
             .accessibilityIdentifier("wrap.next")
         } else {
@@ -239,6 +297,8 @@ private struct WordButtonStyle: ButtonStyle {
 private struct WordBar: View {
     let fraction: Double
     let percent: Int
+    /// Spec 016: the percent keeps its full width at large text sizes and the bar takes what is left.
+    var wide = false
 
     var body: some View {
         let u = AIRPGTheme.PixelScale.unit
@@ -260,7 +320,8 @@ private struct WordBar: View {
             Text("\(percent)%")
                 .font(AIRPGTheme.Typography.number)
                 .foregroundStyle(AIRPGTheme.Colors.textPrimary)
-                .frame(width: 48, alignment: .trailing)
+                .frame(width: wide ? nil : 48, alignment: .trailing)
+                .fixedSize(horizontal: wide, vertical: false)
         }
     }
 }

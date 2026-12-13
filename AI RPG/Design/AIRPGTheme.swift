@@ -59,6 +59,40 @@ nonisolated enum AIRPGTheme {
         static let buttonHeight: CGFloat = 56
         /// Content is centred and capped on iPad.
         static let maxContentWidth: CGFloat = 560
+        /// Spec 016: side margin at accessibility text sizes (default sizes keep their margins).
+        static let accessibilityMargin: CGFloat = 16
+    }
+
+    // MARK: Large text (spec 016)
+    /// Values for Dynamic Type accessibility sizes (AX1...AX5). Default sizes do not change.
+    enum LargeText {
+        /// Pip in the dialogue bar at accessibility sizes. Phone: 4 (default bar keeps its size).
+        static let pipScalePhone: CGFloat = 4
+        /// iPad keeps a bigger Pip at accessibility sizes.
+        static let pipScalePad: CGFloat = 8
+        /// The speech bubble is at most this share of the screen height (spec cap: 45 %).
+        /// The text viewport snaps to whole lines; the text scrolls and the next arrow sits in its own row.
+        static let bubbleMaxFraction: CGFloat = 0.42
+        /// Hero Pip on the title at accessibility sizes (phone).
+        static let titleHeroScale: CGFloat = 8
+    }
+
+    // MARK: Short phones (spec 016, AC11 option a)
+    /// iPhone SE and other windows shorter than `maxHeight`, at default text sizes only.
+    /// iPhone 17 and iPad (taller windows) keep every default value pixel-identical.
+    enum ShortPhone {
+        /// Applies when the window height is below this (SE = 667).
+        static let maxHeight: CGFloat = 700
+        /// Dialogue bar Pip (was 6): 22 rows x 4 = 88 pt tall, 64 pt wide, so the bubble gains 32 pt of width.
+        static let pipScale: CGFloat = 4
+        /// Title: logo (was 8), hero Pip (was 12), mini network neurons (was 4).
+        static let titleLogoScale: CGFloat = 6
+        static let titleHeroScale: CGFloat = 8
+        static let titleNeuronScale: CGFloat = 3
+        /// Train: smallest brain panel height (was 150). The panel still grows into spare room.
+        static let trainBrainMinHeight: CGFloat = 120
+        /// Test cards: the right/wrong mark (was icon 3) so "Not best" fits on 3 columns without "Not b...".
+        static let testMarkScale: CGFloat = 2
     }
 
     // MARK: Typography
@@ -72,6 +106,9 @@ nonisolated enum AIRPGTheme {
         static let caption = Font.system(.caption, design: .rounded).weight(.semibold)
         /// Numbers that change during training (oops value, accuracy).
         static let number = Font.system(.headline, design: .rounded).weight(.bold).monospacedDigit()
+        /// Spec 016: pixel-font labels (PixelText) may grow with Dynamic Type up to this factor,
+        /// rounded to whole pixels: button labels 2 -> 3, text 4 -> 6. Never more, so they stay crisp.
+        static let pixelTextMaxScale: CGFloat = 1.5
     }
 
     // MARK: Motion

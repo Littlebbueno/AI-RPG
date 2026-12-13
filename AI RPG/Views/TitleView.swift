@@ -4,6 +4,8 @@ import SwiftUI
 struct TitleView: View {
     let onStart: () -> Void
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var large: Bool { typeSize.isAccessibilitySize }
 
     /// Pixel scales for this size class (bigger art on iPad, still integer multiples).
     private struct Scales {
@@ -24,7 +26,70 @@ struct TitleView: View {
     var body: some View {
         let scales = self.scales
         GeometryReader { proxy in
-            let groundHeight = (max(proxy.size.height * 0.2, 176) / AIRPGTheme.PixelScale.unit).rounded() * AIRPGTheme.PixelScale.unit
+            if large {
+                largeBody(proxy, scales)
+            } else {
+                defaultBody(proxy, scales)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("title.screen")
+    }
+
+    /// Spec 016: at the accessibility text sizes the whole title scrolls, nothing is clipped.
+    private func largeBody(_ proxy: GeometryProxy, _ scales: Scales) -> some View {
+        let margin = AIRPGTheme.Layout.accessibilityMargin
+        let width = min(proxy.size.width, AIRPGTheme.Layout.maxContentWidth) - margin * 2
+        // Largest whole-pixel logo that fits the width ("LEARNS" plus its shadow).
+        let units = CGFloat(PixelFont.width(of: "LEARNS"))
+        let logo = max(4, ((width - 8) / units).rounded(.down))
+        var big = scales
+        big = Scales(logo: logo, hero: sizeClass == .regular ? scales.hero : AIRPGTheme.LargeText.titleHeroScale,
+                     neuron: scales.neuron, prop: scales.prop)
+        return ScrollView {
+            VStack(spacing: 0) {
+                VStack(spacing: AIRPGTheme.Spacing.m) {
+                    skyColumn(big, fitting: true)
+                }
+                .padding(.horizontal, margin)
+                .padding(.top, proxy.safeAreaInsets.top + AIRPGTheme.Spacing.m)
+                .padding(.bottom, AIRPGTheme.Spacing.l)
+                .frame(maxWidth: .infinity)
+                .background(SkyBackdrop(duskFraction: 0.32, showStars: false).ignoresSafeArea(edges: .top))
+
+                DitherRow(top: AIRPGTheme.Colors.skyMiddle, bottom: AIRPGTheme.Colors.background)
+
+                stage(big)
+                    .padding(.top, AIRPGTheme.Spacing.l)
+                    .padding(.horizontal, margin)
+                    .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
+                    .frame(maxWidth: .infinity)
+                    .background(AIRPGTheme.Colors.background)
+
+                VStack(spacing: 0) {
+                    GroundStrip().frame(height: 12)
+                    startArea
+                        .padding(.horizontal, margin)
+                        .padding(.bottom, AIRPGTheme.Spacing.xl + proxy.safeAreaInsets.bottom)
+                        .frame(maxWidth: .infinity)
+                        .background(AIRPGTheme.Colors.ground)
+                }
+            }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .background(AIRPGTheme.Colors.ground.ignoresSafeArea())
+        .ignoresSafeArea(edges: [.top, .bottom])
+    }
+
+    @ViewBuilder
+    private func defaultBody(_ proxy: GeometryProxy, _ original: Scales) -> some View {
+        // Short phones (iPhone SE, spec 016 AC11): smaller logo, Pip and network so Start stays on screen.
+        let short = proxy.size.height < AIRPGTheme.ShortPhone.maxHeight && sizeClass != .regular
+        let scales = short
+            ? Scales(logo: AIRPGTheme.ShortPhone.titleLogoScale, hero: AIRPGTheme.ShortPhone.titleHeroScale,
+                     neuron: AIRPGTheme.ShortPhone.titleNeuronScale, prop: original.prop)
+            : original
+        let groundHeight = (max(proxy.size.height * 0.2, 176) / AIRPGTheme.PixelScale.unit).rounded() * AIRPGTheme.PixelScale.unit
             VStack(spacing: 0) {
                 // Sky: colour bleeds under the status bar, content and stars stay inside the safe area.
                 ZStack {
@@ -49,20 +114,17 @@ struct TitleView: View {
                     .ignoresSafeArea(edges: .bottom)
                     .overlay(alignment: .top) { startArea }
                     .frame(height: groundHeight)
-            }
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("title.screen")
     }
 
     /// Logo, subtitle and network stacked with normal spacing, centred in the sky.
-    private func skyColumn(_ scales: Scales) -> some View {
+    private func skyColumn(_ scales: Scales, fitting: Bool = false) -> some View {
         VStack(spacing: AIRPGTheme.Spacing.m) {
             VStack(spacing: AIRPGTheme.Spacing.xs) {
                 PixelText("Pip", color: AIRPGTheme.Palette.glow, shadow: AIRPGTheme.Palette.ink,
-                          pixelSize: scales.logo)
+                          pixelSize: scales.logo, scalesWithType: !fitting)
                 PixelText("Learns", color: AIRPGTheme.Palette.glowLight, shadow: AIRPGTheme.Palette.ink,
-                          pixelSize: scales.logo)
+                          pixelSize: scales.logo, scalesWithType: !fitting)
             }
             .accessibilityRepresentation {
                 Text("Pip Learns")
