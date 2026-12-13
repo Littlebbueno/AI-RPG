@@ -22,11 +22,13 @@ struct LargeTextLayoutTests {
 
     @Test("AC2: default text size keeps the old pip scale")
     func defaultPipScale() {
-        #expect(DialogueLayout.pipScale(CGSize(width: 375, height: 667), accessibilitySize: false) == 6)
+        // Amended AC11: on the short iPhone SE (height < 700) the default may be tightened, never enlarged.
+        let se = DialogueLayout.pipScale(CGSize(width: 375, height: 667), accessibilitySize: false)
+        #expect(se > 0 && se <= 6, "SE default pipScale = \(se)")
         #expect(DialogueLayout.pipScale(CGSize(width: 390, height: 844), accessibilitySize: false) == 8)
         #expect(DialogueLayout.pipScale(CGSize(width: 820, height: 1180), accessibilitySize: false) == 12)
         // The old call form (no second argument) still gives the same values.
-        #expect(DialogueLayout.pipScale(CGSize(width: 375, height: 667)) == 6)
+        #expect(DialogueLayout.pipScale(CGSize(width: 375, height: 667)) == se)
         #expect(DialogueLayout.pipScale(CGSize(width: 390, height: 844)) == 8)
         #expect(DialogueLayout.pipScale(CGSize(width: 820, height: 1180)) == 12)
     }
