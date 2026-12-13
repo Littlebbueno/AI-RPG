@@ -50,14 +50,24 @@ struct TrainView: View {
     /// neurons go to 6 and every focus size is x1.5.
     private func focusBrain(session: TrainingSession, tight: Bool) -> some View {
         GeometryReader { proxy in
-            let k = sizeClass == .regular ? AIRPGTheme.Focus.padFactor : 1
+            let base = sizeClass == .regular ? AIRPGTheme.Focus.padFactor : 1
             let width = min(proxy.size.width, AIRPGTheme.Focus.maxWidth)
-            let rows = learningStage == nil ? 0 : LearningRows.height(scale: k) + AIRPGTheme.Spacing.xs
             let padding = (tight ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.s) * 2
-            // Chrome around the diagram: panel padding, one 8 pt gap and the legend row (24 pt).
-            let chrome = padding + AIRPGTheme.Spacing.xs + 24
+            let hasRows = learningStage != nil
+            // Chrome around the diagram: panel padding, one 8 pt gap and the legend row (26 pt at the largest text).
+            let chrome: (CGFloat) -> CGFloat = { k in
+                padding + AIRPGTheme.Spacing.xs + 26
+                    + (hasRows ? LearningRows.height(scale: k) + AIRPGTheme.Spacing.xs : 0)
+            }
+            // Everything must fit with 12 pt to spare on each side (the bubble below): if it does not at full size,
+            // the whole diagram steps down one art pixel at a time (4 -> 3 -> 2 pt per art pixel on phones).
+            let room = max(0, proxy.size.height - AIRPGTheme.Spacing.s * 2)
+            let basePixel = Int((AIRPGTheme.PixelScale.unit * base).rounded())
+            let k = stride(from: basePixel, through: 2, by: -1)
+                .map { CGFloat($0) / AIRPGTheme.PixelScale.unit }
+                .first { BrainPanel.normalHeight(scale: $0) + chrome($0) <= room } ?? 0.5
             let normal = BrainPanel.normalHeight(scale: k)
-            let network = max(normal, min(width * AIRPGTheme.Focus.maxAspect, proxy.size.height - rows - chrome))
+            let network = max(normal, min(width * AIRPGTheme.Focus.maxAspect, room - chrome(k)))
             brainPanel(session: session, minHeight: normal, tight: tight, scale: k, diagramHeight: network)
                 .frame(width: width)
                 .frame(width: proxy.size.width, height: proxy.size.height)
@@ -322,7 +332,8 @@ struct TrainView: View {
                        spread: diagramHeight != nil,
                        learning: learning?.stage,
                        learningFrame: learning?.frame,
-                       shown: shown)
+                       shown: shown,
+                       fitText: focusMode)
                 .frame(height: diagramHeight)
             if panelLarge {
                 HStack(alignment: .bottom, spacing: AIRPGTheme.Spacing.xs) {
@@ -571,6 +582,9 @@ private struct BrainPanel: View {
     var learning: LearningStage?
     var learningFrame: LearningFrame?
     var shown: LearningDemo.Shown?
+    /// Focus mode: labels and readouts share one size that shrinks to fit (never truncated).
+    var fitText = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var neuronScale: CGFloat { AIRPGTheme.Network.neuronScale * scale }
     private var neuronSize: CGFloat { neuronScale * 8 }
@@ -599,7 +613,12 @@ private struct BrainPanel: View {
 
     private var diagram: some View {
         GeometryReader { proxy in
-            let layout = Layout(size: proxy.size, hidden: network.hiddenWeights.count, topClear: topClear, scale: scale, spread: spread)
+            let plan: BrainTextPlan? = fitText && !large
+                ? BrainTextMetrics.plan(width: proxy.size.width, scale: scale, half: neuronSize / 2,
+                                        readoutGap: readoutGap, typeSize: typeSize)
+                : nil
+            let layout = Layout(size: proxy.size, hidden: network.hiddenWeights.count, topClear: topClear, scale: scale,
+                                spread: spread, columns: plan.map { ($0.xIn, $0.xHidden, $0.xOut) })
             let lines = shown?.lines ?? network
             let hidden = shown?.hidden ?? network.hiddenActivations(for: input)
             let output = [shown?.outputDrawn ?? network.predict(input)[0]]
@@ -640,35 +659,38 @@ private struct BrainPanel: View {
 
                 if !large {
                     readout(name: "redness", value: input[0], part: .inputs, alignment: .trailing,
-                            width: layout.inputReadoutWidth, identifier: "train.brainInput.red")
+                            width: layout.inputReadoutWidth, identifier: "train.brainInput.red", font: plan?.font)
                         .position(x: layout.inputs[0].x - neuronSize / 2 - readoutGap - layout.inputReadoutWidth / 2,
                                   y: layout.inputs[0].y)
                     readout(name: "damage", value: input[1], part: .inputs, alignment: .trailing,
-                            width: layout.inputReadoutWidth, identifier: "train.brainInput.damage")
+                            width: layout.inputReadoutWidth, identifier: "train.brainInput.damage", font: plan?.font)
                         .position(x: layout.inputs[1].x - neuronSize / 2 - readoutGap - layout.inputReadoutWidth / 2,
                                   y: layout.inputs[1].y)
                     readout(name: "best?", value: answer[0], part: .output, alignment: .leading,
-                            width: layout.outputReadoutWidth, identifier: "train.brainOutput")
+                            width: layout.outputReadoutWidth, identifier: "train.brainOutput", font: plan?.font)
                         .position(x: layout.outputs[0].x + neuronSize / 2 + readoutGap + layout.outputReadoutWidth / 2,
                                   y: layout.outputs[0].y)
 
                     let labelMax = max(40, layout.hidden[0].x - layout.inputs[0].x - 2)
-                    columnLabel("What Pip sees", part: .inputs, identifier: "train.brainLabel.inputs", maxWidth: labelMax)
+                    let labelFont = plan?.font
+                    columnLabel("What Pip sees", part: .inputs, identifier: "train.brainLabel.inputs", maxWidth: labelMax, font: labelFont)
                         .position(x: layout.inputs[0].x, y: labelY)
-                    columnLabel("Thinking", part: .hidden, identifier: "train.brainLabel.hidden", maxWidth: labelMax)
+                    columnLabel("Thinking", part: .hidden, identifier: "train.brainLabel.hidden", maxWidth: labelMax, font: labelFont)
                         .position(x: layout.hidden[0].x, y: labelY)
-                    columnLabel("Answer", part: .output, identifier: "train.brainLabel.output", maxWidth: labelMax)
+                    columnLabel("Answer", part: .output, identifier: "train.brainLabel.output", maxWidth: labelMax, font: labelFont)
                         .position(x: layout.outputs[0].x, y: labelY)
                 }
 
-                if let focus, let rect = focusRect(focus, layout: layout, size: proxy.size) {
+                if let focus, let rect = focusRect(focus, layout: layout, size: proxy.size, labelWidths: plan?.labelWidths) {
                     Brackets(rect: rect)
                 }
                 // Check: coral brackets on the answer, the neuron whose number is compared with yours.
                 if learning == .check {
                     let o = layout.outputs[0], u = AIRPGTheme.PixelScale.unit * scale
-                    Brackets(rect: CGRect(x: o.x - neuronSize / 2 - u * 3, y: o.y - neuronSize / 2 - u * 3,
-                                          width: neuronSize + u * 6, height: neuronSize + u * 6),
+                    // Close on the sides (the readout text starts 8 pt from the neuron), so "46%" stays clear.
+                    let sideMargin = min(u, readoutGap - 4)
+                    Brackets(rect: CGRect(x: o.x - neuronSize / 2 - sideMargin, y: o.y - neuronSize / 2 - u * 3,
+                                          width: neuronSize + sideMargin * 2, height: neuronSize + u * 6),
                              color: AIRPGTheme.Palette.coral)
                 }
             }
@@ -782,16 +804,17 @@ private struct BrainPanel: View {
     }
 
     /// The bracket frame for a focused part, in this panel's coordinates.
-    private func focusRect(_ part: BrainPart, layout: Layout, size: CGSize) -> CGRect? {
-        let half: CGFloat = 46
+    private func focusRect(_ part: BrainPart, layout: Layout, size: CGSize, labelWidths: [CGFloat]? = nil) -> CGRect? {
         let panel = CGRect(origin: .zero, size: size)
-        func column(_ x: CGFloat) -> CGRect {
-            CGRect(x: x - half, y: 0, width: half * 2, height: size.height).intersection(panel)
+        // The brackets stand outside the label chip, so their corners never cover its letters.
+        func column(_ x: CGFloat, _ index: Int) -> CGRect {
+            let half = max(46, (labelWidths?[index] ?? 0) / 2 + 2)
+            return CGRect(x: x - half, y: 0, width: half * 2, height: size.height).intersection(panel)
         }
         switch part {
-        case .inputs: return column(layout.inputs[0].x)
-        case .hidden: return column(layout.hidden[0].x)
-        case .output: return column(layout.outputs[0].x)
+        case .inputs: return column(layout.inputs[0].x, 0)
+        case .hidden: return column(layout.hidden[0].x, 1)
+        case .output: return column(layout.outputs[0].x, 2)
         case .connections: return panel
         }
     }
@@ -817,11 +840,12 @@ private struct BrainPanel: View {
             topClear + neuronGap * scale * CGFloat(max(count - 1, 0)) + bottomClear * scale
         }
 
-        init(size: CGSize, hidden count: Int, topClear: CGFloat = Layout.topClear, scale: CGFloat = 1, spread: Bool = false) {
+        init(size: CGSize, hidden count: Int, topClear: CGFloat = Layout.topClear, scale: CGFloat = 1, spread: Bool = false,
+             columns: (CGFloat, CGFloat, CGFloat)? = nil) {
             let grid = AIRPGTheme.PixelScale.unit * scale
             func snap(_ v: CGFloat) -> CGFloat { (v / grid).rounded() * grid }
             let w = size.width, h = size.height
-            let xIn = snap(w * 0.26), xHidden = snap(w * 0.52), xOut = snap(w * 0.78)
+            let xIn = columns?.0 ?? snap(w * 0.26), xHidden = columns?.1 ?? snap(w * 0.52), xOut = columns?.2 ?? snap(w * 0.78)
             // The network sits below the column labels and keeps 44 pt between neurons on every device.
             var gapBetween = Self.neuronGap * scale
             if spread {
@@ -869,7 +893,7 @@ private struct BrainPanel: View {
 
     /// Two-line readout (name over number) for one neuron: `redness` / `50%`. One VoiceOver element: "redness 50%".
     private func readout(name: String, value: Double, part: BrainPart, alignment: Alignment,
-                         width: CGFloat, identifier: String) -> some View {
+                         width: CGFloat, identifier: String, font: Font? = nil) -> some View {
         let dimmedPart = focus != nil && focus != part
         let text = BrainReadout.inputText(name: name, value: value)
         // One Text (name, line break, number) so VoiceOver and UI tests see a single static text.
@@ -880,10 +904,10 @@ private struct BrainPanel: View {
             .monospacedDigit()
             .foregroundStyle(dimmedPart ? AIRPGTheme.Palette.stone : AIRPGTheme.Palette.glowLight)
         return (top + Text("\n") + bottom)
-            .font(AIRPGTheme.Typography.caption)
+            .font(font ?? AIRPGTheme.Typography.caption)
             .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
             .lineLimit(2)
-            .minimumScaleFactor(0.7)
+            .minimumScaleFactor(font == nil ? 0.7 : 1)
             .frame(width: width, alignment: alignment)
             .accessibilityLabel(text)
             .accessibilityIdentifier(identifier)
@@ -896,16 +920,17 @@ private struct BrainPanel: View {
             .fixedSize()
     }
 
-    private func columnLabel(_ text: String, part: BrainPart, identifier: String, maxWidth: CGFloat) -> some View {
+    private func columnLabel(_ text: String, part: BrainPart, identifier: String, maxWidth: CGFloat,
+                             font: Font? = nil) -> some View {
         Text(text)
-            .font(AIRPGTheme.Typography.caption)
+            .font(font ?? AIRPGTheme.Typography.caption)
             .foregroundStyle(labelColor(part))
             .lineLimit(1)
-            .minimumScaleFactor(0.6)
+            .minimumScaleFactor(font == nil ? 0.6 : 1)
             .padding(.horizontal, AIRPGTheme.Spacing.xxs)
             .background(focus == part ? AIRPGTheme.Palette.glow : Color.clear)
-            .frame(maxWidth: maxWidth)
-            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: font == nil ? maxWidth : nil)
+            .fixedSize(horizontal: font != nil, vertical: true)
             .accessibilityLabel(text)
             .accessibilityIdentifier(identifier)
     }

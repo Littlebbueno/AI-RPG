@@ -74,9 +74,24 @@ struct LearningRows: View {
             let gapLength = gapFull * CGFloat(frame.gapFill)
             let gapRect = CGRect(x: you ? gapStart : gapEnd - gapLength, y: trackTop - Metrics.gapCell * scale * 2,
                                  width: gapLength, height: Metrics.gapCell * scale * 5)
-            let oopsFits = stage == .check && showMe && showYou && !frame.gapHidden && gapLength >= 40 * scale
-                && abs(gapRect.midX - meX) > (typeSize >= .xxLarge ? 62 : 46) * scale
             let meText = "me \(BrainReadout.percent(me))%"
+            // "oops" sits under the gap centre; it slides away from "me NN%" until 8 pt clear, and stays inside
+            // the gap. It is hidden only when the gap is narrower than the word.
+            let textSize = BrainTextMetrics.captionSize(typeSize)
+            let oopsW = BrainTextMetrics.width("oops", size: textSize) + 2
+            let meW = min(64 * scale, BrainTextMetrics.width(meText, size: textSize) + 2)
+            let meLabelX = min(max(meX, 64 * scale / 2 + unit), w - 64 * scale / 2 - unit)
+            let oopsCentre: CGFloat? = {
+                guard stage == .check, showMe, showYou, !frame.gapHidden, gapRect.width >= oopsW else { return nil }
+                var left = gapRect.midX - oopsW / 2
+                if you {
+                    left = max(left, meLabelX + meW / 2 + 8)
+                } else {
+                    left = min(left, meLabelX - meW / 2 - 8 - oopsW)
+                }
+                guard left >= gapRect.minX, left + oopsW <= gapRect.maxX else { return nil }
+                return left + oopsW / 2
+            }()
 
             ZStack(alignment: .topLeading) {
                 Canvas(rendersAsynchronously: false) { context, _ in
@@ -112,15 +127,14 @@ struct LearningRows: View {
                                   y: trackTop - Metrics.flagPole.height * scale + Metrics.flagPennant.height * scale / 2)
                 }
                 if showMe {
-                    let tw = 64 * scale
                     caption(meText, color: AIRPGTheme.Palette.glowLight)
-                        .frame(width: tw)
-                        .position(x: min(max(meX, tw / 2 + unit), w - tw / 2 - unit), y: trackMid + markerH / 2 + 12 * scale)
+                        .frame(width: 64 * scale)
+                        .position(x: meLabelX, y: trackMid + markerH / 2 + 12 * scale)
                 }
-                if oopsFits {
+                if let oopsCentre {
                     caption("oops", color: AIRPGTheme.Palette.coral)
-                        .frame(width: 48 * scale)
-                        .position(x: gapRect.midX, y: trackMid + markerH / 2 + 12 * scale)
+                        .frame(width: oopsW)
+                        .position(x: oopsCentre, y: trackMid + markerH / 2 + 12 * scale)
                 }
             }
         }
