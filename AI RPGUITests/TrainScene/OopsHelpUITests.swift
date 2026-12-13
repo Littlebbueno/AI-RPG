@@ -64,6 +64,9 @@ final class OopsHelpUITests: XCTestCase {
         let next = button("train.dialogueNext")
         XCTAssertTrue(next.exists, "train.dialogueNext missing (\(where_))", file: file, line: line)
         XCTAssertEqual(next.label, "Next", file: file, line: line)
+        // Brain and learning lines run in focus mode (specs 018/019): Train, Test and "?"
+        // are hidden then. Only the Oops lines keep the normal screen.
+        guard oopsLines.contains(element("train.dialogue").label) else { return }
         XCTAssertFalse(button("train.train").isEnabled, "train.train enabled during help (\(where_))", file: file, line: line)
         XCTAssertFalse(button("train.test").isEnabled, "train.test enabled during help (\(where_))", file: file, line: line)
         XCTAssertFalse(button("train.oopsHelp").isEnabled, "train.oopsHelp enabled during help (\(where_))", file: file, line: line)
@@ -76,7 +79,7 @@ final class OopsHelpUITests: XCTestCase {
         let dialogue = element("train.dialogue")
         XCTAssertTrue(next.waitForExistence(timeout: 5), "train.dialogueNext missing (\(where_))", file: file, line: line)
         var shown: [String] = []
-        for _ in 0..<12 {
+        for _ in 0..<15 {
             guard next.exists else { break }
             let current = dialogue.label
             shown.append(current)
