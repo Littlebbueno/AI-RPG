@@ -247,7 +247,7 @@ struct TrainView: View {
     private var actions: some View {
         HStack(spacing: AIRPGTheme.Spacing.m) {
             Button(action: train) {
-                PixelText("Train", pixelSize: AIRPGTheme.PixelScale.icon)
+                PixelText("Train", pixelSize: AIRPGTheme.PixelScale.button)
             }
             .buttonStyle(PixelButtonStyle())
             .disabled(running || session == nil || helping)
@@ -255,7 +255,7 @@ struct TrainView: View {
             .accessibilityIdentifier("train.train")
 
             Button { flow.advance() } label: {
-                PixelText("Test Pip", pixelSize: AIRPGTheme.PixelScale.icon)
+                PixelText("Test Pip", pixelSize: AIRPGTheme.PixelScale.button)
             }
             .buttonStyle(PixelButtonStyle(kind: .secondary))
             .disabled(running || stepCount == 0 || helping)

@@ -170,7 +170,7 @@ struct WrapUpView: View {
     @ViewBuilder private var actions: some View {
         if isLastLine {
             Button { flow.restart() } label: {
-                PixelText("Play again", pixelSize: AIRPGTheme.PixelScale.icon)
+                PixelText("Play again", pixelSize: AIRPGTheme.PixelScale.button)
             }
             .buttonStyle(PixelButtonStyle())
             .frame(width: AIRPGTheme.PixelScale.unit * 71)
@@ -178,7 +178,7 @@ struct WrapUpView: View {
             .accessibilityIdentifier("wrap.playAgain")
         } else if !onWordLine || picked != nil {
             Button(action: next) {
-                PixelText("Next", pixelSize: AIRPGTheme.PixelScale.icon)
+                PixelText("Next", pixelSize: AIRPGTheme.PixelScale.button)
             }
             .buttonStyle(PixelButtonStyle())
             .frame(width: AIRPGTheme.PixelScale.unit * 45)

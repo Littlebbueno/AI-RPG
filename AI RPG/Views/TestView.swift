@@ -138,7 +138,7 @@ struct TestView: View {
             .accessibilityIdentifier("test.reveal")
         } else {
             Button { flow.advance() } label: {
-                PixelText("Next", pixelSize: AIRPGTheme.PixelScale.icon)
+                PixelText("Next", pixelSize: AIRPGTheme.PixelScale.button)
             }
             .buttonStyle(PixelButtonStyle())
             .frame(width: AIRPGTheme.PixelScale.unit * 45)
