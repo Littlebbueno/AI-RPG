@@ -461,3 +461,71 @@ Values (`AIRPGTheme.ShortPhone`), with the SE height budget (667 pt):
   needs ~166 pt even for a 5-row brain line; content ~430 pt. Total ~600 pt.
 - **Test cards:** mark at scale 2 (was 3), so "Not best" fits beside it on 3 columns (no "Not b...").
 - Everything else (colours, button height 56, pixel label scale 2, apple sizes) stays the same.
+
+## 17. Round 7: focus mode (spec 018) and How Pip learns (spec 019): `screens/13-*.png`
+Tool: `python3 -I design/tools/build_learning.py`. Tokens: `AIRPGTheme.Focus`, `AIRPGTheme.Learning`.
+All numbers come from the real net (Python mirror), never random values.
+
+| Screen | Shows |
+|---|---|
+| `13-focus-brain-line1.png`, `-line2.png` | Brain tour in focus mode (line 2 reworded, tour highlight unchanged) |
+| `13-learn-line0.png` | Learning line 0: focus mode, no gauge, no step marker |
+| `13-learn-guess|check|nudge|repeat.png` | Lines 1 to 4, final frame (= the Reduce Motion frame) |
+| `13-learn-*-frames.png` | Animation keyframes of each stage, last frame = Reduce Motion |
+
+### 17.1 Focus mode (018)
+- **Hide:** the oops panel, the example cards, steps, Train/Test and both `?` buttons fade out together
+  (`Focus.fade` 0.25 s, easeInOut). Remove them from the tree when the fade ends (`exists == false`).
+- **Move:** `train.brain` centres horizontally and vertically in [top safe area, top of `train.dialogue`]
+  with the same 0.25 s animation. Reduce Motion: hide, show and move happen at once, with no animation.
+- **Size:**
+  - width = min(window width − 2 × margin, `Focus.maxWidth` 560); the margin is 24, or 16 at AX sizes;
+  - network height = min(width × `maxAspect` 0.85, free height − learning rows − 2 × 16);
+  - it never gets smaller than the normal Train panel. On phones it mainly grows taller; on iPad neurons go
+    to 6 (48 pt) and every focus size is ×1.5.
+- **Text in the panel:** capped at `.xxxLarge`, so the labelled diagram (labels, readouts, legend) stays
+  readable at AX3/AX5. The bubble keeps full AX5 size and VoiceOver reads every value.
+- **SE at AX sizes:** the bubble is capped at 36% of the height while in focus (`compactBubbleMaxFraction`).
+  Budget at SE AX5: free ≈ 667 − 20 − 16 − 240 − 16 ≈ 375 pt. Panel = labels 24 + network ≥ 120 +
+  legend 24 + gauge 84 + strip 80 + padding ≈ 350 pt, so it fits.
+- **Brain lines:** the panel has no extra rows. The spec 008 highlights (dim checker, glow brackets,
+  glow label pill) work the same way inside the panel.
+- **Oops lines:** the normal screen, unchanged.
+
+### 17.2 How Pip learns (019)
+On `.learning` lines 1 to 4 the panel adds two rows under the legend, in this order:
+
+**Gauge (84 pt):**
+- a dusk track 8 pt tall, "not best" on the left end and "best" on the right end (caption, lavender);
+- **me** marker: 20 × 24 pt, ink rim, glow fill, a glowLight core. It sits on the track at the output
+  value, and "me NN%" in glowLight goes under it (kept inside the panel);
+- **you** flag: a cream pole 4 × 32 and a pennant 16 × 12, at 100% with a tealLight pennant for a best
+  apple, at 0% with a coral pennant for a not-best apple. "you" in tealLight goes above it;
+- **gap:** a coral 4 pt checker between me and you, with a coral row above and below it. On the check line
+  only, "oops" in coral goes under the middle of the gap (hide that word when the gap is under 40 pt).
+
+**Step marker (80 pt), `train.learningStep.<stage>`:**
+- 4 badges, 44 × 44 pt, numbered 1 to 4 in the pixel font, joined by a dotted lavender line;
+- a 4 pt loop line runs from badge 4 down, left, and back up into badge 1 with an arrowhead;
+- the **active** badge has a glow fill, appleOrange shade, ink border, ink digit and glow corner
+  brackets. The **others** have a dusk fill with lavender border and digit;
+- "N · Stage" (headline, glowLight) sits to the right of the badges;
+- each badge's label is "Step N, guess" (and so on), its value is `active` or `inactive`. The
+  `train.learningStage` element wraps both rows.
+
+**Apple shown:** `train.example.0`, the first taught apple (a best apple per spec 017). Its two numbers
+feed the inputs and its label places the you flag.
+
+| Stage | Animation (loops while the line shows) | Reduce Motion (static) |
+|---|---|---|
+| **guess** 1.8 s | 0–0.6 s: 12 pt glow pulses travel inputs → hidden, only on lines with thickness ≥ 2; hidden neurons start unlit. 0.6–1.2 s: hidden lights at real levels, pulses go hidden → output. 1.2 s: output lights, me pops in. No you flag. | All lit, me shown, a 12 pt glowLight ">" chevron at the middle of each line |
+| **check** 1.6 s | me + you; the gap fills from me toward you (0–0.4 s), then blinks twice; coral brackets on the output neuron | Full gap + "oops" |
+| **nudge** 2.0 s | 0–0.5 s: lines as they are now. 0.5–1.0 s: the 4 lines with the biggest real change flash glowLight twice. 1.0 s: those lines step one thickness thicker (\|w\| grew) or thinner (\|w\| shrank), keeping their colour and dash; output and me slide (0.3 s) to the value after the step | The after state |
+| **repeat** | Badges 1→4 light in turn, 0.4 s each = 1 lap; the active brackets stay on 4; the loop line is glow. Each lap the net copy jumps to `repeatLaps` [0, 1, 3, 12] steps: lines, neurons and me update, the gap shrinks. After lap 4, hold 0.8 s and restart | Lap 4: all lines and me at 12 steps, the loop line glows, badge 4 active |
+
+**Real numbers:**
+- **nudge** and **repeat** use a scratch copy of the network, trained with the app's own step on the
+  shown apple only. The real network and `TrainingSession` stay untouched.
+- With the reference net, the shown apple goes from 52% (start) to 68% after 1 step, then 80%, and about
+  90% after 12 steps. It moves "a little", then repeats until the oops is small.
+- Only the thickness step in nudge is enlarged, so the change is visible; its direction is real.
