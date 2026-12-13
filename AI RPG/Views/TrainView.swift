@@ -32,6 +32,23 @@ struct TrainView: View {
         return helpSteps[helpIndex]
     }
 
+    /// Spec 018: while the brain or learning lines play, everything but the brain and Pip is hidden.
+    private var focusMode: Bool {
+        guard let helpStep else { return false }
+        return TrainHelp.isFocusMode(for: helpStep.topic)
+    }
+
+    /// Spec 018: the brain, centred in the free area above the dialogue bar.
+    private func focusBrain(session: TrainingSession, tight: Bool, minHeight: CGFloat) -> some View {
+        brainPanel(session: session, minHeight: minHeight, tight: tight)
+            .frame(maxHeight: Self.focusBrainMaxHeight)
+            .frame(maxHeight: .infinity)
+            .transition(.opacity)
+    }
+
+    /// Largest height of the brain panel in focus mode (it grows into the freed space up to this).
+    static let focusBrainMaxHeight: CGFloat = 460
+
     /// Part of the brain diagram to highlight while a brain line shows (spec 008).
     private var currentFocus: BrainPart? {
         guard let helpStep else { return nil }
@@ -66,19 +83,26 @@ struct TrainView: View {
                 TopSkyBand()
 
                 VStack(spacing: tight ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.m) {
-                    if let session {
-                        brainPanel(session: session, minHeight: 150, tight: tight)
-                            .frame(maxHeight: .infinity)
-                            // While Pip explains the Oops meter, the brain steps back (design §11; brain tour unchanged).
-                            .opacity(helpStep?.topic == .oops ? 0.3 : 1)
-                        appleRow(session: session, width: contentWidth, compact: compact)
-                        oopsPanel(session: session, compact: compact || tight)
+                    if focusMode, let session {
+                        focusBrain(session: session, tight: tight, minHeight: 150)
+                    } else {
+                        if let session {
+                            brainPanel(session: session, minHeight: 150, tight: tight)
+                                .frame(maxHeight: .infinity)
+                                // While Pip explains the Oops meter, the brain steps back (design §11; brain tour unchanged).
+                                .opacity(helpStep?.topic == .oops ? 0.3 : 1)
+                            appleRow(session: session, width: contentWidth, compact: compact)
+                                .transition(.opacity)
+                            oopsPanel(session: session, compact: compact || tight)
+                                .transition(.opacity)
+                        }
+                        actions
+                            .transition(.opacity)
                     }
-                    actions
                 }
                 .padding(.horizontal, AIRPGTheme.Spacing.screen)
-                .padding(.top, tight ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.m)
-                .padding(.bottom, tight ? AIRPGTheme.Spacing.m : DialogueLayout.buttonGap)
+                .padding(.top, focusMode ? AIRPGTheme.Spacing.m : (tight ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.m))
+                .padding(.bottom, focusMode ? AIRPGTheme.Spacing.m : (tight ? AIRPGTheme.Spacing.m : DialogueLayout.buttonGap))
                 .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
                 .frame(maxWidth: .infinity)
 
@@ -111,28 +135,38 @@ struct TrainView: View {
         let contentWidth = min(proxy.size.width, AIRPGTheme.Layout.maxContentWidth) - AIRPGTheme.Spacing.screen * 2
         return VStack(spacing: 0) {
             TopSkyBand()
-            ScrollView {
-                VStack(spacing: AIRPGTheme.Spacing.xs) {
-                    if let session {
-                        brainPanel(session: session, minHeight: AIRPGTheme.ShortPhone.trainBrainMinHeight, tight: true)
-                            .opacity(helpStep?.topic == .oops ? 0.3 : 1)
-                        appleRow(session: session, width: contentWidth, compact: true)
-                        oopsPanel(session: session, compact: true)
+            if focusMode, let session {
+                focusBrain(session: session, tight: true, minHeight: AIRPGTheme.ShortPhone.trainBrainMinHeight)
+                    .padding(.horizontal, AIRPGTheme.Spacing.screen)
+                    .padding(.vertical, AIRPGTheme.Spacing.s)
+                    .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
+                    .frame(maxWidth: .infinity)
+            } else {
+                ScrollView {
+                    VStack(spacing: AIRPGTheme.Spacing.xs) {
+                        if let session {
+                            brainPanel(session: session, minHeight: AIRPGTheme.ShortPhone.trainBrainMinHeight, tight: true)
+                                .opacity(helpStep?.topic == .oops ? 0.3 : 1)
+                            appleRow(session: session, width: contentWidth, compact: true)
+                            oopsPanel(session: session, compact: true)
+                        }
                     }
+                    .padding(.horizontal, AIRPGTheme.Spacing.screen)
+                    .padding(.top, AIRPGTheme.Spacing.xs)
+                    .padding(.bottom, AIRPGTheme.Spacing.xs)
+                    .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, AIRPGTheme.Spacing.screen)
-                .padding(.top, AIRPGTheme.Spacing.xs)
-                .padding(.bottom, AIRPGTheme.Spacing.xs)
-                .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
-                .frame(maxWidth: .infinity)
-            }
-            .scrollBounceBehavior(.basedOnSize)
+                .scrollBounceBehavior(.basedOnSize)
+                .transition(.opacity)
 
-            actions
-                .padding(.horizontal, AIRPGTheme.Spacing.screen)
-                .padding(.vertical, AIRPGTheme.Spacing.xs)
-                .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
-                .frame(maxWidth: .infinity)
+                actions
+                    .padding(.horizontal, AIRPGTheme.Spacing.screen)
+                    .padding(.vertical, AIRPGTheme.Spacing.xs)
+                    .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
+                    .frame(maxWidth: .infinity)
+                    .transition(.opacity)
+            }
 
             DialogueBar(face: pipFace, dialogue: dialogue,
                         pipIdentifier: "train.pip", dialogueIdentifier: "train.dialogue",
@@ -151,27 +185,37 @@ struct TrainView: View {
         let contentWidth = min(proxy.size.width, AIRPGTheme.Layout.maxContentWidth) - margin * 2
         return VStack(spacing: 0) {
             TopSkyBand()
-            ScrollView {
-                VStack(spacing: AIRPGTheme.Spacing.m) {
-                    if let session {
-                        brainPanel(session: session, minHeight: 170, tight: false)
-                            .opacity(helpStep?.topic == .oops ? 0.3 : 1)
-                        appleGrid(session: session, width: contentWidth)
-                        oopsPanel(session: session, compact: false)
+            if focusMode, let session {
+                focusBrain(session: session, tight: false, minHeight: 170)
+                    .padding(.horizontal, margin)
+                    .padding(.vertical, AIRPGTheme.Spacing.m)
+                    .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
+                    .frame(maxWidth: .infinity)
+            } else {
+                ScrollView {
+                    VStack(spacing: AIRPGTheme.Spacing.m) {
+                        if let session {
+                            brainPanel(session: session, minHeight: 170, tight: false)
+                                .opacity(helpStep?.topic == .oops ? 0.3 : 1)
+                            appleGrid(session: session, width: contentWidth)
+                            oopsPanel(session: session, compact: false)
+                        }
                     }
+                    .padding(.horizontal, margin)
+                    .padding(.vertical, AIRPGTheme.Spacing.m)
+                    .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
+                    .frame(maxWidth: .infinity)
                 }
-                .padding(.horizontal, margin)
-                .padding(.vertical, AIRPGTheme.Spacing.m)
-                .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
-                .frame(maxWidth: .infinity)
-            }
-            .scrollBounceBehavior(.basedOnSize)
+                .scrollBounceBehavior(.basedOnSize)
+                .transition(.opacity)
 
-            actions
-                .padding(.horizontal, margin)
-                .padding(.vertical, AIRPGTheme.Spacing.s)
-                .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
-                .frame(maxWidth: .infinity)
+                actions
+                    .padding(.horizontal, margin)
+                    .padding(.vertical, AIRPGTheme.Spacing.s)
+                    .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
+                    .frame(maxWidth: .infinity)
+                    .transition(.opacity)
+            }
 
             DialogueBar(face: pipFace, dialogue: dialogue,
                         pipIdentifier: "train.pip", dialogueIdentifier: "train.dialogue",
@@ -227,7 +271,7 @@ struct TrainView: View {
                 HStack(alignment: .bottom, spacing: AIRPGTheme.Spacing.xs) {
                     BrainLegend()
                     Spacer(minLength: 0)
-                    brainHelpKey
+                    if !focusMode { brainHelpKey }
                 }
             } else {
                 HStack(spacing: 0) {
@@ -239,7 +283,7 @@ struct TrainView: View {
         // The "?" key floats over the brain's empty bottom-right corner, so the legend row stays one
         // line tall and the panel needs no extra height for it.
         .overlay(alignment: .bottomTrailing) {
-            if !large { brainHelpKey }
+            if !large && !focusMode { brainHelpKey }
         }
         .padding(tight ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.s)
         .background(PixelPanelBackground(fill: AIRPGTheme.Colors.brainBackground,
@@ -252,7 +296,7 @@ struct TrainView: View {
     private var brainHelpKey: some View {
         helpKey(label: "What is Pip's brain?", identifier: "train.brainHelp",
                 enabled: !running && !helping) {
-            beginHelp([.brain], intro: false)
+            beginHelp(TrainHelp.brainHelpTopics, intro: false)
         }
     }
 
@@ -376,11 +420,13 @@ struct TrainView: View {
     }
 
     private func beginHelp(_ topics: [HelpTopic], intro: Bool) {
-        helpSteps = topics.flatMap { topic in
-            TrainHelp.lines(for: topic).enumerated().map { HelpStep(topic: topic, line: $0.offset, text: $0.element) }
+        change {
+            helpSteps = topics.flatMap { topic in
+                TrainHelp.lines(for: topic).enumerated().map { HelpStep(topic: topic, line: $0.offset, text: $0.element) }
+            }
+            helpIndex = 0
+            helpIsIntro = intro
         }
-        helpIndex = 0
-        helpIsIntro = intro
     }
 
     private func advanceHelp() {
@@ -394,7 +440,8 @@ struct TrainView: View {
     }
 
     private func change(_ body: () -> Void) {
-        if reduceMotion { body() } else { withAnimation(AIRPGTheme.Motion.snappy, body) }
+        // One short fade (0.25 s) into and out of focus mode (spec 018); instant with Reduce Motion.
+        if reduceMotion { body() } else { withAnimation(.easeInOut(duration: AIRPGTheme.Motion.standard), body) }
     }
 
     // MARK: Buttons
