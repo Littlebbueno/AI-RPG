@@ -41,7 +41,7 @@ final class AppleDamageCardsUITests: XCTestCase {
 
     private let pattern = NSPredicate(
         format: "SELF MATCHES %@",
-        "^Apple: (green|orange|red), (undamaged|a few holes|many holes), taught (ripe|not yet), Pip (agrees|disagrees)$")
+        "^Apple: (green|orange|red), (undamaged|a few holes|many holes), taught (best|not best), Pip (agrees|disagrees)$")
 
     // MARK: AC3, AC4
 
@@ -116,7 +116,7 @@ final class AppleDamageCardsUITests: XCTestCase {
             XCTAssertTrue(pattern.evaluate(with: label), "unexpected teach apple label: \(label)")
             for w in ["small", "medium", "big"] { XCTAssertFalse(label.contains(w), "size word in: \(label)") }
             damageWords.insert(String(label.split(separator: ",").last ?? "").trimmingCharacters(in: .whitespaces))
-            let basket = app.buttons[n.isMultiple(of: 2) ? "teach.ripe" : "teach.notYet"]
+            let basket = app.buttons[n.isMultiple(of: 2) ? "teach.best" : "teach.notBest"]
             XCTAssertTrue(basket.waitForExistence(timeout: 5))
             let enabled = NSPredicate(format: "enabled == true")
             _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: basket)], timeout: 25)

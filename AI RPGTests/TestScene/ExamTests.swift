@@ -189,21 +189,21 @@ struct NextWordModelTests {
     @Test("Pip's sentences are exactly the documented six")
     func sentences() {
         #expect(NextWordModel.pipSentences == [
-            "ripe apples are red and big",
-            "ripe apples are sweet and big",
-            "ripe apples are red and shiny",
-            "green apples are small and sour",
+            "best apples are red and clean",
+            "best apples are sweet and clean",
+            "best apples are red and shiny",
+            "green apples are hard and sour",
             "pip likes red apples",
             "pip sorts apples into baskets",
         ])
     }
 
-    @Test("AC8: after 'and' → big 50%, shiny 25%, sour 25%")
+    @Test("AC8: after 'and' → clean 50%, shiny 25%, sour 25%")
     func afterAnd() {
         let model = NextWordModel(sentences: NextWordModel.pipSentences)
         let guesses = model.guesses(after: "and")
         #expect(guesses == [
-            WordGuess(word: "big", probability: 0.5),
+            WordGuess(word: "clean", probability: 0.5),
             WordGuess(word: "shiny", probability: 0.25),
             WordGuess(word: "sour", probability: 0.25),
         ])
@@ -245,7 +245,7 @@ struct NextWordModelTests {
     @Test("Probabilities after a word add up to 1")
     func sumToOne() {
         let model = NextWordModel(sentences: NextWordModel.pipSentences)
-        for word in ["ripe", "apples", "are", "red", "and", "pip", "green"] {
+        for word in ["best", "apples", "are", "red", "and", "pip", "green"] {
             let total = model.guesses(after: word).reduce(0) { $0 + $1.probability }
             #expect(abs(total - 1) <= 1e-9, "after \(word)")
         }
