@@ -238,7 +238,8 @@ final class LargeTextLayoutUITests: XCTestCase {
         help.tap()
         let dialogue = element("train.dialogue")
         for (i, line) in lines.enumerated() {
-            XCTAssertTrue(waitLabel(dialogue, line), "line \(i + 1): got \(dialogue.label)")
+            let ok = waitLabel(dialogue, line)
+            if !ok { let all = app.descendants(matching: .any).matching(identifier: "train.dialogue").allElementsBoundByIndex; XCTFail("line \(i + 1): matches=\(all.map { "\(\($0.elementType.rawValue))[\($0.label)|\(String(describing: $0.value))|\($0.frame)]" }) texts=\(app.staticTexts.allElementsBoundByIndex.map { $0.label })") }
             XCTAssertLessThanOrEqual(dialogue.frame.height, screen.height * 0.45 + 1, "bubble taller than 45% on line \(i + 1): \(dialogue.frame.height)")
             XCTAssertGreaterThanOrEqual(dialogue.frame.minX, -0.5)
             XCTAssertLessThanOrEqual(dialogue.frame.maxX, screen.width + 0.5)
