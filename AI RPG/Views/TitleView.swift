@@ -82,7 +82,13 @@ struct TitleView: View {
     }
 
     @ViewBuilder
-    private func defaultBody(_ proxy: GeometryProxy, _ scales: Scales) -> some View {
+    private func defaultBody(_ proxy: GeometryProxy, _ original: Scales) -> some View {
+        // Short phones (iPhone SE, spec 016 AC11): smaller logo, Pip and network so Start stays on screen.
+        let short = proxy.size.height < AIRPGTheme.ShortPhone.maxHeight && sizeClass != .regular
+        let scales = short
+            ? Scales(logo: AIRPGTheme.ShortPhone.titleLogoScale, hero: AIRPGTheme.ShortPhone.titleHeroScale,
+                     neuron: AIRPGTheme.ShortPhone.titleNeuronScale, prop: original.prop)
+            : original
         let groundHeight = (max(proxy.size.height * 0.2, 176) / AIRPGTheme.PixelScale.unit).rounded() * AIRPGTheme.PixelScale.unit
             VStack(spacing: 0) {
                 // Sky: colour bleeds under the status bar, content and stars stay inside the safe area.

@@ -55,6 +55,8 @@ struct TrainView: View {
         GeometryReader { proxy in
             if large {
                 largeBody(proxy)
+            } else if proxy.size.height < AIRPGTheme.ShortPhone.maxHeight {
+                shortBody(proxy)
             } else {
             let compact = proxy.size.height < 760
             // Short phones (under 900 pt) also need room for the dialogue bar below the content.
@@ -96,6 +98,47 @@ struct TrainView: View {
             if flow.training == nil { flow.beginTraining() }
             if !flow.hasSeenTrainIntro {
                 beginHelp(TrainHelp.introTopics, intro: true)
+            }
+        }
+    }
+
+    // MARK: iPhone SE at default text size (spec 016 AC11)
+
+    /// The brain needs about 230 pt and the bubble up to 166 pt, which together with the example row,
+    /// the Oops panel and the buttons is taller than the SE. The scene scrolls above the pinned
+    /// Train / Test buttons and the dialogue bar; the content is the same as on taller phones.
+    private func shortBody(_ proxy: GeometryProxy) -> some View {
+        let contentWidth = min(proxy.size.width, AIRPGTheme.Layout.maxContentWidth) - AIRPGTheme.Spacing.screen * 2
+        return VStack(spacing: 0) {
+            TopSkyBand()
+            ScrollView {
+                VStack(spacing: AIRPGTheme.Spacing.xs) {
+                    if let session {
+                        brainPanel(session: session, minHeight: AIRPGTheme.ShortPhone.trainBrainMinHeight, tight: true)
+                            .opacity(helpStep?.topic == .oops ? 0.3 : 1)
+                        appleRow(session: session, width: contentWidth, compact: true)
+                        oopsPanel(session: session, compact: true)
+                    }
+                }
+                .padding(.horizontal, AIRPGTheme.Spacing.screen)
+                .padding(.top, AIRPGTheme.Spacing.xs)
+                .padding(.bottom, AIRPGTheme.Spacing.xs)
+                .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+
+            actions
+                .padding(.horizontal, AIRPGTheme.Spacing.screen)
+                .padding(.vertical, AIRPGTheme.Spacing.xs)
+                .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
+                .frame(maxWidth: .infinity)
+
+            DialogueBar(face: pipFace, dialogue: dialogue,
+                        pipIdentifier: "train.pip", dialogueIdentifier: "train.dialogue",
+                        pipScale: DialogueLayout.pipScale(proxy.size),
+                        onTap: { advanceHelp() }) {
+                if helping { DialogueNextButton(identifier: "train.dialogueNext", action: advanceHelp) }
             }
         }
     }

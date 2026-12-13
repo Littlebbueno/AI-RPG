@@ -108,15 +108,9 @@ struct DialogueBar<Accessory: View>: View {
     /// The text scrolls when it is taller than the viewport; the "next" arrow keeps its own row below it.
     private var largeContent: some View {
         VStack(alignment: .trailing, spacing: AIRPGTheme.Spacing.xs) {
-            ViewThatFits(in: .vertical) {
-                dialogueText
-                ScrollView(.vertical) { dialogueText }
-                    .scrollBounceBehavior(.basedOnSize)
-                    .frame(height: textViewport)
-            }
-            .frame(maxHeight: textViewport)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier(dialogueIdentifier)
+            BubbleScroll(maxHeight: textViewport) { dialogueText }
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier(dialogueIdentifier)
             accessory()
         }
     }
@@ -141,19 +135,62 @@ extension DialogueBar where Accessory == EmptyView {
     }
 }
 
+/// Scrolling bubble text with a persistent thin dusk bar on the right edge, so it is clear the text
+/// continues (the system indicator fades away). The bar only shows when the text overflows (spec 016).
+private struct BubbleScroll<Content: View>: View {
+    /// Tallest the text area may be; shorter text gets exactly its own height.
+    let maxHeight: CGFloat
+    @ViewBuilder var content: () -> Content
+
+    @State private var contentHeight: CGFloat = 0
+    @State private var offset: CGFloat = 0
+
+    private var overflow: Bool { contentHeight > maxHeight + 0.5 }
+    private var height: CGFloat { contentHeight > 0 ? min(contentHeight, maxHeight) : maxHeight }
+
+    var body: some View {
+        ScrollView(.vertical) {
+            content()
+                .padding(.trailing, AIRPGTheme.PixelScale.unit * 2)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicators(.hidden)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y } action: { _, new in offset = new }
+        .frame(height: height)
+        .overlay(alignment: .topTrailing) { if overflow { bar } }
+        .onChange(of: contentHeight) { offset = 0 }
+    }
+
+    private var bar: some View {
+        let unit = AIRPGTheme.PixelScale.unit
+        let thumb = max(unit * 5, (height * height / max(contentHeight, 1) / unit).rounded() * unit)
+        let travel = max(contentHeight - height, 1)
+        let y = min(max(offset / travel, 0), 1) * (height - thumb)
+        return ZStack(alignment: .top) {
+            AIRPGTheme.Colors.surfaceShade.frame(width: unit, height: height)
+            AIRPGTheme.Colors.textSecondary.frame(width: unit, height: thumb).offset(y: y)
+        }
+        .frame(width: unit, height: height)
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
+    }
+}
+
 enum DialogueLayout {
     /// The bar is centred and capped on iPad.
     static let maxBarWidth: CGFloat = 640
     /// Gap between the button row and the bar.
     static let buttonGap: CGFloat = AIRPGTheme.Spacing.l
 
-    /// 12 pt on iPad, 8 pt on iPhone, 6 pt on short windows (where everything must still fit).
+    /// 12 pt on iPad, 8 pt on iPhone, 4 pt on short phones (iPhone SE, spec 016 AC11), 6 pt on other small windows.
     /// At accessibility text sizes (spec 016) Pip shrinks so the bubble gets the width: 4 on phones, 8 on iPad.
     static func pipScale(_ size: CGSize, accessibilitySize: Bool = false) -> CGFloat {
         if accessibilitySize {
             return size.width < 700 ? AIRPGTheme.LargeText.pipScalePhone : AIRPGTheme.LargeText.pipScalePad
         }
         if size.width >= 700 && size.height >= 900 { return AIRPGTheme.PixelScale.hero }
+        if size.height < AIRPGTheme.ShortPhone.maxHeight { return AIRPGTheme.ShortPhone.pipScale }
         if size.height < 760 { return 6 }
         return AIRPGTheme.PixelScale.large
     }

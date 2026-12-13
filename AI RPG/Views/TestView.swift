@@ -49,7 +49,7 @@ struct TestView: View {
                 ScrollView {
                     VStack(spacing: showBadData ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.m) {
                         if revealed {
-                            cardGrid(compact: dense)
+                            cardGrid(compact: dense, short: proxy.size.height < AIRPGTheme.ShortPhone.maxHeight)
                             Text("Pip got \(score) of 6 right")
                                 .font(AIRPGTheme.Typography.headline)
                                 .foregroundStyle(AIRPGTheme.Colors.textPrimary)
@@ -144,12 +144,12 @@ struct TestView: View {
 
     // MARK: Cards
 
-    private func cardGrid(compact: Bool) -> some View {
+    private func cardGrid(compact: Bool, short: Bool = false) -> some View {
         let gap = compact ? AIRPGTheme.Spacing.xs : AIRPGTheme.Spacing.s
         let columns = Array(repeating: GridItem(.flexible(), spacing: gap), count: 3)
         return LazyVGrid(columns: columns, spacing: gap) {
             ForEach(Array(guesses.enumerated()), id: \.offset) { index, guess in
-                GuessCard(guess: guess, compact: compact)
+                GuessCard(guess: guess, compact: compact, short: short)
                     .accessibilityIdentifier("test.card.\(index)")
             }
         }
@@ -275,6 +275,8 @@ private struct GuessCard: View {
     var compact = false
     /// Spec 016: apple + badge on the left, answer and confidence on the right, text wraps.
     var large = false
+    /// iPhone SE at default text size (spec 016 AC11): smaller mark so "Not best" fits.
+    var short = false
 
     var body: some View {
         if large { largeBody } else { defaultBody }
@@ -326,7 +328,8 @@ private struct GuessCard: View {
                         .minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: 0)
-                PixelSpriteView(sprite: guess.isCorrect ? PixelArt.markYes : PixelArt.markNo, pixelSize: 4)
+                PixelSpriteView(sprite: guess.isCorrect ? PixelArt.markYes : PixelArt.markNo,
+                                pixelSize: short ? AIRPGTheme.ShortPhone.testMarkScale : 4)
             }
         }
         .pixelPanel(padding: AIRPGTheme.Spacing.xs)
