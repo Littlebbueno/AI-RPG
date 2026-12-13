@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The RPG-style dialogue bar at the bottom of every dialogue scene (spec 006, design README §10):
 /// Pip standing on the grass on the left, the paper speech bubble on the right with its tail
@@ -16,7 +17,14 @@ struct DialogueBar<Accessory: View>: View {
     /// Shown at the bubble's bottom-right, next to the text (Teach's "next" arrow).
     @ViewBuilder var accessory: () -> Accessory
 
+    /// Height of the screen, for the bubble's largest height at accessibility text sizes (spec 016).
+    var screenHeight: CGFloat?
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var large: Bool { typeSize.isAccessibilitySize }
+    private var hasAccessory: Bool { Accessory.self != EmptyView.self }
 
     private var pipHeight: CGFloat { CGFloat(PixelArt.pip.height + 1) * pipScale }
 
@@ -33,8 +41,8 @@ struct DialogueBar<Accessory: View>: View {
                     .padding(.bottom, AIRPGTheme.Spacing.xs)
             }
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.leading, AIRPGTheme.Spacing.s)
-            .padding(.trailing, AIRPGTheme.Spacing.l)
+            .padding(.leading, large ? AIRPGTheme.Layout.accessibilityMargin : AIRPGTheme.Spacing.s)
+            .padding(.trailing, large ? AIRPGTheme.Layout.accessibilityMargin : AIRPGTheme.Spacing.l)
             .frame(maxWidth: DialogueLayout.maxBarWidth)
             .frame(maxWidth: .infinity)
 
@@ -50,6 +58,22 @@ struct DialogueBar<Accessory: View>: View {
     }
 
     private var bubble: some View {
+        Group {
+            if large { largeContent } else { defaultContent }
+        }
+        .frame(minHeight: pipHeight - AIRPGTheme.Spacing.xs - AIRPGTheme.Spacing.m * 2 - AIRPGTheme.Shape.depth)
+        .pixelPanel(padding: AIRPGTheme.Spacing.m)
+        .overlay(alignment: .topLeading) {
+            BubbleTail()
+                .offset(x: -AIRPGTheme.PixelScale.unit * 4 + AIRPGTheme.Shape.border,
+                        y: min(AIRPGTheme.Spacing.xxl + AIRPGTheme.Spacing.m, pipHeight * 0.38))
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { onTap?() }
+        .animation(reduceMotion ? nil : .linear(duration: AIRPGTheme.Motion.tap), value: dialogue)
+    }
+
+    private var defaultContent: some View {
         HStack(alignment: .bottom, spacing: AIRPGTheme.Spacing.xs) {
             Text(dialogue)
                 .font(AIRPGTheme.Typography.body)
@@ -63,24 +87,57 @@ struct DialogueBar<Accessory: View>: View {
 
             accessory()
         }
-        .frame(minHeight: pipHeight - AIRPGTheme.Spacing.xs - AIRPGTheme.Spacing.m * 2 - AIRPGTheme.Shape.depth)
-        .pixelPanel(padding: AIRPGTheme.Spacing.m)
-        .overlay(alignment: .topLeading) {
-            BubbleTail()
-                .offset(x: -AIRPGTheme.PixelScale.unit * 4 + AIRPGTheme.Shape.border,
-                        y: min(AIRPGTheme.Spacing.xxl + AIRPGTheme.Spacing.m, pipHeight * 0.38))
+    }
+
+    // MARK: Accessibility sizes (spec 016)
+
+    /// One text line of the bubble font, so the scrolling viewport can end on a whole line.
+    private var lineHeight: CGFloat {
+        UIFont.preferredFont(forTextStyle: .body).lineHeight.rounded(.up)
+    }
+
+    /// Room for the text inside the bubble: the 42 % cap, less padding, shade and the arrow row.
+    private var textViewport: CGFloat {
+        let cap = (screenHeight ?? 667) * AIRPGTheme.LargeText.bubbleMaxFraction
+        let chrome = AIRPGTheme.Spacing.m * 2 + AIRPGTheme.Shape.depth
+            + (hasAccessory ? AIRPGTheme.Layout.minTap + AIRPGTheme.Spacing.xs : 0)
+        let lines = max(1, ((cap - chrome) / lineHeight).rounded(.down))
+        return lines * lineHeight
+    }
+
+    /// The text scrolls when it is taller than the viewport; the "next" arrow keeps its own row below it.
+    private var largeContent: some View {
+        VStack(alignment: .trailing, spacing: AIRPGTheme.Spacing.xs) {
+            ViewThatFits(in: .vertical) {
+                dialogueText
+                ScrollView(.vertical) { dialogueText }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .frame(height: textViewport)
+            }
+            .frame(maxHeight: textViewport)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(dialogueIdentifier)
+            accessory()
         }
-        .contentShape(Rectangle())
-        .onTapGesture { onTap?() }
-        .animation(reduceMotion ? nil : .linear(duration: AIRPGTheme.Motion.tap), value: dialogue)
+    }
+
+    private var dialogueText: some View {
+        Text(dialogue)
+            .font(AIRPGTheme.Typography.body)
+            .foregroundStyle(AIRPGTheme.Colors.textPrimary)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .fixedSize(horizontal: false, vertical: true)
+            .id(dialogue)
+            .transition(.opacity)
     }
 }
 
 extension DialogueBar where Accessory == EmptyView {
     init(face: PixelSprite, dialogue: String, pipIdentifier: String, dialogueIdentifier: String,
-         pipScale: CGFloat = AIRPGTheme.PixelScale.large) {
+         pipScale: CGFloat = AIRPGTheme.PixelScale.large, screenHeight: CGFloat? = nil) {
         self.init(face: face, dialogue: dialogue, pipIdentifier: pipIdentifier,
-                  dialogueIdentifier: dialogueIdentifier, pipScale: pipScale, onTap: nil) { EmptyView() }
+                  dialogueIdentifier: dialogueIdentifier, pipScale: pipScale, onTap: nil,
+                  screenHeight: screenHeight) { EmptyView() }
     }
 }
 
@@ -91,7 +148,11 @@ enum DialogueLayout {
     static let buttonGap: CGFloat = AIRPGTheme.Spacing.l
 
     /// 12 pt on iPad, 8 pt on iPhone, 6 pt on short windows (where everything must still fit).
-    static func pipScale(_ size: CGSize) -> CGFloat {
+    /// At accessibility text sizes (spec 016) Pip shrinks so the bubble gets the width: 4 on phones, 8 on iPad.
+    static func pipScale(_ size: CGSize, accessibilitySize: Bool = false) -> CGFloat {
+        if accessibilitySize {
+            return size.width < 700 ? AIRPGTheme.LargeText.pipScalePhone : AIRPGTheme.LargeText.pipScalePad
+        }
         if size.width >= 700 && size.height >= 900 { return AIRPGTheme.PixelScale.hero }
         if size.height < 760 { return 6 }
         return AIRPGTheme.PixelScale.large

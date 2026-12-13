@@ -14,7 +14,9 @@ struct TeachView: View {
 
     @State private var introIndex = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
+    private var large: Bool { typeSize.isAccessibilitySize }
     private var session: TeachingSession { flow.teaching }
     private var inIntro: Bool { introIndex < Self.introLines.count }
 
@@ -30,8 +32,64 @@ struct TeachView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let compact = proxy.size.height < 760
-            VStack(spacing: 0) {
+            if large {
+                largeBody(proxy)
+            } else {
+                defaultBody(proxy)
+            }
+        }
+        .background(AIRPGTheme.Colors.background.ignoresSafeArea())
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("teach.screen")
+    }
+
+    /// Spec 016: at accessibility text sizes the scene scrolls, the buttons stay pinned above the bubble.
+    private func largeBody(_ proxy: GeometryProxy) -> some View {
+        VStack(spacing: 0) {
+            AIRPGTheme.Colors.skyMiddle
+                .frame(height: 1)
+                .frame(maxWidth: .infinity)
+                .background(AIRPGTheme.Colors.skyMiddle.ignoresSafeArea(edges: .top))
+            ScrollView {
+                VStack(spacing: 0) {
+                    appleStage(compact: true)
+                        .padding(.top, AIRPGTheme.Spacing.s)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 220)
+                        .background(AIRPGTheme.Colors.skyMiddle)
+                    DitherRow(top: AIRPGTheme.Colors.skyMiddle, bottom: AIRPGTheme.Colors.grass)
+                    GroundStrip().frame(height: AIRPGTheme.PixelScale.unit * 3).clipped()
+                    VStack(spacing: AIRPGTheme.Spacing.m) {
+                        baskets(compact: true)
+                        progress
+                    }
+                    .padding(.horizontal, AIRPGTheme.Layout.accessibilityMargin)
+                    .padding(.vertical, AIRPGTheme.Spacing.m)
+                    .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .scrollBounceBehavior(.basedOnSize)
+
+            actions
+                .padding(.horizontal, AIRPGTheme.Layout.accessibilityMargin)
+                .padding(.vertical, AIRPGTheme.Spacing.xs)
+                .frame(maxWidth: AIRPGTheme.Layout.maxContentWidth)
+                .frame(maxWidth: .infinity)
+
+            DialogueBar(face: pipFace, dialogue: dialogue,
+                        pipIdentifier: "teach.pip", dialogueIdentifier: "teach.dialogue",
+                        pipScale: DialogueLayout.pipScale(proxy.size, accessibilitySize: true),
+                        onTap: { if inIntro { nextLine() } },
+                        screenHeight: proxy.size.height) {
+                if inIntro { nextButton }
+            }
+        }
+    }
+
+    private func defaultBody(_ proxy: GeometryProxy) -> some View {
+        let compact = proxy.size.height < 760
+        return VStack(spacing: 0) {
                 // Orchard sky: the current apple on its stump, down to the grass line.
                 appleStage(compact: compact)
                     .padding(.top, AIRPGTheme.Spacing.s)
@@ -58,11 +116,7 @@ struct TeachView: View {
                             onTap: { if inIntro { nextLine() } }) {
                     if inIntro { nextButton }
                 }
-            }
         }
-        .background(AIRPGTheme.Colors.background.ignoresSafeArea())
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("teach.screen")
     }
 
     // MARK: Dialogue "next" arrow (inside the bubble)
@@ -115,6 +169,8 @@ struct TeachView: View {
             Text("\(done) of \(total) apples sorted")
                 .font(AIRPGTheme.Typography.caption)
                 .foregroundStyle(AIRPGTheme.Colors.textPrimary)
+                .multilineTextAlignment(large ? .center : .leading)
+                .fixedSize(horizontal: false, vertical: large)
                 .accessibilityIdentifier("teach.progress")
         }
     }
@@ -142,25 +198,37 @@ struct TeachView: View {
 
     // MARK: Undo / Train
 
-    private var actions: some View {
-        HStack(spacing: AIRPGTheme.Spacing.m) {
-            Button { flow.teaching.undo() } label: {
-                PixelText("Undo", pixelSize: AIRPGTheme.PixelScale.button)
+    @ViewBuilder private var actions: some View {
+        // At accessibility sizes the buttons stack when they do not fit side by side (spec 016).
+        if large {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: AIRPGTheme.Spacing.m) { undoButton; trainButton }
+                VStack(spacing: AIRPGTheme.Spacing.xs) { undoButton; trainButton }
             }
-            .buttonStyle(PixelButtonStyle(kind: .secondary))
-            .frame(maxWidth: 140)
-            .disabled(session.labelled.isEmpty || inIntro)
-            .accessibilityLabel("Undo")
-            .accessibilityIdentifier("teach.undo")
-
-            Button { flow.advance() } label: {
-                PixelText("Train Pip", pixelSize: AIRPGTheme.PixelScale.button)
-            }
-            .buttonStyle(PixelButtonStyle())
-            .disabled(!session.canTrain)
-            .accessibilityLabel("Train Pip")
-            .accessibilityIdentifier("teach.train")
+        } else {
+            HStack(spacing: AIRPGTheme.Spacing.m) { undoButton; trainButton }
         }
+    }
+
+    private var undoButton: some View {
+        Button { flow.teaching.undo() } label: {
+            PixelText("Undo", pixelSize: AIRPGTheme.PixelScale.button)
+        }
+        .buttonStyle(PixelButtonStyle(kind: .secondary))
+        .frame(maxWidth: large ? .infinity : 140)
+        .disabled(session.labelled.isEmpty || inIntro)
+        .accessibilityLabel("Undo")
+        .accessibilityIdentifier("teach.undo")
+    }
+
+    private var trainButton: some View {
+        Button { flow.advance() } label: {
+            PixelText("Train Pip", pixelSize: AIRPGTheme.PixelScale.button)
+        }
+        .buttonStyle(PixelButtonStyle())
+        .disabled(!session.canTrain)
+        .accessibilityLabel("Train Pip")
+        .accessibilityIdentifier("teach.train")
     }
 }
 

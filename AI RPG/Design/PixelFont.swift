@@ -72,9 +72,12 @@ struct PixelText: View {
     var shadow: Color? = nil
     @ScaledMetric(relativeTo: .title) private var scaledPixel: CGFloat = 1
     var pixelSize: CGFloat = AIRPGTheme.PixelScale.text
+    /// False = art that is sized by layout, not by Dynamic Type (the title logo).
+    private let scalesWithType: Bool
 
     init(_ text: String, color: Color = AIRPGTheme.Palette.ink, shadow: Color? = nil,
-         pixelSize: CGFloat = AIRPGTheme.PixelScale.text) {
+         pixelSize: CGFloat = AIRPGTheme.PixelScale.text, scalesWithType: Bool = true) {
+        self.scalesWithType = scalesWithType
         self.text = text.uppercased()
         self.label = text
         self.color = color
@@ -82,7 +85,11 @@ struct PixelText: View {
         self.pixelSize = pixelSize
     }
 
-    private var p: CGFloat { (pixelSize * scaledPixel).rounded(.down).clamped(min: 1) }
+    /// Spec 016: Dynamic Type grows pixel text by at most `pixelTextMaxScale`, in whole pixels.
+    private var p: CGFloat {
+        guard scalesWithType else { return pixelSize.rounded(.down).clamped(min: 1) }
+        return (pixelSize * min(scaledPixel, AIRPGTheme.Typography.pixelTextMaxScale)).rounded(.down).clamped(min: 1)
+    }
 
     var body: some View {
         let p = self.p
