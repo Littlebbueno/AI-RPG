@@ -9,7 +9,7 @@ struct WrapUpView: View {
         "You trained a real neural network! My brain has 17 numbers, and training nudged them until my guesses got good.",
         "Good, varied examples matter. A robot that never saw a green apple gets fooled.",
         "Chatbots use the same idea, with billions of numbers, trained on tons of text to guess the next word.",
-        "Your turn! I read a few sentences. Which word comes next? Ripe apples are red and…",
+        "Your turn! I read a few sentences. Which word comes next? Best apples are red and…",
         "The end. Thanks for teaching me!",
     ]
     static let wordLineIndex = 3
@@ -282,7 +282,7 @@ private struct WrapBrain: View {
             }
             let output = CGPoint(x: snap(w * 0.9), y: snap(h * 0.5))
             let activations = network.hiddenActivations(for: sample)
-            let ripe = network.predict(sample)[0]
+            let best = network.predict(sample)[0]
             ZStack(alignment: .topLeading) {
                 Canvas(rendersAsynchronously: false) { context, _ in
                     for (j, row) in network.hiddenWeights.enumerated() {
@@ -294,7 +294,7 @@ private struct WrapBrain: View {
                 }
                 ForEach(0..<2, id: \.self) { i in neuron(on: true).position(inputs[i]) }
                 ForEach(0..<hiddenCount, id: \.self) { j in neuron(on: activations[j] >= 0.35).position(hidden[j]) }
-                neuron(on: ripe >= 0.35).position(output)
+                neuron(on: best >= 0.35).position(output)
             }
         }
         .accessibilityLabel("Pip's brain: 2 inputs, 4 hidden neurons, 1 output")

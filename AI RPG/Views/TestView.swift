@@ -8,7 +8,7 @@ struct TestView: View {
     static let startLine = "New apples I've never seen! Let's see what I learned."
     static let perfectLine = "6 of 6! I learned the idea, not just your examples!"
     static func partialLine(_ score: Int) -> String { "I got \(score) of 6. More good examples would help me learn!" }
-    static let badDataLine = "This Pip only ever saw red apples. Now it thinks any clean apple is ripe!"
+    static let badDataLine = "This Pip only ever saw red apples. Now it thinks any clean apple is best!"
 
     @State private var revealed = false
     @State private var showBadData = false
@@ -193,7 +193,7 @@ private struct MysteryCrate: View {
 // MARK: - Guess cards
 
 private func cardLabel(_ guess: PipGuess) -> String {
-    "\(guess.apple.spokenDescription). Pip says \(guess.saysBest ? "ripe" : "not yet"), \(guess.confidencePercent)% sure. \(guess.isCorrect ? "Correct" : "Wrong")"
+    "\(guess.apple.spokenDescription). Pip says \(guess.saysBest ? "best" : "not best"), \(guess.confidencePercent)% sure. \(guess.isCorrect ? "Correct" : "Wrong")"
 }
 
 /// One new apple: sprite (tint = redness, all one size) above a sand divider, Pip's answer, confidence and ✓/✗ badge.
@@ -210,15 +210,18 @@ private struct GuessCard: View {
             AIRPGTheme.Colors.surfaceShade.frame(height: AIRPGTheme.PixelScale.unit)
             HStack(alignment: .center, spacing: AIRPGTheme.Spacing.xxs) {
                 VStack(alignment: .leading, spacing: AIRPGTheme.Spacing.xxs) {
-                    Text(guess.saysBest ? "Ripe" : "Not yet")
+                    // The scale factor must sit on each Text: on the stack it does not shrink "Not best".
+                    Text(guess.saysBest ? "Best" : "Not best")
                         .font(AIRPGTheme.Typography.headline)
                         .foregroundStyle(AIRPGTheme.Colors.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                     Text("\(guess.confidencePercent)% sure")
                         .font(AIRPGTheme.Typography.caption)
                         .foregroundStyle(AIRPGTheme.Colors.textSecondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
                 PixelSpriteView(sprite: guess.isCorrect ? PixelArt.markYes : PixelArt.markNo, pixelSize: 4)
             }
@@ -240,7 +243,7 @@ private struct MiniGuessCard: View {
             PixelSpriteView(sprite: PixelArt.apple(redness: guess.apple.redness, damage: guess.apple.damage),
                             pixelSize: AIRPGTheme.AppleScale.miniCard)
                 .frame(height: dense ? 36 : 48, alignment: .bottom)
-            Text(guess.saysBest ? "Ripe" : "Not yet")
+            Text(guess.saysBest ? "Best" : "Not best")
                 .font(.system(.caption2, design: .rounded).weight(.semibold))
                 .foregroundStyle(AIRPGTheme.Colors.textPrimary)
                 .lineLimit(1)

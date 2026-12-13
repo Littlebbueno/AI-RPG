@@ -136,7 +136,7 @@ struct TrainView: View {
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: gap) {
                 ForEach(0..<count, id: \.self) { index in
-                    let taughtRipe = session.examples[index].target[0] >= 0.5
+                    let taughtBest = session.examples[index].target[0] >= 0.5
                     let description = index < labelled.count ? labelled[index].apple.spokenDescription : "Apple"
                     let redness = session.examples[index].input[0]
                     let damage = session.examples[index].input[1]
@@ -144,7 +144,7 @@ struct TrainView: View {
                                 width: cardWidth, compact: compact) {
                         selected = index
                     }
-                    .accessibilityLabel("\(description), taught \(taughtRipe ? "ripe" : "not yet"), Pip \(agreements[index] ? "agrees" : "disagrees")")
+                    .accessibilityLabel("\(description), taught \(taughtBest ? "best" : "not best"), Pip \(agreements[index] ? "agrees" : "disagrees")")
                     .accessibilityAddTraits(index == selected ? .isSelected : [])
                     .accessibilityIdentifier("train.example.\(index)")
                 }
@@ -343,7 +343,7 @@ private struct BrainPanel: View {
                         width: layout.inputReadoutWidth, identifier: "train.brainInput.damage")
                     .position(x: layout.inputs[1].x - neuronSize / 2 - readoutGap - layout.inputReadoutWidth / 2,
                               y: layout.inputs[1].y)
-                readout(name: "ripe?", value: output[0], part: .output, alignment: .leading,
+                readout(name: "best?", value: output[0], part: .output, alignment: .leading,
                         width: layout.outputReadoutWidth, identifier: "train.brainOutput")
                     .position(x: layout.outputs[0].x + neuronSize / 2 + readoutGap + layout.outputReadoutWidth / 2,
                               y: layout.outputs[0].y)
@@ -523,12 +523,12 @@ private struct Brackets: View {
     }
 }
 
-/// Legend under the network: solid = toward ripe, dashed = toward not yet, thin vs thick = strength.
+/// Legend under the network: solid = toward best, dashed = toward not best, thin vs thick = strength.
 private struct BrainLegend: View {
     var body: some View {
         HStack(spacing: AIRPGTheme.Spacing.xs) {
-            item(solid: true) { Text("ripe") }
-            item(solid: false) { Text("not yet") }
+            item(solid: true) { Text("best") }
+            item(solid: false) { Text("not best") }
             HStack(spacing: AIRPGTheme.Spacing.xxs) {
                 strengthSample
                 Text("stronger")
@@ -539,7 +539,7 @@ private struct BrainLegend: View {
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Solid line pushes toward ripe. Dashed line pushes toward not yet. Thicker line is stronger. Brighter dot means a bigger number.")
+        .accessibilityLabel("Solid line pushes toward best. Dashed line pushes toward not best. Thicker line is stronger. Brighter dot means a bigger number.")
         .accessibilityIdentifier("train.brainLegend")
     }
 

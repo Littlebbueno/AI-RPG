@@ -84,10 +84,10 @@ nonisolated struct NextWordModel: Equatable, Sendable {
     }
 
     static let pipSentences: [String] = [
-        "ripe apples are red and big",
-        "ripe apples are sweet and big",
-        "ripe apples are red and shiny",
-        "green apples are small and sour",
+        "best apples are red and clean",
+        "best apples are sweet and clean",
+        "best apples are red and shiny",
+        "green apples are hard and sour",
         "pip likes red apples",
         "pip sorts apples into baskets",
     ]
