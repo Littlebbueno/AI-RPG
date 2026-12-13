@@ -59,8 +59,8 @@ UI tests launch with `-UIPreferredContentSizeCategoryName UICTContentSizeCategor
 7. UI, iPhone SE, AX5, Train: tapping the brain `?` shows the six lines in order with the next arrow reachable; the full text of every line can be read (the bubble scrolls) and `train.dialogue` is at most 45 % of the screen height.
 8. UI, iPhone SE, AX5, Test and Wrap-up: `test.reveal`, `test.next`, `wrap.next`, `wrap.playAgain` and the word buttons are reachable (after scrolling if needed), at least 44 × 44 pt, and do not intersect each other or the dialogue.
 9. UI, iPad (any size class), AX5, all five screens: criteria 3 to 8 hold the same way (frames inside the screen, no intersections, buttons reachable).
-10. UI, iPhone SE, AX3 (`AccessibilityLarge`), Teach and Train: criteria 3, 5 and 6 hold.
-11. UI, default text size (no argument), iPhone SE and iPad: the existing UI tests for specs 002 to 015 still pass unchanged, and `train.example.<i>` buttons are still at least 44 × 44 pt.
+10. UI, iPhone SE, AX3 (`AccessibilityL`), Teach and Train: criteria 3, 5 and 6 hold.
+11. UI, default text size (no argument), iPhone SE and iPad: the existing UI tests for specs 002 to 015 still pass unchanged (amended: on iPhone 17 and iPad the default layout stays pixel-identical; on iPhone SE, windows under 700 pt tall, the default layout may be tightened, for example smaller Pip scale or spacing, so the 6 tests that fail there today pass: `TitleScreenUITests.testTitleFitsOnScreenInPortrait`, `DialogueBarUITests.testTrainDialogueBar`, the four `BrainHelpUITests`), and `train.example.<i>` buttons are still at least 44 × 44 pt.
 12. Visual review (Design): at default size every screen looks as before (side by side with the round 5 captures); at AX5 on the iPhone SE nothing is cut, overlapped or off screen; text is readable; the Title logo fits; the Train brain stays readable with the one-column labels; the bubble scrolls and its arrow stays visible.
 13. Specs 002 to 015 behaviour unchanged otherwise.
 
