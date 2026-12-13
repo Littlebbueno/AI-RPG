@@ -35,8 +35,10 @@ nonisolated enum Orchard {
     /// Minimum distance of every teaching apple from the best/not-best line.
     static let teachingMargin = 0.15
 
-    /// 12 apples, ids 0…11, exactly 6 best and 6 not best, values in [0, 1],
+    /// 12 apples, ids 0…11 (equal to the index), exactly 6 best and 6 not best, values in [0, 1],
     /// all at least `teachingMargin` away from redness - damage = 0.4. Deterministic per seed.
+    /// Best and not-best apples alternate, starting with a best one, so the first six hold 3 + 3 (spec 017).
+    /// Inside each kind the order of generation is kept.
     static func teachingBatch(seed: UInt64) -> [Apple] {
         var generator = SeededGenerator(seed: seed)
         let perClass = 6
@@ -58,7 +60,12 @@ nonisolated enum Orchard {
             }
             apples.append(candidate)
         }
-        return apples
+        let bestApples = apples.filter { $0.isBest }
+        let notBestApples = apples.filter { !$0.isBest }
+        return (0..<perClass * 2).map { index in
+            let source = index.isMultiple(of: 2) ? bestApples[index / 2] : notBestApples[index / 2]
+            return Apple(id: index, redness: source.redness, damage: source.damage)
+        }
     }
 }
 
