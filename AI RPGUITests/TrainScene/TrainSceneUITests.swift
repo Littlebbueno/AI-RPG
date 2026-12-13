@@ -77,7 +77,7 @@ final class TrainSceneUITests: XCTestCase {
 
     private let examplePattern = NSPredicate(
         format: "SELF MATCHES %@",
-        "^Apple: (green|orange|red), (undamaged|a few holes|many holes), taught (ripe|not yet), Pip (agrees|disagrees)$")
+        "^Apple: (green|orange|red), (undamaged|a few holes|many holes), taught (best|not best), Pip (agrees|disagrees)$")
 
     // MARK: AC10
 
@@ -184,10 +184,10 @@ final class TrainSceneUITests: XCTestCase {
             next.tap()
         }
         XCTAssertTrue(waitForDisappearance(next))
-        let ripe = button("teach.ripe")
+        let best = button("teach.best")
         for _ in 0..<7 {
-            XCTAssertTrue(waitFor(ripe, "enabled == true"))
-            ripe.tap()
+            XCTAssertTrue(waitFor(best, "enabled == true"))
+            best.tap()
         }
         let teachTrain = button("teach.train")
         XCTAssertTrue(waitFor(teachTrain, "enabled == true"))
@@ -199,7 +199,7 @@ final class TrainSceneUITests: XCTestCase {
         for i in 0..<7 {
             let label = element("train.example.\(i)").label
             XCTAssertTrue(examplePattern.evaluate(with: label), "unexpected apple label: \(label)")
-            XCTAssertTrue(label.contains(", taught ripe, "), "apple \(i) was sorted as Ripe: \(label)")
+            XCTAssertTrue(label.contains(", taught best, "), "apple \(i) was sorted as Best: \(label)")
         }
     }
 
