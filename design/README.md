@@ -502,7 +502,9 @@ On `.learning` lines 1 to 4 the panel adds two rows under the legend, in this or
 - **you** flag: a cream pole 4 × 32 and a pennant 16 × 12, at 100% with a tealLight pennant for a best
   apple, at 0% with a coral pennant for a not-best apple. "you" in tealLight goes above it;
 - **gap:** a coral 4 pt checker between me and you, with a coral row above and below it. On the check line
-  only, "oops" in coral goes under the middle of the gap (hide that word when the gap is under 40 pt).
+  only, "oops" in coral goes under the middle of the gap. When it would touch "me NN%", slide it right
+  until there is 8 pt between them, but keep it inside the gap. Hide it only when the gap is narrower
+  than the word. On the check line the gap is wide, so "oops" must show at every size.
 
 **Step marker (80 pt), `train.learningStep.<stage>`:**
 - 4 badges, 44 × 44 pt, numbered 1 to 4 in the pixel font, joined by a dotted lavender line;
@@ -529,3 +531,17 @@ feed the inputs and its label places the you flag.
 - With the reference net, the shown apple goes from 52% (start) to 68% after 1 step, then 80%, and about
   90% after 12 steps. It moves "a little", then repeats until the oops is small.
 - Only the thickness step in nudge is enlarged, so the change is visible; its direction is real.
+- In the app (seed 2026, apple [0.69, 0.13], target best) the values are 46% → 77% → 87% → 93%. Use
+  the app's numbers; the Python ones are only an example.
+
+**Round 7 review decisions (PR #53):**
+- On `.learning` lines the brain shows no spec 008 dimming or part brackets: the gauge and steps carry
+  the meaning. The focus value `.connections` only drives centring.
+- Focus panel text is capped at `.xxxLarge` (`Focus.panelMaxTextSize`). Inside the panel nothing may
+  be truncated: no "…" and no hyphenated half words in readouts or column labels.
+- The three column labels always share **one** size: when one has to shrink, all three shrink to it.
+- Readouts at large sizes: name over number, both whole, with at least 4 pt between "69%" and "damage".
+  If they do not fit beside the inputs, shrink the network column, not the words.
+- The panel and the bubble never overlap: keep at least `Spacing.s` between them, and scale the
+  network down first (`Focus.compactBubbleMaxFraction`).
+- Highlight chips and coral brackets sit outside the glyphs: never draw over a letter or digit.
