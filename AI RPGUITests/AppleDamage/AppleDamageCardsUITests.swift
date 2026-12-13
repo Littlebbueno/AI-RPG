@@ -101,6 +101,11 @@ final class AppleDamageCardsUITests: XCTestCase {
     func testTeachApplesUseDamageWords() {
         app.launchArguments = ["-startStage", "teach", "-skipIntros"]
         app.launch()
+        let introNext = app.buttons["teach.dialogueNext"]
+        for _ in 0..<3 {
+            XCTAssertTrue(introNext.waitForExistence(timeout: 10), "teach.dialogueNext missing")
+            introNext.tap()
+        }
         let apple = element("teach.apple")
         XCTAssertTrue(apple.waitForExistence(timeout: 10), "teach.apple not shown")
         let pattern = NSPredicate(format: "SELF MATCHES %@",
@@ -114,9 +119,11 @@ final class AppleDamageCardsUITests: XCTestCase {
             let basket = app.buttons[n.isMultiple(of: 2) ? "teach.ripe" : "teach.notYet"]
             XCTAssertTrue(basket.waitForExistence(timeout: 5))
             let enabled = NSPredicate(format: "enabled == true")
-            _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: basket)], timeout: 5)
+            _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: enabled, object: basket)], timeout: 25)
             basket.tap()
-            if n < 11 { XCTAssertTrue(apple.waitForExistence(timeout: 3)) }
+            let progress = NSPredicate(format: "label == %@", "\(n + 1) of 12 apples sorted")
+            XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: progress, object: element("teach.progress"))], timeout: 8),
+                           .completed, "progress after apple \(n + 1)")
         }
         XCTAssertGreaterThanOrEqual(damageWords.count, 2, "the 12 apples show one damage word only: \(damageWords)")
     }
