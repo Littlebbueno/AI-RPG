@@ -33,7 +33,7 @@ Highlights, `focus(for:line:)`, `lineStarts`, ids and the Oops help are unchange
 1. `isFocusMode(for: .brain) == true`, `isFocusMode(for: .oops) == false` (and `.learning == true` once 019 exists).
 2. `TrainHelp.lines(for: .brain)[1]` equals the amended text; the other five brain lines are unchanged.
 3. UI, `-startStage train` (no `-skipIntros`), on every brain line: the hidden elements above do not exist; the kept ones exist; `train.dialogueNext` is tappable.
-4. UI, same, the frame of `train.brainInput.red` ∪ `train.brainOutput` ∪ the hidden-free brain area is centred: the horizontal centre of the diagram is within 8 pt of the screen centre; its vertical centre is within 24 pt of the middle of [top safe area, `train.dialogue` top]. (The diagram's frame is the union of the brain input, output and the hidden neurons frames; Design may expose `train.brain` as one element, then use it.)
+4. UI, same: the frame of `train.brain` (existing id of the whole diagram) is centred: its horizontal centre is within 8 pt of the screen centre; its vertical centre is within 24 pt of the middle of [top safe area, top of `train.dialogue`].
 5. UI, on the Oops lines of the intro: `train.oops`, `train.train`, `train.test` and the example cards exist, as today.
 6. UI, after the last intro line (and after a `train.brainHelp` replay with `-skipIntros`): all of `train.oops`, `train.oopsCaption`, `train.oopsHelp`, `train.brainHelp`, `train.steps`, `train.train`, `train.test`, `train.example.0` exist again, with the same enabled states as before the help.
 7. UI, `-skipIntros`, tap `train.brainHelp`: focus mode as in 3; `train.oopsHelp` replay: no focus mode.
