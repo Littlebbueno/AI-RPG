@@ -280,7 +280,7 @@ struct TeachingSessionTests {
         let apple = Apple(id: 0, redness: 0.95, damage: 0.05) // clearly best
         var session = TeachingSession(apples: [apple])
         session.label(best: false)
-        #expect(session.examples == [TrainingExample(input: [0.95, 0.9], target: [0])])
+        #expect(session.examples == [TrainingExample(input: [0.95, 0.05], target: [0])])
     }
 }
 
