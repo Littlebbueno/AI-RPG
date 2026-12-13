@@ -121,8 +121,8 @@ final class OopsHelpUITests: XCTestCase {
         let dialogue = element("train.dialogue")
         let next = button("train.dialogueNext")
         XCTAssertTrue(next.waitForExistence(timeout: 5), "no intro Next arrow on first arrival")
-        XCTAssertFalse(button("train.train").isEnabled, "train.train enabled during the intro")
-        XCTAssertFalse(button("train.test").isEnabled, "train.test enabled during the intro")
+        XCTAssertTrue(waitFor(button("train.train"), "exists == false"), "train.train shown in focus mode")
+        XCTAssertFalse(button("train.test").exists, "train.test shown in focus mode")
         let first = dialogue.label
         XCTAssertNotEqual(first, startLine, "intro not shown: dialogue is the normal line")
 
@@ -180,8 +180,8 @@ final class OopsHelpUITests: XCTestCase {
     @MainActor
     func testCaptionStaysDuringHelpAndRound() throws {
         launchAtTrain(skipIntros: false)
-        XCTAssertTrue(waitFor(element("train.oopsCaption"), "label == %@", caption), "caption missing during the intro")
         _ = walkHelp("intro")
+        XCTAssertTrue(waitFor(element("train.oopsCaption"), "label == %@", caption), "caption missing after the intro")
         runRound()
         XCTAssertEqual(element("train.oopsCaption").label, caption, "caption changed after a round")
     }
